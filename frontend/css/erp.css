@@ -663,8 +663,9 @@ body.dark-mode *::-webkit-scrollbar-thumb { background-color: #334155; }
     padding: 20px 22px 28px;
     background: var(--bg-card);
 }
-.view-section.active { animation: erpFade 0.18s ease-out; }
-@keyframes erpFade { from { opacity: 0; } to { opacity: 1; } }
+.view-section.active { animation: none; }
+@keyframes erpFade { from { transform: translateY(4px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view-section.active { animation: none; } }
 
 /* Barra de status */
 .erp-statusbar {
@@ -856,7 +857,7 @@ table.modern-table tbody tr:last-child td { border-bottom: none; }
     padding: 22px 24px;
     animation: erpModal 0.18s ease-out;
 }
-@keyframes erpModal { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes erpModal { from { transform: translateY(8px) scale(0.99); } to { transform: none; } }
 .modal-box h3,
 .modal-header-styled h3 {
     font-size: 16px;
@@ -1109,7 +1110,7 @@ body.dark-mode .loading-screen { background: rgba(15, 20, 27, 0.85); }
     color: #fff;
     animation: erpHomeIn 0.5s ease-out both;
 }
-@keyframes erpHomeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes erpHomeIn { from { transform: translateY(8px); } to { transform: none; } }
 .erp-home-greet { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.8); }
 .erp-home-hero h1 {
     margin: 2px 0 4px;

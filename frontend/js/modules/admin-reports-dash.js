@@ -1191,7 +1191,7 @@ window.renderProductsView = function() {
     if(!body) return;
 
     // Filter products
-    const filtered = window.productsData.filter(p => p.nome.toUpperCase().includes(term));
+    const filtered = window.productsData.filter(p => [p.nome, p.codigo, p.CODPROD, p.ean, p.codBarras].join(' ').toUpperCase().includes(term));
 
     // Update Catalog Stats
     const totalProducts = window.productsData.length;
@@ -1249,11 +1249,11 @@ window.renderProductsView = function() {
     body.innerHTML = paginated.map(p => `
         <tr>
             <td><b style="color:var(--primary); font-family:monospace;">${p.codigo || '---'}</b></td>
-            <td><span style="cursor:help; font-weight:600; color:var(--text-main);" data-fullname="${p.nome}">${window.formatProductName(p.nome)}</span></td>
+            <td><span style="font-weight:600; color:var(--text-main);" title="${p.nome}">${p.nome}</span></td>
             <td><b>${p.cargasCount || 0}</b></td>
             <td>${p.lastSupplier || '---'}</td>
             <td>
-                <button class="btn btn-save btn-small" onclick="window.openCadModal('produto','${p.id}')"><i class="fas fa-edit"></i></button>
+                <button class="btn-icon-edit" onclick="window.openCadModal('produto','${p.id}')" title="Editar"><i class="fas fa-pen"></i></button>
                 <button class="btn-icon-remove" onclick="window.deleteCad('produto', '${p.id}')"><i class="fas fa-trash"></i></button>
             </td>
         </tr>

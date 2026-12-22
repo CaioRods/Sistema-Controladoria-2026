@@ -822,7 +822,66 @@
     // =====================================================================
     // Ligações com o sistema
     // =====================================================================
+    // =====================================================================
+    // Revisão geral: grades vazias com aviso e validação de CNPJ/CPF
+    // =====================================================================
+    function emptyRow(tbodyId, msg, icon) {
+        const tb = $(tbodyId);
+        if (!tb || tb.querySelector('tr')) return;
+        const table = tb.closest('table');
+        const cols = table ? table.querySelectorAll('thead th').length || 1 : 1;
+        tb.innerHTML = `<tr class="aw-empty"><td colspan="${cols}"><i class="fas ${icon}"></i>${esc(msg)}</td></tr>`;
+    }
+    function wrapEmpty(fnName, tbodyId, msg, icon) {
+        const orig = window[fnName];
+        if (typeof orig !== 'function' || orig.__awEmpty) return;
+        window[fnName] = function () { const r = orig.apply(this, arguments); try { emptyRow(tbodyId, msg, icon); } catch (e) { /* sem grade */ } return r; };
+        window[fnName].__awEmpty = true;
+        Object.keys(orig).forEach(k => { if (k !== '__awEmpty') window[fnName][k] = orig[k]; });
+    }
+
+    const digits = (v) => String(v || '').replace(/\D/g, '');
+    function cnpjValido(c) {
+        if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+        const calc = (n) => { let sum = 0, pos = n - 7; for (let i = n; i >= 1; i--) { sum += +c[n - i] * pos--; if (pos < 2) pos = 9; } const r = sum % 11; return r < 2 ? 0 : 11 - r; };
+        return calc(12) === +c[12] && calc(13) === +c[13];
+    }
+    function cpfValido(c) {
+        if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+        const calc = (n) => { let sum = 0; for (let i = 0; i < n; i++) sum += +c[i] * (n + 1 - i); const r = (sum * 10) % 11; return r === 10 ? 0 : r; };
+        return calc(9) === +c[9] && calc(10) === +c[10];
+    }
+    const fmtDoc = (d) => d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+
+    function wrapCadastro() {
+        const orig = window.saveOfficialCadastro;
+        if (typeof orig !== 'function' || orig.__aw) return;
+        window.saveOfficialCadastro = function () {
+            const type = ($('cadFormType') || {}).value;
+            const docEl = $('cadDoc');
+            const editId = ($('cadFormId') || {}).value || '';
+            if (docEl && docEl.value.trim() && /^(fornecedor|transportadora|motorista)$/.test(type)) {
+                const d = digits(docEl.value);
+                const ok = type === 'motorista' ? cpfValido(d) : (cnpjValido(d) || cpfValido(d));
+                if (!ok) {
+                    alert(type === 'motorista' ? 'CPF inválido. Confira os números.' : 'CNPJ (ou CPF de produtor) inválido. Confira os números.');
+                    docEl.focus(); return;
+                }
+                const lista = { fornecedor: window.suppliersData, transportadora: window.carriersData, motorista: window.driversData }[type] || [];
+                const dup = lista.find(x => x.id !== editId && digits(x.cnpj || x.cpf || x.doc) === d);
+                if (dup && !confirm(`Já existe um cadastro com este documento: ${dup.nome}. Salvar mesmo assim?`)) return;
+                docEl.value = fmtDoc(d);
+                if ('docVal' in docEl) docEl.docVal = fmtDoc(d);
+            }
+            return orig.apply(this, arguments);
+        };
+        window.saveOfficialCadastro.__aw = true;
+    }
+
     function hookAll() {
+        wrapEmpty('renderMateriaPrima', 'mpBody', 'Nenhuma pesagem nesta data. Use o + para lançar uma pesagem.', 'fa-weight-hanging');
+        wrapEmpty('renderCarregamento', 'carrBody', 'Nenhum carregamento em andamento. Use o + para registrar.', 'fa-truck-ramp-box');
+        wrapCadastro();
         enhanceMapLayout();
         bindMapBody();
         bindMapList();

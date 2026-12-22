@@ -2058,7 +2058,7 @@ window.loadAccountRequests = function() {
 
 // Dashboard - Funções Premium (V3)
 window.initDashboard = function() {
-    const layout = JSON.parse(localStorage.getItem('aw_dash_layout') || '[]');
+    const layout = JSON.parse(localStorage.getItem('aw_dash_layout') || '["trucks_today","trucks_week","weight_today","maps_status"]');
     for (let i = 0; i < 4; i++) {
         if (layout[i]) {
             window.addToSlot(i, layout[i]);
@@ -2219,6 +2219,31 @@ window.addToSlot = function(slotIndex, chartType) {
                 } 
             }
         };
+    }
+
+    // Padrão visual dos gráficos: sem verde, eixo começando em zero e aviso quando não há dados
+    if (chartData && chartData.data) {
+        const troca = (c) => typeof c === 'string' ? c.replace(/#10b981/gi, '#c2413b').replace(/rgba\(\s*16,\s*185,\s*129/gi, 'rgba(194, 65, 59') : c;
+        chartData.data.datasets.forEach(ds => {
+            ['backgroundColor', 'borderColor', 'pointBackgroundColor'].forEach(k => {
+                if (Array.isArray(ds[k])) ds[k] = ds[k].map(troca); else ds[k] = troca(ds[k]);
+            });
+            if (chartData.type === 'line') { ds.borderWidth = 2; ds.pointRadius = 3; }
+        });
+        const sc = chartData.options && chartData.options.scales;
+        if (sc && sc.y) { sc.y.beginAtZero = true; sc.y.min = 0; sc.y.ticks = Object.assign({}, sc.y.ticks, { precision: 0 }); }
+        const total = chartData.data.datasets.reduce((a, ds) => a + (ds.data || []).reduce((x, v) => x + (Number(v) || 0), 0), 0);
+        if (!total && (chartData.type === 'pie' || chartData.type === 'doughnut' || chartData.type === 'bar')) {
+            if (window.activeCharts && window.activeCharts[slotIndex]) { window.activeCharts[slotIndex].destroy(); delete window.activeCharts[slotIndex]; }
+            const titulo = (chartData.options && chartData.options.plugins && chartData.options.plugins.title && chartData.options.plugins.title.text) || 'Gráfico';
+            ctx.canvas.style.display = 'none';
+            let vazio = ctx.canvas.parentNode.querySelector('.dash-vazio');
+            if (!vazio) { vazio = document.createElement('div'); vazio.className = 'dash-vazio'; ctx.canvas.parentNode.appendChild(vazio); }
+            vazio.innerHTML = '<b>' + titulo + '</b><span><i class="fas fa-chart-simple"></i> Sem dados para mostrar neste período.</span>';
+            return;
+        }
+        ctx.canvas.style.display = '';
+        const vz = ctx.canvas.parentNode.querySelector('.dash-vazio'); if (vz) vz.remove();
     }
 
     if (typeof Chart !== 'undefined') {

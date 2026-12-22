@@ -14,8 +14,8 @@
     <link rel="stylesheet" href="../css/estilo_geral.css">
     <link rel="stylesheet" href="../css/chat.css">
     <link rel="stylesheet" href="../css/wilson-posts.css?v=4.1.0">
-    <link rel="stylesheet" href="../css/erp.css?v=4.1.0">
-    <link rel="stylesheet" href="../css/erp-modules.css?v=4.3.1">
+    <link rel="stylesheet" href="../css/erp.css?v=4.4.0">
+    <link rel="stylesheet" href="../css/erp-modules.css?v=4.4.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
@@ -673,7 +673,7 @@
                         <small style="color:var(--text-muted);">Visualização geral e códigos de identificação</small>
                     </div>
                     <div class="prod-header-controls">
-                        <input type="text" id="prodViewSearch" placeholder="Buscar produto..." onkeyup="renderProductsView()" style="padding:8px; border-radius:6px; width:220px; border:1px solid #ccc;">
+                        <input type="text" id="prodViewSearch" placeholder="Buscar por nome ou código..." onkeyup="renderProductsView()" style="padding:8px; border-radius:6px; width:240px; border:1px solid var(--border-color);">
                         
                         <div class="prod-view-toggle">
                             <button class="toggle-view-btn active" id="btnViewTable" onclick="window.switchProductView('table')">
@@ -805,9 +805,7 @@
                         <input type="file" id="fileRestore" style="display:none" onchange="window.restoreData(this)"
                             accept=".json">
                     </div>
-                    <button class="btn btn-edit"
-                        style="color:var(--status-danger); border-color:var(--status-danger); width:100%; margin-top:15px;"
-                        onclick="window.clearAllData()">RESETAR DADOS</button>
+                    <button class="btn btn-edit btn-danger-outline" style="width:100%; margin-top:15px;" onclick="window.clearAllData()"><i class="fas fa-triangle-exclamation"></i> Apagar todos os dados</button>
                 </div>
                 
                 <div class="settings-card" id="adminEasterEggsCard" style="display:none; grid-column: 1 / -1; margin-top: 10px;">
@@ -1721,7 +1719,7 @@
     <script src="../js/wilson-posts.js?v=4.1.0"></script>
     <script src="../js/erp-shell.js?v=4.2.0"></script>
     <script src="../js/erp-recebimento.js?v=4.3.1"></script>
-    <script src="../js/erp-plus.js?v=4.3.1"></script>
+    <script src="../js/erp-plus.js?v=4.4.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {

@@ -159,7 +159,7 @@ body.dark-mode {
 }
 .sk-toast i { color: #4ade80; } .sk-toast.warn i { color: #fbbf24; } .sk-toast.danger i { color: #f87171; }
 .sk-toast.out { opacity: 0; transform: translateY(6px); }
-@keyframes skIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes skIn { from { transform: translateY(8px); } to { transform: none; } }
 
 /* ---------- Modal ---------- */
 .sk-modal { position: fixed; inset: 0; z-index: 20000; background: rgba(15, 12, 10, 0.5); display: grid; place-items: center; padding: 20px; }
@@ -568,3 +568,59 @@ body.dark-mode #view-mapas .mc-date-input::-webkit-calendar-picker-indicator { f
 #view-cadastros .cad-tab { border-radius: 3px !important; box-shadow: none !important; font-size: 12.5px !important; padding: 6px 12px !important; }
 #view-cadastros .cad-tab.active { background: var(--soft-red) !important; border-color: var(--soft-red) !important; color: #fff !important; }
 .view-section .fab, #fabAddTruck { background: var(--soft-red) !important; border-radius: 6px !important; box-shadow: 0 4px 12px rgba(194, 65, 59, 0.3) !important; }
+
+/* =========================================================================
+   REVISÃO GERAL — correções de várias telas
+   ========================================================================= */
+/* Chat: o padding do campo de busca era sobrescrito e o ícone ficava sobre o texto */
+#chatSearch { padding-left: 34px !important; }
+/* Produtos: editar e excluir discretos, iguais nas linhas */
+.btn-icon-edit { background: none; border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; width: 28px; height: 26px; border-radius: 3px; display: inline-grid; place-items: center; font-size: 12px; }
+.btn-icon-edit:hover { color: var(--soft-red); border-color: var(--soft-red); }
+.btn-icon-remove { width: 28px; height: 26px; border-radius: 3px !important; }
+#view-produtos td { white-space: normal; }
+/* Ação perigosa bem marcada */
+.btn-danger-outline { color: var(--tone-danger) !important; border: 1px solid var(--tone-danger) !important; background: transparent !important; font-weight: 700; }
+.btn-danger-outline:hover { background: var(--tone-danger) !important; color: #fff !important; }
+/* Dashboard: aviso quando o gráfico não tem dados */
+.dash-vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; min-height: 180px; color: var(--text-muted); font-size: 13px; text-align: center; }
+.dash-vazio b { color: var(--text-main); font-size: 13px; }
+.dash-vazio i { color: var(--text-faint); margin-right: 4px; }
+/* Linha de aviso em grade vazia (pesagem, carregamento e outras) */
+tr.aw-empty td { padding: 34px 12px !important; text-align: center; color: var(--text-faint); font-size: 13px; white-space: normal; border: 0 !important; }
+tr.aw-empty td i { display: block; font-size: 22px; margin-bottom: 8px; opacity: 0.5; }
+/* Celular: janela de entrada em uma coluna */
+@media (max-width: 900px) {
+    .ax-box .px-arrival { grid-template-columns: minmax(0, 1fr); }
+    .ax-modal { padding: 0; }
+    .ax-box { max-height: 100vh; height: 100vh; border-radius: 0; }
+    .ax-box .px-foot { position: sticky; bottom: 0; background: var(--bg-card); flex-wrap: wrap; }
+    .ax-box .px-foot-info { flex-basis: 100%; }
+    .ax-head-act .sk-btn { padding: 4px 8px; font-size: 12px; }
+}
+
+/* ---------- Telas antigas no padrão do portal (grade direto na tela, sem cartão flutuando) ---------- */
+#view-materia-prima, #view-carregamento { padding: 0 !important; }
+#view-materia-prima > .table-container, #view-carregamento > .table-container { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; min-height: calc(100vh - 110px); padding: 0 !important; background: var(--bg-card) !important; }
+#view-materia-prima > .table-container > div:first-child, #view-carregamento > .table-container > div:first-child { margin: 0 !important; padding: 7px 12px; border-bottom: 1px solid var(--border-color); background: var(--bg-card); }
+#view-materia-prima > .table-container > div:first-child h3, #view-carregamento > .table-container > div:first-child h3 { font-size: 13.5px !important; color: var(--text-main) !important; }
+#view-materia-prima > .table-container > div:first-child h3 i, #view-carregamento > .table-container > div:first-child h3 i { color: var(--soft-red); margin-right: 4px; }
+#view-materia-prima input[type="date"], #view-carregamento input[type="date"] { height: 30px; min-height: 0 !important; padding: 2px 8px !important; border-radius: 3px !important; font-size: 12.5px; }
+#view-materia-prima table, #view-carregamento table { font-size: 12px; border-collapse: collapse; }
+#view-materia-prima thead th, #view-carregamento thead th { position: sticky; top: 0; background: var(--bg-card) !important; color: var(--text-main) !important; font-size: 12.5px !important; text-transform: none !important; letter-spacing: 0 !important; padding: 6px 8px !important; border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color) !important; }
+#view-materia-prima tbody td, #view-carregamento tbody td { padding: 4px 8px !important; border-right: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent); }
+#view-materia-prima tbody tr:hover td, #view-carregamento tbody tr:hover td { background: var(--soft-red-bg); }
+/* Título repetido: a aba e o caminho no topo já mostram o nome da tela */
+#view-admin > h2, #view-perfil > h2, #view-configuracoes > h2 { display: none; }
+#view-admin .admin-sidebar { border-radius: 3px !important; }
+.settings-card { border-radius: 4px !important; }
+.dash-control-bar, .dashboard-container .chart-slot, .dashboard-container [id^="slot-"] { border-radius: 4px !important; }
+.dash-control-bar .btn { border-radius: 3px !important; }
+body.dark-mode .dash-control-bar, body.dark-mode .dashboard-container .dash-control-bar { background: var(--bg-card) !important; border-color: var(--border-color) !important; }
+body.dark-mode .dash-control-bar h3, body.dark-mode .dash-control-bar label { color: var(--text-main) !important; }
+@media (max-width: 900px) {
+    .ax-box .px-scan { flex-wrap: wrap; }
+    .ax-box .px-scan .px-scan-input { flex: 1 1 100%; min-width: 0; order: -1; }
+    .ax-box .px-scan .px-scan-ico { display: none; }
+    .ax-box .px-scan .sk-btn { flex: 1; justify-content: center; }
+}
