@@ -1,32 +1,44 @@
 // =========================================================================
-// CONTROLADORIA AW — ESTRUTURA ERP (v4.0)
-// Abas de telas abertas, busca de telas (Ctrl+K), caminho no topo,
-// menu do usuário, contadores e barra de status.
+// CONTROLADORIA AW — ESTRUTURA ERP (v4.1)
+// Abas das telas abertas (arrastáveis, fecha uma, as outras ou todas),
+// página inicial quando nenhuma tela está aberta, busca de telas (Ctrl+K),
+// caminho no topo, menu do usuário, contadores e barra de status.
 // Só envolve o window.navTo existente: não muda como as telas funcionam.
 // =========================================================================
+
+// Iniciais do usuário para o avatar (substitui os antigos avatares com emoji)
+window.awInitials = function (u, fallback) {
+    const raw = (u && (u.fullname || u.displayName || u.username)) || fallback || '';
+    const words = String(raw).trim().replace(/[._-]+/g, ' ').split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+};
+
 (function () {
     'use strict';
 
     const VIEWS = {
-        'patio':         { title: 'Controle de Pátio', group: 'Logística',   icon: 'fa-truck' },
-        'materia-prima': { title: 'Pesagem',           group: 'Logística',   icon: 'fa-weight-hanging' },
-        'carregamento':  { title: 'Carregamento',      group: 'Logística',   icon: 'fa-dolly' },
-        'mapas':         { title: 'Mapas Cegos',       group: 'Conferência', icon: 'fa-clipboard-check' },
-        'cadastros':     { title: 'Cadastros Gerais',  group: 'Cadastros',   icon: 'fa-address-book' },
-        'produtos':      { title: 'Produtos',          group: 'Cadastros',   icon: 'fa-boxes' },
-        'dashboard':     { title: 'Dashboard',         group: 'Gestão',      icon: 'fa-chart-line' },
-        'relatorios':    { title: 'Relatórios',        group: 'Gestão',      icon: 'fa-chart-pie' },
-        'notificacoes':  { title: 'Notificações',      group: 'Comunicação', icon: 'fa-bell' },
-        'chat':          { title: 'Chat',              group: 'Comunicação', icon: 'fa-comments' },
-        'admin':         { title: 'Administração',     group: 'Sistema',     icon: 'fa-user-shield' },
-        'configuracoes': { title: 'Configurações',     group: 'Sistema',     icon: 'fa-cog' },
-        'perfil':        { title: 'Meu Perfil',        group: 'Sistema',     icon: 'fa-user' }
+        'patio':         { title: 'Controle de Pátio', group: 'Logística',   icon: 'fa-truck',            desc: 'Caminhões no pátio por setor' },
+        'materia-prima': { title: 'Pesagem',           group: 'Logística',   icon: 'fa-weight-hanging',   desc: 'Entradas, saídas e diferença de peso' },
+        'carregamento':  { title: 'Carregamento',      group: 'Logística',   icon: 'fa-dolly',            desc: 'Expedição e carregamentos' },
+        'mapas':         { title: 'Mapas Cegos',       group: 'Conferência', icon: 'fa-clipboard-check',  desc: 'Conferência, assinatura e auditoria' },
+        'cadastros':     { title: 'Cadastros Gerais',  group: 'Cadastros',   icon: 'fa-address-book',     desc: 'Fornecedores, transportadoras e motoristas' },
+        'produtos':      { title: 'Produtos',          group: 'Cadastros',   icon: 'fa-boxes',            desc: 'Catálogo de produtos' },
+        'dashboard':     { title: 'Dashboard',         group: 'Gestão',      icon: 'fa-chart-line',       desc: 'Painéis e indicadores' },
+        'relatorios':    { title: 'Relatórios',        group: 'Gestão',      icon: 'fa-chart-pie',        desc: 'Relatórios gerenciais' },
+        'notificacoes':  { title: 'Notificações',      group: 'Comunicação', icon: 'fa-bell',             desc: 'Avisos do sistema' },
+        'chat':          { title: 'Chat',              group: 'Comunicação', icon: 'fa-comments',         desc: 'Mensagens da equipe' },
+        'admin':         { title: 'Administração',     group: 'Sistema',     icon: 'fa-user-shield',      desc: 'Usuários e permissões' },
+        'configuracoes': { title: 'Configurações',     group: 'Sistema',     icon: 'fa-cog',              desc: 'Preferências do sistema' },
+        'perfil':        { title: 'Meu Perfil',        group: 'Sistema',     icon: 'fa-user',             desc: 'Seus dados e senha' }
     };
 
-    const TABS_KEY = 'aw_open_tabs';
-    const MAX_TABS = 8;
+    const TABS_KEY = 'aw_open_tabs_v2';
+    const MAX_TABS = 12;
     let openTabs = [];
-    let activeView = null;
+    let activeView = null;   // null = página inicial
+    let menuTarget = null;
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +58,7 @@
 
     // ---------------- Abas ----------------
     function saveTabs() {
-        try { sessionStorage.setItem(TABS_KEY, JSON.stringify(openTabs)); } catch (e) { /* sem espaço */ }
+        try { sessionStorage.setItem(TABS_KEY, JSON.stringify({ tabs: openTabs, active: activeView })); } catch (e) { /* sem espaço */ }
     }
 
     function renderTabs() {
@@ -54,12 +66,15 @@
         if (!bar) return;
         bar.innerHTML = openTabs.map(v => {
             const m = VIEWS[v];
-            const closable = openTabs.length > 1;
-            return `<div class="erp-tab${v === activeView ? ' active' : ''}" role="tab" aria-selected="${v === activeView}" data-view="${esc(v)}" title="${esc(m.group)} / ${esc(m.title)}">
+            return `<div class="erp-tab${v === activeView ? ' active' : ''}" role="tab" aria-selected="${v === activeView}" data-view="${esc(v)}" title="${esc(m.group)} / ${esc(m.title)} (arraste para mudar a ordem)">
                 <i class="fas ${m.icon} tab-ico"></i><span>${esc(m.title)}</span>
-                ${closable ? `<span class="tab-close" data-close="${esc(v)}" title="Fechar aba"><i class="fas fa-xmark"></i></span>` : ''}
+                <span class="tab-close" data-close="${esc(v)}" title="Fechar"><i class="fas fa-xmark"></i></span>
             </div>`;
         }).join('');
+        const home = $('erpTabHome');
+        if (home) home.classList.toggle('active', activeView === null);
+        const all = $('erpCloseAll');
+        if (all) all.disabled = openTabs.length === 0;
         const act = bar.querySelector('.erp-tab.active');
         if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -74,21 +89,171 @@
                 openTabs.splice(idx, 1);
             }
         }
+        hideHome();
         saveTabs();
         renderTabs();
     }
 
-    function closeTab(view) {
-        const i = openTabs.indexOf(view);
-        if (i < 0 || openTabs.length <= 1) return;
-        openTabs.splice(i, 1);
+    function closeTabs(list) {
+        if (!list.length) return;
+        const wasActive = activeView;
+        const oldIndex = openTabs.indexOf(wasActive);
+        openTabs = openTabs.filter(v => !list.includes(v));
         saveTabs();
-        if (view === activeView) {
-            const next = openTabs[Math.min(i, openTabs.length - 1)];
-            window.navTo(next);
+        if (wasActive && list.includes(wasActive)) {
+            if (openTabs.length) {
+                window.navTo(openTabs[Math.min(Math.max(oldIndex, 0), openTabs.length - 1)]);
+            } else {
+                showHome();
+            }
         } else {
             renderTabs();
         }
+    }
+    const closeTab = (v) => closeTabs([v]);
+    const closeAll = () => { if (openTabs.length) closeTabs(openTabs.slice()); else showHome(); };
+    window.erpCloseAllTabs = closeAll;
+
+    // Arrastar para reordenar: a aba acompanha o mouse (ou o dedo)
+    let suppressClick = false;
+    function initDrag(bar) {
+        let st = null;
+        bar.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.target.closest('[data-close]')) return;
+            const tab = e.target.closest('.erp-tab');
+            if (!tab) return;
+            st = { tab, view: tab.dataset.view, x0: e.clientX, id: e.pointerId, on: false, target: null, after: false };
+        });
+        bar.addEventListener('pointermove', (e) => {
+            if (!st || e.pointerId !== st.id) return;
+            const dx = e.clientX - st.x0;
+            if (!st.on) {
+                if (Math.abs(dx) < 6) return;
+                st.on = true;
+                try { st.tab.setPointerCapture(e.pointerId); } catch (err) { /* sem captura */ }
+                st.tab.classList.add('dragging');
+                document.body.classList.add('erp-tab-dragging');
+            }
+            st.tab.style.transform = 'translateX(' + dx + 'px)';
+            bar.querySelectorAll('.drop-before,.drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+            st.target = null;
+            for (const el of bar.querySelectorAll('.erp-tab')) {
+                if (el === st.tab) continue;
+                const r = el.getBoundingClientRect();
+                if (e.clientX >= r.left && e.clientX <= r.right) {
+                    st.target = el.dataset.view;
+                    st.after = e.clientX >= r.left + r.width / 2;
+                    el.classList.add(st.after ? 'drop-after' : 'drop-before');
+                    break;
+                }
+            }
+        });
+        const end = (e) => {
+            if (!st || (e && e.pointerId !== st.id)) return;
+            const s = st;
+            st = null;
+            document.body.classList.remove('erp-tab-dragging');
+            if (!s.on) return;
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+            if (s.target) {
+                openTabs.splice(openTabs.indexOf(s.view), 1);
+                let to = openTabs.indexOf(s.target);
+                if (s.after) to += 1;
+                openTabs.splice(to, 0, s.view);
+                saveTabs();
+            }
+            renderTabs();
+        };
+        bar.addEventListener('pointerup', end);
+        bar.addEventListener('pointercancel', end);
+    }
+
+    // Menu do botão direito na aba
+    function openTabMenu(view, x, y) {
+        const m = $('erpTabMenu');
+        if (!m) return;
+        menuTarget = view;
+        const idx = openTabs.indexOf(view);
+        m.querySelector('[data-act="others"]').disabled = openTabs.length < 2;
+        m.querySelector('[data-act="right"]').disabled = idx === openTabs.length - 1;
+        m.hidden = false;
+        const w = m.offsetWidth, h = m.offsetHeight;
+        m.style.left = Math.min(x, window.innerWidth - w - 8) + 'px';
+        m.style.top = Math.min(y, window.innerHeight - h - 8) + 'px';
+    }
+    function closeTabMenu() {
+        const m = $('erpTabMenu');
+        if (m) m.hidden = true;
+        menuTarget = null;
+    }
+
+    // ---------------- Página inicial ----------------
+    function greeting() {
+        const h = new Date().getHours();
+        return h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
+    }
+
+    function renderHome() {
+        const u = window.loggedUser || {};
+        if ($('erpHomeGreet')) $('erpHomeGreet').textContent = greeting() + ',';
+        if ($('erpHomeName')) $('erpHomeName').textContent = String(u.fullname || u.username || 'usuário').split(' ')[0];
+        if ($('erpHomeDate')) {
+            const d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            $('erpHomeDate').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+        }
+
+        const kp = $('erpHomeKpis');
+        if (kp) {
+            const today = new Date().toISOString().slice(0, 10);
+            const patio = Array.isArray(window.patioData) ? window.patioData : [];
+            const maps = Array.isArray(window.mapData) ? window.mapData : [];
+            const kpis = [
+                { label: 'No pátio agora', value: patio.filter(x => x.status !== 'SAIU').length, icon: 'fa-truck', view: 'patio' },
+                { label: 'Entradas hoje', value: patio.filter(x => String(x.chegada || '').startsWith(today)).length, icon: 'fa-right-to-bracket', view: 'patio' },
+                { label: 'Mapas em aberto', value: maps.filter(x => !x.launched).length, icon: 'fa-clipboard-list', view: 'mapas' },
+                { label: 'Produtos', value: Array.isArray(window.productsData) ? window.productsData.length : 0, icon: 'fa-boxes', view: 'produtos' }
+            ].filter(k => canOpen(k.view));
+            kp.innerHTML = kpis.map(k => `<button type="button" class="erp-home-kpi" data-view="${k.view}">
+                <i class="fas ${k.icon}"></i><span class="v">${k.value}</span><span class="l">${esc(k.label)}</span></button>`).join('');
+        }
+
+        const grid = $('erpHomeGrid');
+        if (grid) {
+            grid.innerHTML = Object.keys(VIEWS).filter(v => v !== 'perfil' && canOpen(v)).map(v => {
+                const m = VIEWS[v];
+                return `<button type="button" class="erp-home-card" data-view="${v}">
+                    <span class="ic"><i class="fas ${m.icon}"></i></span>
+                    <span class="tx"><b>${esc(m.title)}</b><small>${esc(m.desc)}</small></span>
+                </button>`;
+            }).join('');
+        }
+    }
+
+    function showHome() {
+        activeView = null;
+        document.querySelectorAll('.view-section.active').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.main-sidebar .menu-item.active').forEach(a => a.classList.remove('active'));
+        const home = $('erpHome');
+        if (home) {
+            home.hidden = false;
+            const bg = $('erpHomeBg');
+            if (bg && window.WilsonPosts && !bg.dataset.wilsonTheme) window.WilsonPosts.render(bg, { variant: 'home' });
+        }
+        document.body.classList.add('erp-at-home');
+        renderHome();
+        if ($('bcModule')) $('bcModule').textContent = 'Início';
+        if ($('pageTitle')) $('pageTitle').textContent = 'Página inicial';
+        document.title = 'Início · Controladoria AW';
+        saveTabs();
+        renderTabs();
+    }
+    window.erpShowHome = showHome;
+
+    function hideHome() {
+        const home = $('erpHome');
+        if (home) home.hidden = true;
+        document.body.classList.remove('erp-at-home');
     }
 
     // ---------------- Caminho no topo ----------------
@@ -105,11 +270,10 @@
     function wrapNav() {
         if (typeof window.navTo !== 'function' || window.navTo.__erp) return;
         const original = window.navTo;
-        const wrapped = function (view, el) {
-            const before = currentView();
+        const wrapped = function (view) {
             const r = original.apply(this, arguments);
             const after = currentView();
-            if (after && (after !== before || after === view)) {
+            if (after && after === view) {
                 touchTab(after);
                 updateBreadcrumb(after);
             }
@@ -214,7 +378,10 @@
     };
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#thUser')) closeUserMenu();
+        if (!e.target.closest('#erpTabMenu')) closeTabMenu();
     });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTabMenu(); });
+    window.addEventListener('blur', closeTabMenu);
 
     const ROLE_LABEL = { admin: 'Administrador', administrador: 'Administrador', encarregado: 'Encarregado', user: 'Operador' };
 
@@ -239,7 +406,7 @@
             dst.innerHTML = `<img src="${img.getAttribute('src')}" alt="">`;
             dst.style.background = 'transparent';
         } else {
-            dst.textContent = (src.textContent || '').trim().slice(0, 2) || ((window.loggedUser || {}).username || '?')[0];
+            dst.textContent = (src.textContent || '').trim().slice(0, 2) || window.awInitials(window.loggedUser);
             dst.style.background = src.style.backgroundColor || '';
         }
     }
@@ -288,6 +455,39 @@
         document.querySelectorAll('.main-sidebar .menu-item').forEach(a => mo.observe(a, { attributes: true, attributeFilter: ['style'] }));
     }
 
+    // ---------------- Sem emojis ----------------
+    // Textos antigos do banco (mensagens, avisos, nomes) podem ter emojis:
+    // eles são retirados na hora de aparecer na tela.
+    const EMOJI_RE = /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:[\uFE0F\u200D\u20E3]|\p{Emoji_Presentation}|\p{Extended_Pictographic})*\s?/gu;
+    const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, NOSCRIPT: 1 };
+
+    function cleanText(node) {
+        if (!node || node.nodeType !== 3) return;
+        const p = node.parentNode;
+        if (!p || SKIP[p.nodeName]) return;
+        const v = node.nodeValue;
+        if (!v) return;
+        const out = v.replace(EMOJI_RE, '');
+        if (out !== v) node.nodeValue = out;
+    }
+    function cleanTree(root) {
+        if (!root) return;
+        if (root.nodeType === 3) { cleanText(root); return; }
+        if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let n;
+        while ((n = w.nextNode())) cleanText(n);
+    }
+    function startEmojiFilter() {
+        cleanTree(document.body);
+        new MutationObserver(list => {
+            for (const m of list) {
+                if (m.type === 'characterData') cleanText(m.target);
+                else m.addedNodes.forEach(cleanTree);
+            }
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
     function startDate() {
         const el = $('sbDate');
         if (!el) return;
@@ -300,19 +500,21 @@
     function init() {
         wrapNav();
 
-        try {
-            const saved = JSON.parse(sessionStorage.getItem(TABS_KEY) || '[]');
-            openTabs = Array.isArray(saved) ? saved.filter(v => VIEWS[v]) : [];
-        } catch (e) { openTabs = []; }
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(TABS_KEY) || 'null'); } catch (e) { saved = null; }
+        openTabs = saved && Array.isArray(saved.tabs) ? saved.tabs.filter(v => VIEWS[v] && canOpen(v)) : [];
 
-        const v = currentView() || 'patio';
-        openTabs = openTabs.filter(canOpen);
-        touchTab(v);
-        updateBreadcrumb(v);
+        // Ao entrar: volta para a tela em que estava, ou abre a página inicial
+        if (saved && saved.active && openTabs.includes(saved.active)) {
+            window.navTo(saved.active);
+        } else {
+            showHome();
+        }
 
         const bar = $('erpTabs');
         if (bar) {
             bar.addEventListener('click', (e) => {
+                if (suppressClick) return;
                 const close = e.target.closest('[data-close]');
                 if (close) { e.stopPropagation(); closeTab(close.dataset.close); return; }
                 const tab = e.target.closest('.erp-tab');
@@ -322,7 +524,48 @@
                 const tab = e.target.closest('.erp-tab');
                 if (e.button === 1 && tab) { e.preventDefault(); closeTab(tab.dataset.view); }
             });
+            bar.addEventListener('contextmenu', (e) => {
+                const tab = e.target.closest('.erp-tab');
+                if (!tab) return;
+                e.preventDefault();
+                e.stopPropagation();
+                openTabMenu(tab.dataset.view, e.clientX, e.clientY);
+            });
+            initDrag(bar);
         }
+
+        const menu = $('erpTabMenu');
+        if (menu) {
+            menu.addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-act]');
+                if (!b || b.disabled || !menuTarget) return;
+                const v = menuTarget;
+                closeTabMenu();
+                if (b.dataset.act === 'close') closeTab(v);
+                else if (b.dataset.act === 'others') closeTabs(openTabs.filter(x => x !== v));
+                else if (b.dataset.act === 'right') closeTabs(openTabs.slice(openTabs.indexOf(v) + 1));
+                else if (b.dataset.act === 'all') closeAll();
+            });
+        }
+        const homeBtn = $('erpTabHome');
+        if (homeBtn) homeBtn.addEventListener('click', showHome);
+        const closeAllBtn = $('erpCloseAll');
+        if (closeAllBtn) closeAllBtn.addEventListener('click', closeAll);
+        const crumbHome = document.querySelector('.erp-breadcrumb .fa-house, .erp-breadcrumb .fa-home');
+        if (crumbHome) { crumbHome.style.cursor = 'pointer'; crumbHome.title = 'Página inicial'; crumbHome.addEventListener('click', showHome); }
+
+        const homeEl = $('erpHome');
+        if (homeEl) {
+            homeEl.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-view]');
+                if (b) window.navTo(b.dataset.view);
+            });
+        }
+
+        // Atalho: Ctrl+Shift+W fecha todas as telas
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && (e.key === 'W' || e.key === 'w')) { e.preventDefault(); closeAll(); }
+        });
 
         initSearch();
         fillUser();
@@ -332,12 +575,15 @@
         hideEmptyGroups();
         observe();
         startDate();
+        startEmojiFilter();
+        renderTabs();
 
-        // As permissões são aplicadas depois do carregamento: confere de novo
-        setTimeout(() => { hideEmptyGroups(); fillUser(); }, 1500);
+        // As permissões e os dados chegam depois do carregamento: confere de novo
+        setTimeout(() => { hideEmptyGroups(); fillUser(); if (activeView === null) renderHome(); }, 1500);
+        // Os números da página inicial se atualizam enquanto ela está aberta
+        setInterval(() => { if (activeView === null && !document.hidden) renderHome(); }, 5000);
     }
 
-    // Os módulos (type="module") rodam antes do DOMContentLoaded
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {

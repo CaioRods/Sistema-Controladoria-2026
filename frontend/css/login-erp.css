@@ -7,7 +7,7 @@
     --a-primary: #b91c1c;
     --a-primary-hover: #991b1b;
     --a-ring: rgba(185, 28, 28, 0.18);
-    --a-nav: #18212d;
+    --a-nav: #1f1c1a;
     --a-text: #1e293b;
     --a-muted: #64748b;
     --a-border: #cbd5e1;
@@ -61,7 +61,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
 .auth-brand-top { display: flex; align-items: center; gap: 12px; }
 .auth-brand-logo { width: 46px; height: 46px; object-fit: contain; }
 .auth-brand-name { font-size: 16px; font-weight: 700; color: #fff; }
-.auth-brand-sub { font-size: 12.5px; color: #8b98ad; }
+.auth-brand-sub { font-size: 12.5px; color: #9b9189; }
 .auth-brand-mid { margin: auto 0; max-width: 460px; }
 .auth-brand-mid h1 {
     font-size: 30px;
@@ -72,7 +72,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     margin: 0 0 28px;
 }
 .auth-features { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-.auth-features li { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #c3ccd9; }
+.auth-features li { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #d4ccc4; }
 .auth-features i {
     width: 32px;
     height: 32px;
@@ -86,7 +86,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     font-size: 13px;
     flex-shrink: 0;
 }
-.auth-brand-foot { font-size: 12px; color: #6b7a8f; }
+.auth-brand-foot { font-size: 12px; color: #8b827a; }
 
 /* Painel do formulário */
 .auth-panel {
@@ -275,3 +275,34 @@ body::after, body::before { display: none !important; }
 .auth-card .auth-field,
 .auth-card .auth-label { width: 100%; }
 .auth-panel { background: #ffffff; }
+
+/* Sempre a tela inteira, mesmo se outro CSS deixar o body em flex */
+html body { display: block !important; width: 100% !important; }
+.auth-shell { width: 100%; min-width: 100%; }
+
+/* Preenchimento automático do navegador sem o fundo azul */
+.auth-card input:-webkit-autofill,
+.auth-card input:-webkit-autofill:hover,
+.auth-card input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--a-text);
+    box-shadow: 0 0 0 40px #fff inset;
+    transition: background-color 9999s ease-out 0s;
+}
+.auth-card input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #fff inset, 0 0 0 3px var(--a-ring); }
+
+/* Painel da marca com a campanha da Wilson ao fundo */
+.auth-brand { background: #111; padding: 36px 44px; }
+.auth-brand::after { display: none; }
+.auth-brand-art { position: absolute; inset: 0; z-index: 0; }
+.auth-brand-top {
+    align-self: flex-start;
+    padding: 8px 14px 8px 8px;
+    border-radius: 12px;
+    background: rgba(31, 28, 26, 0.6);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.auth-brand-mid { margin: auto 0 18px; max-width: 520px; }
+.auth-brand-mid h1 { font-size: 28px; margin: 0 0 8px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35); }
+.auth-brand-mid p { margin: 0; color: rgba(255, 255, 255, 0.78); font-size: 14px; }
+.auth-brand-foot { color: rgba(255, 255, 255, 0.55); }

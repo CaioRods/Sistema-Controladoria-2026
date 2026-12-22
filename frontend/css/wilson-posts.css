@@ -1,0 +1,123 @@
+/* ==========================================================================
+   CONTROLADORIA AW — FUNDOS COM AS CAMPANHAS DA ALIMENTOS WILSON
+   Usado por js/wilson-posts.js (login e página inicial).
+   ========================================================================== */
+
+.wpost {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: rgb(var(--wp-tint, 20, 20, 24));
+    background-size: cover;
+    background-position: center 28%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    user-select: none;
+}
+/* Fundo com zoom lento */
+.wpost-bg {
+    position: absolute;
+    inset: -2%;
+    background-size: cover;
+    background-position: center 28%;
+    background-repeat: no-repeat;
+    animation: wpZoom 28s ease-in-out infinite alternate;
+    will-change: transform;
+}
+.wpost-login .wpost-bg { background-position: center 20%; }
+@keyframes wpZoom {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.08) translate3d(-1.2%, -1%, 0); }
+}
+.wpost-stage { position: absolute; inset: 0; }
+
+/* Logo da Wilson */
+.wpost-logo {
+    height: auto;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+    animation: wpBob 6s ease-in-out infinite;
+    transform-origin: center;
+}
+@keyframes wpBob {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-6px) rotate(1deg); }
+}
+.wpost img { position: absolute; display: block; max-width: none; }
+
+/* Ingredientes flutuando */
+.wpost-float {
+    height: auto;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25));
+    transform: rotate(var(--r, 0deg));
+    animation: wpFloat 7s ease-in-out infinite;
+}
+@keyframes wpFloat {
+    0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+    50% { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 6deg)); }
+}
+
+.wpost-title { height: auto; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.25)); animation: wpBreath 8s ease-in-out infinite; }
+@keyframes wpBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.wpost-side { height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.3)); animation: wpBob 9s ease-in-out infinite; }
+.wpost-splash { width: auto; opacity: 0.9; }
+
+/* Produtos em leque */
+.wpost-packs {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.wpost-packs .wpost-pack {
+    position: relative;
+    height: calc(100% * var(--s, 1));
+    width: auto;
+    margin: 0 -1.2%;
+    filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.35));
+    transform-origin: 50% 100%;
+    animation: wpRise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, wpSway 6s ease-in-out 1s infinite;
+}
+.wpost-packs .wpost-pack:nth-child(even) { animation-duration: 0.9s, 7s; animation-direction: normal, reverse; }
+@keyframes wpSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.wpost-packs .wpost-pack:nth-child(2) { animation-delay: 0.08s; }
+.wpost-packs .wpost-pack:nth-child(3) { animation-delay: 0.16s; }
+.wpost-packs .wpost-pack:nth-child(4) { animation-delay: 0.24s; }
+.wpost-packs .wpost-pack:nth-child(5) { animation-delay: 0.32s; }
+@keyframes wpRise { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+
+.wpost-shade { position: absolute; inset: 0; }
+
+/* ---------- Página inicial (tela larga) ---------- */
+.wpost-home .wpost-logo { right: 8%; top: 5%; width: 13%; max-width: 230px; }
+.wpost-home .wpost-title { right: 6%; top: 21%; width: 30%; max-width: 540px; }
+.wpost-home .wpost-packs { right: 3%; bottom: -1%; height: min(54%, 24vw); width: 44%; }
+.wpost-home .wpost-side { right: 34%; bottom: 3%; width: 20%; max-width: 380px; }
+.wpost-home .wpost-splash { right: 10%; bottom: 14%; height: 58%; }
+.wpost-home .wpost-shade {
+    background:
+        linear-gradient(90deg, rgba(var(--wp-tint), 0.94) 0%, rgba(var(--wp-tint), 0.82) 34%, rgba(var(--wp-tint), 0.25) 58%, rgba(var(--wp-tint), 0) 72%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0) 30%);
+}
+.wpost-home.wpost-oriental .wpost-packs { height: 60%; }
+.wpost-home.wpost-refresco .wpost-packs { height: min(36%, 10vw); width: 50%; }
+
+/* ---------- Login (painel da marca) ---------- */
+.wpost-login { background-position: center 20%; }
+.wpost-login .wpost-logo { right: 6%; top: 4%; width: 24%; max-width: 190px; }
+.wpost-login .wpost-title { left: 8%; top: 17%; width: 64%; max-width: 480px; }
+.wpost-login .wpost-packs { left: 4%; right: 4%; bottom: 23%; height: min(40%, 21vw); }
+.wpost-login .wpost-side { left: 2%; bottom: 24%; width: 36%; max-width: 330px; }
+.wpost-login .wpost-splash { right: 18%; bottom: 30%; height: 38%; }
+.wpost-login .wpost-shade {
+    background: linear-gradient(180deg,
+        rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 14%,
+        rgba(0, 0, 0, 0) 56%, rgba(var(--wp-tint), 0.86) 78%, rgba(var(--wp-tint), 0.97) 100%);
+}
+.wpost-login.wpost-refresco .wpost-packs { height: min(30%, 10.5vw); }
+.wpost-login.wpost-refresco .wpost-pack:nth-child(5) { display: none; }
+.wpost-login.wpost-refresco .wpost-side { left: auto; right: 0; bottom: 44%; width: 30%; }
+.wpost-login .wpost-float:nth-child(n+4) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .wpost-bg, .wpost-logo, .wpost-title, .wpost-side, .wpost-float, .wpost-packs .wpost-pack { animation: none; }
+}

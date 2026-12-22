@@ -48,29 +48,29 @@ window.renderProfileArea = function() {
     };
 
     const u = (window.usersData || []).find(x => x.username === window.loggedUser.username);
-    const avatarEmoji = window.loggedUser.avatarEmoji || (u ? u.avatarEmoji : null) || '👤';
+    const avatarEmoji = window.awInitials(u || window.loggedUser);
     const avatarColor = window.loggedUser.avatarColor || (u ? u.avatarColor : null) || '#3b82f6';
     const avatarPhoto = window.loggedUser.avatarPhoto || (u ? u.avatarPhoto : null) || null;
     const coverImage = window.loggedUser.coverImage || (u ? u.coverImage : null) || null;
 
     const AVATARS = [
-        { emoji: '👤', color: '#3b82f6' },
-        { emoji: '👷', color: '#f59e0b' },
-        { emoji: '👨‍💼', color: '#8b5cf6' },
-        { emoji: '👩‍💼', color: '#ec4899' },
-        { emoji: '👨‍💻', color: '#10b981' },
-        { emoji: '👩‍💻', color: '#14b8a6' },
-        { emoji: '🕵️', color: '#6b7280' },
-        { emoji: '⚡', color: '#ef4444' }
+        { color: '#b91c1c' },
+        { color: '#3b82f6' },
+        { color: '#f59e0b' },
+        { color: '#8b5cf6' },
+        { color: '#10b981' },
+        { color: '#14b8a6' },
+        { color: '#475569' },
+        { color: '#ec4899' }
     ];
 
     const avatarSelectorHtml = AVATARS.map(av => {
-        const isSelected = av.emoji === avatarEmoji && av.color === avatarColor;
+        const isSelected = av.color === avatarColor;
         return `
             <div class="avatar-selector-item ${isSelected ? 'selected' : ''}" 
-                 onclick="window.selectProfileAvatar('${av.emoji}', '${av.color}')" 
+                 onclick="window.selectProfileAvatar('', '${av.color}')" 
                  style="background-color: ${av.color};">
-                ${av.emoji}
+                ${avatarEmoji}
             </div>
         `;
     }).join('');
@@ -434,7 +434,7 @@ window.updateSidebarAvatar = function() {
     
     const u = (window.usersData || []).find(x => x.username === user.username);
     const photo = user.avatarPhoto || (u ? u.avatarPhoto : null) || null;
-    const emoji = user.avatarEmoji || (u ? u.avatarEmoji : null) || '👤';
+    const emoji = window.awInitials(u || user);
     const color = user.avatarColor || (u ? u.avatarColor : null) || '#3b82f6';
     
     if (photo) {
@@ -442,7 +442,7 @@ window.updateSidebarAvatar = function() {
         sidebarAvatar.innerHTML = `<img src="${photo}" style="width: 100%; height: 100%; object-fit: cover;" />`;
     } else {
         sidebarAvatar.style.backgroundColor = color;
-        sidebarAvatar.innerHTML = `<span style="font-size: 1.25rem;">${emoji}</span>`;
+        sidebarAvatar.innerHTML = `<span style="font-size: 0.8rem; font-weight: 700; color: #fff; letter-spacing: 0.02em;">${emoji}</span>`;
     }
 };
 
@@ -808,9 +808,9 @@ window.renderCadastros = function() {
             cadVincularSection.style.display = 'block';
             cadVincularSection.innerHTML = `
                 <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
-                    <!-- COLUNA 1: Fornecedor ↔ Transportadora -->
+                    <!-- COLUNA 1: Fornecedor / Transportadora -->
                     <div style="flex: 1; min-width: 300px; background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px;">
-                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-handshake"></i> Fornecedores ↔ Transportadoras</h4>
+                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-handshake"></i> Fornecedores / Transportadoras</h4>
                         <div style="background: rgba(0,0,0,0.015); border: 1px solid rgba(0,0,0,0.05); padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px;">
                             <div>
                                 <label style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; display: block; color: var(--text-main);">Fornecedor (Empresa)</label>
@@ -828,9 +828,9 @@ window.renderCadastros = function() {
                         </div>
                     </div>
 
-                    <!-- COLUNA 2: Motorista ↔ Transportadora / Fornecedor -->
+                    <!-- COLUNA 2: Motorista / Transportadora / Fornecedor -->
                     <div style="flex: 1; min-width: 300px; background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px;">
-                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-user-friends"></i> Motoristas ↔ Vínculos</h4>
+                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-user-friends"></i> Motoristas / Vínculos</h4>
                         <div style="background: rgba(0,0,0,0.015); border: 1px solid rgba(0,0,0,0.05); padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px;">
                             <div>
                                 <label style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; display: block; color: var(--text-main);">Motorista</label>
@@ -865,9 +865,9 @@ window.renderCadastros = function() {
                         </div>
                     </div>
 
-                    <!-- COLUNA 3: Motorista ↔ Placa -->
+                    <!-- COLUNA 3: Motorista / Placa -->
                     <div style="flex: 1; min-width: 300px; background: var(--bg-card); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 15px;">
-                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-id-card"></i> Motoristas ↔ Placas</h4>
+                        <h4 style="margin: 0; color: var(--primary); display: flex; align-items: center; gap: 8px;"><i class="fas fa-id-card"></i> Motoristas / Placas</h4>
                         <div style="background: rgba(0,0,0,0.015); border: 1px solid rgba(0,0,0,0.05); padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px;">
                             <div>
                                 <label style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; display: block; color: var(--text-main);">Motorista</label>

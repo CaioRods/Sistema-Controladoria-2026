@@ -7,9 +7,9 @@ const supabaseKey = window.VITE_SUPABASE_ANON_KEY;
 
 if (supabaseUrl && supabaseKey && typeof supabase !== 'undefined') {
     window.supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
-    console.log("✅ Supabase Client inicializado com sucesso.");
+    console.log("Supabase Client inicializado com sucesso.");
 } else {
-    console.log("ℹ️ Supabase não configurado ou biblioteca não carregada. Usando fallback local.");
+    console.log("Supabase não configurado ou biblioteca não carregada. Usando fallback local.");
 }
 
 const SERVER_IP = "localhost"; // Em vez de 192.168.2.106

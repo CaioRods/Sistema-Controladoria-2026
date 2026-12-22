@@ -1296,7 +1296,7 @@ window.checkForNotifications = function() {
 
     if (div && !window.notifiedEvents.has(div.id)) {
         window.showNotificationPopup('divergence', div);
-        window.sendSystemNotification("⚠️ DIVERGÊNCIA", `Motivo: ${div.msg}`, 'mapas', div.mapId);
+        window.sendSystemNotification("DIVERGÊNCIA", `Motivo: ${div.msg}`, 'mapas', div.mapId);
         window.notifiedEvents.add(div.id);
     }
 
@@ -1477,7 +1477,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                 <p><strong>Setor:</strong> ${item.setor}</p>
                 <p><strong>Status:</strong> ${item.launched ? '<span style="color:green">Lançado</span>' : 'Rascunho'}</p>
                 <p><strong>Tipo de Assinatura:</strong> ${item.manualSignature ? '<span class="badge-code" style="background:rgba(30,58,138,0.1); color:#1e3a8a; font-weight:bold;">Manual (Canvas)</span>' : 'Digital (Texto)'}</p>
-                ${item.divergence ? `<p style="color:red; font-weight:bold;">⚠️ Contém Divergência Ativa</p>` : ''}
+                ${item.divergence ? `<p style="color:red; font-weight:bold;"><i class="fas fa-triangle-exclamation"></i> Contém Divergência Ativa</p>` : ''}
             </div>
             <hr style="margin:10px 0; border-color:#eee;">
             <h5>Itens do Mapa:</h5>
@@ -2074,10 +2074,10 @@ window.addToSlot = function(slotIndex, chartType) {
 
     if (!chartType) {
         const types = [
-            { value: 'trucks_today', label: '🚚 Fluxo de Caminhões (Hoje)' },
-            { value: 'trucks_week', label: '📅 Entradas Semanais (7 dias)' },
-            { value: 'weight_today', label: '⚖️ Carga Pesada (Pesagens Hoje)' },
-            { value: 'maps_status', label: '📋 Auditoria de Mapas Cegos' }
+            { value: 'trucks_today', label: 'Fluxo de Caminhões (Hoje)' },
+            { value: 'trucks_week', label: 'Entradas Semanais (7 dias)' },
+            { value: 'weight_today', label: 'Carga Pesada (Pesagens Hoje)' },
+            { value: 'maps_status', label: 'Auditoria de Mapas Cegos' }
         ];
         const options = types.map(t => `<option value="${t.value}">${t.label}</option>`).join('');
         slot.innerHTML = `

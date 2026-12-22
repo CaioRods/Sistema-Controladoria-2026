@@ -37,7 +37,7 @@ function createWindow() {
 
     if (isDev) {
         // --- MODO DESENVOLVIMENTO (Vite + Hot Reload) ---
-        console.log(`⚡ Modo DEV: Carregando via Vite na porta ${VITE_PORT}`);
+        console.log(`Modo DEV: Carregando via Vite na porta ${VITE_PORT}`);
 
         // No modo dev, usamos o localhost do Vite
         win.loadURL(`http://localhost:${VITE_PORT}/pages/login.html`);
@@ -49,10 +49,10 @@ function createWindow() {
         // --- MODO PRODUÇÃO / REDE ---
         // Se a URL do Vercel estiver definida, usamos ela. Caso contrário, tentamos o servidor local.
         const serverUrl = VERCEL_URL || `http://${SERVER_IP}:${SERVER_PORT}/`;
-        console.log(`🚀 Carregando interface em produção: ${serverUrl}`);
+        console.log(`Carregando interface em produção: ${serverUrl}`);
 
         win.loadURL(serverUrl).catch((err) => {
-            console.log("⚠️ Conexão falhou. Carregando arquivos locais do computador.");
+            console.log("Conexão falhou. Carregando arquivos locais do computador.");
             // Fallback: Carrega o arquivo físico do computador
             win.loadFile(path.join(__dirname, 'pages', 'login.html'));
         });

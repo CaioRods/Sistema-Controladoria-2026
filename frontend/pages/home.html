@@ -13,7 +13,8 @@
 
     <link rel="stylesheet" href="../css/estilo_geral.css">
     <link rel="stylesheet" href="../css/chat.css">
-    <link rel="stylesheet" href="../css/erp.css?v=4.0.0">
+    <link rel="stylesheet" href="../css/wilson-posts.css?v=4.1.0">
+    <link rel="stylesheet" href="../css/erp.css?v=4.1.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
@@ -149,6 +150,10 @@
     <main class="content-area">
         <header class="top-header">
             <div class="th-left">
+                <button type="button" class="th-brand" onclick="window.erpShowHome && window.erpShowHome()" title="Página inicial">
+                    <img src="../Imgs/logo-sf.png" alt="">
+                    <span><b>Controladoria</b><small>Alimentos Wilson</small></span>
+                </button>
                 <nav class="erp-breadcrumb" aria-label="Caminho da tela">
                     <i class="fas fa-house"></i>
                     <span class="bc-sep">/</span>
@@ -187,7 +192,33 @@
                 </div>
             </div>
         </header>
-        <div class="erp-tabs" id="erpTabs" role="tablist" aria-label="Telas abertas"></div>
+        <div class="erp-tabbar">
+            <button type="button" class="erp-tab-home" id="erpTabHome" title="Página inicial" aria-label="Página inicial"><i class="fas fa-house"></i></button>
+            <div class="erp-tabs" id="erpTabs" role="tablist" aria-label="Telas abertas"></div>
+            <button type="button" class="erp-tabs-closeall" id="erpCloseAll" title="Fechar todas as telas"><i class="far fa-rectangle-xmark"></i><span>Fechar todas</span></button>
+        </div>
+        <div class="erp-tab-menu" id="erpTabMenu" role="menu" hidden>
+            <button type="button" data-act="close"><i class="fas fa-xmark"></i> Fechar</button>
+            <button type="button" data-act="others"><i class="far fa-clone"></i> Fechar as outras</button>
+            <button type="button" data-act="right"><i class="fas fa-arrow-right-to-bracket"></i> Fechar as da direita</button>
+            <div class="sep"></div>
+            <button type="button" data-act="all"><i class="far fa-rectangle-xmark"></i> Fechar todas</button>
+        </div>
+
+        <!-- Página inicial: aparece quando nenhuma tela está aberta -->
+        <section class="erp-home" id="erpHome" hidden>
+            <div class="erp-home-bg" id="erpHomeBg" aria-hidden="true"></div>
+            <div class="erp-home-inner">
+                <div class="erp-home-hero">
+                    <div class="erp-home-greet" id="erpHomeGreet">Bem-vindo</div>
+                    <h1 id="erpHomeName">Controladoria AW</h1>
+                    <div class="erp-home-date" id="erpHomeDate"></div>
+                </div>
+                <div class="erp-home-kpis" id="erpHomeKpis"></div>
+                <div class="erp-home-title">Acesso rápido</div>
+                <div class="erp-home-grid" id="erpHomeGrid"></div>
+            </div>
+        </section>
 
         <div id="view-patio" class="view-section active">
             <div
@@ -977,7 +1008,7 @@
 
         <div class="modal-footer space-between">
             <button class="btn btn-edit" style="color:red; border-color:red;" onclick="window.rejectUnifiedRequest()">Rejeitar Requisição</button>
-            <button class="btn btn-save" onclick="window.confirmUnifiedApproval()">✅ Aprovar e Cadastrar Tudo</button>
+            <button class="btn btn-save" onclick="window.confirmUnifiedApproval()"><i class="fas fa-check"></i> Aprovar e Cadastrar Tudo</button>
         </div>
     </div>
 </div>
@@ -1163,7 +1194,7 @@
 
             <div class="modal-footer space-between" style="display: flex; justify-content: space-between; margin-top: 20px;">
                 <button class="btn btn-edit" onclick="window.closeMapSignatureCanvasModal()">Cancelar</button>
-                <button class="btn btn-save" onclick="window.confirmMapSignature()">✅ Confirmar Assinatura</button>
+                <button class="btn btn-save" onclick="window.confirmMapSignature()"><i class="fas fa-signature"></i> Confirmar Assinatura</button>
             </div>
         </div>
     </div>
@@ -1189,7 +1220,7 @@
     <div id="modalEasterEggPresent" class="modal-overlay" style="z-index: 10000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.8);">
         <div class="modal-box" style="width: 400px; text-align: center; padding: 30px; position: relative; border-radius: 16px; background: var(--bg-card); box-shadow: var(--shadow-paper);">
             <button onclick="window.closeEasterEggPresent()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; padding: 0; line-height: 1;" title="Fechar">&times;</button>
-            <div style="font-size: 4rem; margin-bottom: 15px; display: inline-block;">🎁</div>
+            <div style="font-size: 3rem; margin-bottom: 15px; display: inline-block; color: var(--primary);"><i class="fas fa-gift"></i></div>
             <h3 style="margin: 0 0 10px 0; font-size: 1.4rem; color: var(--text-main);">Você recebeu um presente!</h3>
             <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 25px;">Abra para ver o que tem dentro.</p>
             <div style="display: flex; gap: 12px; justify-content: center;">
@@ -1218,8 +1249,8 @@
             <!-- Profile Info Area -->
             <div style="padding: 20px; position: relative; margin-top: -45px; text-align: center;">
                 <!-- Avatar Container -->
-                <div id="chatUserProfileAvatar" style="width: 90px; height: 90px; border-radius: 50%; border: 4px solid var(--bg-card); display: inline-flex; align-items: center; justify-content: center; font-size: 2.8rem; background-color: var(--primary); overflow: hidden; box-shadow: var(--shadow-paper); margin-bottom: 12px; color: white;">
-                    👤
+                <div id="chatUserProfileAvatar" style="width: 90px; height: 90px; border-radius: 50%; border: 4px solid var(--bg-card); display: inline-flex; align-items: center; justify-content: center; font-size: 1.9rem; font-weight: 700; background-color: var(--primary); overflow: hidden; box-shadow: var(--shadow-paper); margin-bottom: 12px; color: white;">
+                    ?
                 </div>
                 
                 <!-- User Details -->
@@ -1683,7 +1714,8 @@
         })();
     </script>
     <script type="module" src="../js/main.js"></script>
-    <script src="../js/erp-shell.js?v=4.0.0"></script>
+    <script src="../js/wilson-posts.js?v=4.1.0"></script>
+    <script src="../js/erp-shell.js?v=4.1.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {
@@ -1691,12 +1723,12 @@
             socketScript.src = `${API_BASE_URL}/socket.io/socket.io.js`;
             
             socketScript.onload = function() {
-                console.log("✅ Biblioteca Socket.IO carregada do servidor.");
+                console.log("Biblioteca Socket.IO carregada do servidor.");
                 initRealTimeSystem(); 
             };
             
             socketScript.onerror = function() {
-                console.error("❌ Não foi possível encontrar o servidor em " + API_BASE_URL);
+                console.error("Não foi possível encontrar o servidor em " + API_BASE_URL);
                 document.getElementById('socketStatus').innerHTML = 'Erro Conexão';
             };
             
@@ -1705,11 +1737,11 @@
             // Se estiver usando Supabase, inicializa o realtime (tratando caso a página já tenha carregado)
             if (document.readyState === 'loading') {
                 window.addEventListener('DOMContentLoaded', () => {
-                    console.log("⚡ Usando Supabase para sincronização em tempo real.");
+                    console.log("Usando Supabase para sincronização em tempo real.");
                     initRealTimeSystem();
                 });
             } else {
-                console.log("⚡ Usando Supabase para sincronização em tempo real (imediato).");
+                console.log("Usando Supabase para sincronização em tempo real (imediato).");
                 initRealTimeSystem();
             }
         }
@@ -1764,7 +1796,7 @@
                 const channel = window.supabaseClient
                     .channel('realtime:app_data')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_data' }, (payload) => {
-                        console.log("🔄 [Supabase Realtime] Atualização recebida:", payload);
+                        console.log("[Supabase Realtime] Atualização recebida:", payload);
                         
                         if (payload.eventType === 'DELETE') {
                             if (typeof window.loadDataFromServer === 'function') window.loadDataFromServer();
@@ -1823,7 +1855,7 @@
                     })
                     .subscribe((status) => {
                         if (status !== 'SUBSCRIBED') {
-                            console.warn("⚠️ Falha na subscrição Realtime do Supabase:", status);
+                            console.warn("Falha na subscrição Realtime do Supabase:", status);
                         }
                     });
             } else if (typeof io !== 'undefined') {
@@ -1836,7 +1868,7 @@
                 }
 
                 socket.on('connect', () => {
-                    console.log(`🟢 [Socket] Conectado ao servidor ${API_BASE_URL}`);
+                    console.log(`[Socket] Conectado ao servidor ${API_BASE_URL}`);
                     if(statusEl) {
                         statusEl.innerHTML = '<div style="width:8px; height:8px; background:#10b981; border-radius:50%; box-shadow:0 0 5px #10b981;"></div> Online';
                         statusEl.style.color = '#10b981';
@@ -1853,7 +1885,7 @@
 
                 // ATUALIZAÇÃO AUTOMÁTICA
                 socket.on('atualizar_sistema', (data) => {
-                    console.log("🔄 [Socket] Atualização recebida:", data);
+                    console.log("[Socket] Atualização recebida:", data);
                     if(typeof window.loadDataFromServer === 'function') window.loadDataFromServer();
                 });
             }

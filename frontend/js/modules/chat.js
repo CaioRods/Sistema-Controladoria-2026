@@ -225,7 +225,7 @@ window.openChatUserProfile = function(username) {
             avatarEl.style.backgroundColor = 'transparent';
         } else {
             const color = u.avatarColor || '#3b82f6';
-            const emoji = u.avatarEmoji || '👤';
+            const emoji = window.awInitials(u);
             avatarEl.innerText = emoji;
             avatarEl.style.backgroundColor = color;
         }
@@ -986,7 +986,7 @@ window.renderChatSidebar = function() {
                 avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
-                const emoji = u.avatarEmoji || '👤';
+                const emoji = window.awInitials(u);
                 avatarHtml = `<div style="width:100%; height:100%; background-color:${color}; display:flex; align-items:center; justify-content:center;">${emoji}</div>`;
             }
             
@@ -1116,7 +1116,7 @@ window.renderChatWindow = function() {
                 headerAvatarColor = 'transparent';
             } else {
                 const color = u ? (u.avatarColor || '#3b82f6') : '#94a3b8';
-                const emoji = u ? (u.avatarEmoji || '👤') : '👤';
+                const emoji = window.awInitials(u);
                 headerAvatar = emoji;
                 headerAvatarColor = color;
             }
@@ -1169,7 +1169,7 @@ window.renderChatWindow = function() {
                 messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; border: 1px solid var(--border-color); margin-top: auto;"><img src="${senderUser.avatarPhoto}" /></div>`;
             } else {
                 const color = senderUser ? (senderUser.avatarColor || '#3b82f6') : '#94a3b8';
-                const emoji = senderUser ? (senderUser.avatarEmoji || '👤') : '👤';
+                const emoji = window.awInitials(senderUser, m.sender);
                 messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; background-color: ${color}; border: 1px solid var(--border-color); margin-top: auto;">${emoji}</div>`;
             }
             
@@ -1608,7 +1608,7 @@ window.openCreateGroupModal = function() {
                 avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
-                const emoji = u.avatarEmoji || '👤';
+                const emoji = window.awInitials(u);
                 avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${emoji}</div>`;
             }
             
@@ -1749,7 +1749,7 @@ window.openGroupInfoModal = function(groupId) {
                 memberAvatar = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:32px; height:32px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u ? (u.avatarColor || '#3b82f6') : '#94a3b8';
-                const emoji = u ? (u.avatarEmoji || '👤') : '👤';
+                const emoji = window.awInitials(u);
                 memberAvatar = `<div style="width:32px; height:32px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.9rem;">${emoji}</div>`;
             }
             
@@ -1991,7 +1991,7 @@ window.openAddMembersModal = function() {
                 avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
-                const emoji = u.avatarEmoji || '👤';
+                const emoji = window.awInitials(u);
                 avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${emoji}</div>`;
             }
             

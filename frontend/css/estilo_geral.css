@@ -1,7 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Estilo base (legado). Fica numa camada de menor prioridade: erp.css e login-erp.css
+   sempre vencem, mesmo quando o build do Vite carrega este arquivo depois deles. */
+@layer legacy {
 /* ==========================================================================
    WILSON UI 3.0 - MOBILE + controle de linhas + Reajustes
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
     --primary: #b91c1c;
@@ -497,7 +500,7 @@ body.web .app-title {
 }
 
 .btn-sign::before {
-    content: '✎';
+    content: '\f303'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
     font-size: 1rem;
 }
 
@@ -525,7 +528,7 @@ body.web .app-title {
 }
 
 .btn-sign-alm::before {
-    content: '✎';
+    content: '\f303'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
     font-size: 1rem;
 }
 
@@ -4371,3 +4374,4 @@ body.dark-mode .matrix-table tr:hover td {
     opacity: 1;
     transform: translateX(0);
 }
+} /* fim @layer legacy */
