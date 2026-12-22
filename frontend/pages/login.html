@@ -4,10 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Wilson Control</title>
+    <title>Entrar · Controladoria AW</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/login.css">
     <link rel="stylesheet" href="../css/estilo_geral.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/login-erp.css?v=4.0.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     <script src="../js/supabase.js?v=3.7.0"></script>
     <script src="../js/config.js?v=3.8.0"></script>
@@ -76,42 +78,87 @@
         </div>
     </div>
 
-    <div class="modal">
-        <img src="../Imgs/logo-dark.png" alt="Logo Wilson" class="logo-img" style="width: 170px; margin-bottom: 10px;">
+    <div class="auth-shell">
+        <aside class="auth-brand">
+            <div class="auth-brand-top">
+                <img src="../Imgs/logo-sf.png" alt="" class="auth-brand-logo">
+                <div>
+                    <div class="auth-brand-name">Controladoria AW</div>
+                    <div class="auth-brand-sub">Alimentos Wilson</div>
+                </div>
+            </div>
+            <div class="auth-brand-mid">
+                <h1>Gestão de recebimento, pesagem e expedição em um só lugar.</h1>
+                <ul class="auth-features">
+                    <li><i class="fas fa-truck"></i> Controle de pátio por setor, em tempo real</li>
+                    <li><i class="fas fa-clipboard-check"></i> Mapas cegos com assinatura e auditoria</li>
+                    <li><i class="fas fa-weight-hanging"></i> Pesagem com diferença de peso automática</li>
+                    <li><i class="fas fa-chart-line"></i> Relatórios e painéis gerenciais</li>
+                </ul>
+            </div>
+            <div class="auth-brand-foot">© Alimentos Wilson · Controladoria AW v4.0</div>
+        </aside>
 
-        <h2 style="font-size: 1rem; color: #555;">Login</h2>
-        <p>Acesso Restrito</p>
+        <main class="auth-panel">
+            <div class="modal auth-card">
+                <img src="../Imgs/logo-dark.png" alt="Controladoria AW" class="auth-card-logo">
+                <h2>Entrar no sistema</h2>
+                <p class="auth-hint">Use o usuário e a senha fornecidos pela Controladoria.</p>
 
-        <input type="text" id="loginUser" placeholder="Usuário (Ex: Balanca)">
-        <input type="password" id="loginPass" placeholder="Senha">
-        <button id="btnEntrar" onclick="fazerLogin()">ENTRAR</button>
+                <label class="auth-label" for="loginUser">Usuário</label>
+                <div class="auth-field">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="loginUser" placeholder="Ex.: Balanca" autocomplete="username" autofocus>
+                </div>
 
-        <div class="links">
-            <a onclick="abrirRegistro()">Solicitar Acesso</a>
-        </div>
+                <label class="auth-label" for="loginPass">Senha</label>
+                <div class="auth-field">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="loginPass" placeholder="Sua senha" autocomplete="current-password">
+                    <button type="button" class="auth-eye" onclick="(function(b){const i=document.getElementById('loginPass');const s=i.type==='password';i.type=s?'text':'password';b.innerHTML=s?'<i class=&quot;fas fa-eye-slash&quot;></i>':'<i class=&quot;fas fa-eye&quot;></i>';})(this)" title="Mostrar/ocultar senha" aria-label="Mostrar ou ocultar senha"><i class="fas fa-eye"></i></button>
+                </div>
+
+                <button id="btnEntrar" class="auth-submit" onclick="fazerLogin()">Entrar</button>
+
+                <div class="links auth-links">
+                    <span>Ainda não tem acesso?</span>
+                    <a onclick="abrirRegistro()">Solicitar acesso</a>
+                </div>
+            </div>
+            <div class="auth-panel-foot"><i class="fas fa-shield-halved"></i> Conexão protegida · acesso apenas para colaboradores autorizados</div>
+        </main>
     </div>
 
     <div id="modalRegistro" class="overlay">
-        <div class="modal-content">
-            <h3 style="margin-bottom:15px; color:#212121;">Solicitar Novo Acesso</h3>
+        <div class="modal-content auth-request">
+            <h3>Solicitar acesso</h3>
+            <p class="auth-hint">A Controladoria analisa o pedido e cria sua conta com uma senha provisória.</p>
             <form id="formRegistro">
-                <input type="text" id="regNome" placeholder="Nome Completo" required>
-                <input type="text" id="regDisplay" placeholder="Nome de Assinatura (opcional)">
-                <input type="text" id="regUser" placeholder="Usuário Desejado" required>
-                <label style="font-size:0.9rem; margin-top:6px">Tipo de Conta</label>
-                <select id="regType">
-                    <option value="Funcionario">Funcionário</option>
-                    <option value="Encarregado">Encarregado</option>
-                </select>
-                <label style="font-size:0.9rem; margin-top:6px">Setor</label>
-                <select id="regSetor">
-                    <option value="recebimento">Recebimento</option>
-                    <option value="conferencia">Conferencia</option>
-                </select>
-                <div style="display:flex; gap:10px;">
-                    <button type="button" onclick="fecharRegistro()"
-                        style="background:#ccc; color:#333;">Cancelar</button>
-                    <button type="submit">Solicitar</button>
+                <label class="auth-label" for="regNome">Nome completo</label>
+                <input type="text" id="regNome" placeholder="Ex.: Maria Souza" required>
+                <label class="auth-label" for="regDisplay">Nome de assinatura <small>(opcional)</small></label>
+                <input type="text" id="regDisplay" placeholder="Como aparece nas assinaturas">
+                <label class="auth-label" for="regUser">Usuário desejado</label>
+                <input type="text" id="regUser" placeholder="Ex.: maria.souza" required>
+                <div class="auth-row">
+                    <div>
+                        <label class="auth-label" for="regType">Tipo de conta</label>
+                        <select id="regType">
+                            <option value="Funcionario">Funcionário</option>
+                            <option value="Encarregado">Encarregado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="auth-label" for="regSetor">Setor</label>
+                        <select id="regSetor">
+                            <option value="recebimento">Recebimento</option>
+                            <option value="conferencia">Conferência</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="auth-actions">
+                    <button type="button" class="auth-btn-sec" onclick="fecharRegistro()">Cancelar</button>
+                    <button type="submit" class="auth-submit">Enviar pedido</button>
                 </div>
             </form>
         </div>

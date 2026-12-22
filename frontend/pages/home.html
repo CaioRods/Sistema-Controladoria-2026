@@ -13,6 +13,7 @@
 
     <link rel="stylesheet" href="../css/estilo_geral.css">
     <link rel="stylesheet" href="../css/chat.css">
+    <link rel="stylesheet" href="../css/erp.css?v=4.0.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
@@ -92,59 +93,101 @@
     </script>
 
     <nav class="main-sidebar">
-        <!-- Botão Retrátil do Menu Lateral -->
-        <button id="btnToggleSidebar" class="sidebar-toggle-btn" onclick="window.toggleSidebar()" title="Recolher/Expandir Menu">
-            <i class="fas fa-chevron-left" id="sidebarToggleIcon"></i>
-        </button>
         <div class="logo-area">
-            <img src="../Imgs/logo-sf.png" alt="logo" style="width: 50px; height: 50px; border-radius:50%;">
-            <span>CONTROLADORIA</span>
+            <img src="../Imgs/logo-sf.png" alt="Alimentos Wilson" class="brand-logo">
+            <div class="brand-text">
+                <span class="brand-name">Controladoria</span>
+                <span class="brand-sub">Alimentos Wilson</span>
+            </div>
         </div>
         <div class="menu-items">
-            <a class="menu-item active" id="menuPatio" onclick="window.navTo('patio', this)" data-title="Controle de Pátio"><i class="fas fa-truck"></i> <span>Controle de Pátio</span></a>
-            <a class="menu-item" id="menuMapas" onclick="window.navTo('mapas', this)" data-title="Mapas Cegos"><i class="fas fa-clipboard-check"></i> <span>Mapas Cegos</span></a>
-            <a class="menu-item" id="menuMateriaPrima" onclick="window.navTo('materia-prima', this)" data-title="Pesagem"><i class="fas fa-weight-hanging"></i> <span>Pesagem</span></a>
-            <a class="menu-item" id="menuCarregamento" onclick="window.navTo('carregamento', this)" data-title="Carregamento"><i class="fas fa-dolly"></i> <span>Carregamento</span></a>
-            <a class="menu-item" id="menuRelatorios" onclick="window.navTo('relatorios', this)" data-title="Relatórios"><i class="fas fa-chart-pie"></i> <span>Relatórios</span></a>
-            <a id="menuDashboard" class="menu-item" onclick="window.navTo('dashboard', this)" data-title="Dashboard"><i class="fas fa-chart-line"></i> <span>Dashboard</span></a>
-            <a id="menuCadastros" class="menu-item" onclick="window.navTo('cadastros', this)" data-title="Cadastros"><i class="fas fa-address-book"></i> <span>Cadastros</span></a>
-            <a class="menu-item" id="menuProdutos" onclick="window.navTo('produtos', this)" data-title="Produtos"><i class="fas fa-boxes"></i> <span>Produtos</span></a>
-            <a class="menu-item" id="menuNotif" onclick="window.navTo('notificacoes', this)" data-title="Notificações"><i class="fas fa-bell"></i> <span>Notificações</span> <span class="notification-badge" id="badgeNotif">0</span></a>
-            <a class="menu-item" id="menuChat" onclick="window.navTo('chat', this)" data-title="Chat"><i class="fas fa-comments"></i> <span>Chat</span> <span class="notification-badge" id="badgeChat" style="display: none;">0</span></a>
-            <a class="menu-item" id="menuAdmin" onclick="window.navTo('admin', this)" style="display: none;" data-title="Painel Admin"><i class="fas fa-user-shield"></i> <span>Painel Admin</span></a>
-            <div style="margin-top:auto; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1)">
+            <div class="nav-group">
+                <div class="nav-group-label">Logística</div>
+                <a class="menu-item active" id="menuPatio" onclick="window.navTo('patio', this)" data-title="Controle de Pátio"><i class="fas fa-truck"></i> <span>Controle de Pátio</span></a>
+                <a class="menu-item" id="menuMateriaPrima" onclick="window.navTo('materia-prima', this)" data-title="Pesagem"><i class="fas fa-weight-hanging"></i> <span>Pesagem</span></a>
+                <a class="menu-item" id="menuCarregamento" onclick="window.navTo('carregamento', this)" data-title="Carregamento"><i class="fas fa-dolly"></i> <span>Carregamento</span></a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-label">Conferência</div>
+                <a class="menu-item" id="menuMapas" onclick="window.navTo('mapas', this)" data-title="Mapas Cegos"><i class="fas fa-clipboard-check"></i> <span>Mapas Cegos</span></a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-label">Cadastros</div>
+                <a class="menu-item" id="menuCadastros" onclick="window.navTo('cadastros', this)" data-title="Cadastros Gerais"><i class="fas fa-address-book"></i> <span>Cadastros Gerais</span></a>
+                <a class="menu-item" id="menuProdutos" onclick="window.navTo('produtos', this)" data-title="Produtos"><i class="fas fa-boxes"></i> <span>Produtos</span></a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-label">Gestão</div>
+                <a id="menuDashboard" class="menu-item" onclick="window.navTo('dashboard', this)" data-title="Dashboard"><i class="fas fa-chart-line"></i> <span>Dashboard</span></a>
+                <a class="menu-item" id="menuRelatorios" onclick="window.navTo('relatorios', this)" data-title="Relatórios"><i class="fas fa-chart-pie"></i> <span>Relatórios</span></a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-label">Comunicação</div>
+                <a class="menu-item" id="menuNotif" onclick="window.navTo('notificacoes', this)" data-title="Notificações"><i class="fas fa-bell"></i> <span>Notificações</span> <span class="notification-badge" id="badgeNotif">0</span></a>
+                <a class="menu-item" id="menuChat" onclick="window.navTo('chat', this)" data-title="Chat"><i class="fas fa-comments"></i> <span>Chat</span> <span class="notification-badge" id="badgeChat" style="display: none;">0</span></a>
+            </div>
+            <div class="nav-group">
+                <div class="nav-group-label">Sistema</div>
+                <a class="menu-item" id="menuAdmin" onclick="window.navTo('admin', this)" style="display: none;" data-title="Administração"><i class="fas fa-user-shield"></i> <span>Administração</span></a>
                 <a class="menu-item" id="menuConfiguracoes" onclick="window.navTo('configuracoes', this)" data-title="Configurações"><i class="fas fa-cog"></i> <span>Configurações</span></a>
             </div>
         </div>
+        <button id="btnToggleSidebar" class="sidebar-toggle-btn" onclick="window.toggleSidebar()" title="Recolher/Expandir Menu">
+            <i class="fas fa-angles-left" id="sidebarToggleIcon"></i> <span>Recolher menu</span>
+        </button>
         <div class="user-footer" onclick="window.navTo('perfil', this)" title="Meu Perfil">
-            <div id="sidebarUserAvatar"
-                style="width:35px; height:35px; background:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; color:white; overflow:hidden;">
+            <div id="sidebarUserAvatar" class="user-avatar">
                 <script>document.write(safeUser.username[0])</script>
             </div>
-            <div style="overflow:hidden;">
-                <div style="font-size:0.9rem; font-weight:600; white-space:nowrap;">
-                    <script>document.write(safeUser.username)</script>
-                </div>
-                <div style="font-size:0.75rem; opacity:0.7;">
-                    <script>document.write(safeUser.label || safeUser.sector)</script>
-                </div>
+            <div class="user-footer-text">
+                <div class="user-footer-name"><script>document.write(safeUser.username)</script></div>
+                <div class="user-footer-role"><script>document.write(safeUser.label || safeUser.sector)</script></div>
             </div>
         </div>
     </nav>
 
     <main class="content-area">
         <header class="top-header">
-            <h2 id="pageTitle" style="margin:0; font-size:1.4rem; font-weight:700; color:var(--text-main);">Painel de
-                Pátio</h2>
-            <div style="display:flex; gap:15px; align-items:center;">
-                <div id="socketStatus" style="font-size:0.8rem; font-weight:bold; color: #ef4444; display:flex; align-items:center; gap:5px;">
-                    <div style="width:8px; height:8px; background:currentColor; border-radius:50%;"></div>
+            <div class="th-left">
+                <nav class="erp-breadcrumb" aria-label="Caminho da tela">
+                    <i class="fas fa-house"></i>
+                    <span class="bc-sep">/</span>
+                    <span id="bcModule">Logística</span>
+                    <span class="bc-sep">/</span>
+                    <h2 id="pageTitle">Painel de Pátio</h2>
+                </nav>
+            </div>
+            <div class="th-search">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="text" id="erpSearch" placeholder="Ir para tela..." autocomplete="off" aria-label="Buscar tela">
+                <kbd>Ctrl K</kbd>
+                <div id="erpSearchResults" class="erp-search-results"></div>
+            </div>
+            <div class="th-right">
+                <div id="socketStatus" class="conn-status">
+                    <div class="conn-dot"></div>
                     Offline
                 </div>
-                <div id="serverTime" style="font-size:0.9rem; color:var(--text-muted);"></div>
-                <button onclick="window.logout()" class="btn btn-edit"><i class="fas fa-power-off"></i> Sair</button>
+                <button class="th-icon-btn" onclick="window.navTo('notificacoes')" title="Notificações"><i class="fas fa-bell"></i><span class="th-badge" id="thBadgeNotif"></span></button>
+                <button class="th-icon-btn" onclick="window.navTo('chat')" title="Chat"><i class="fas fa-comments"></i><span class="th-badge" id="thBadgeChat"></span></button>
+                <div class="th-user" id="thUser" onclick="window.erpToggleUserMenu(event)">
+                    <div class="th-avatar" id="thAvatar"></div>
+                    <div class="th-user-text">
+                        <b id="thUserName"></b>
+                        <small id="thUserRole"></small>
+                    </div>
+                    <i class="fas fa-chevron-down th-caret"></i>
+                    <div class="th-user-menu" id="thUserMenu">
+                        <a onclick="window.navTo('perfil')"><i class="fas fa-user"></i> Meu perfil</a>
+                        <a onclick="window.navTo('configuracoes')"><i class="fas fa-cog"></i> Configurações</a>
+                        <a onclick="window.erpToggleTheme()"><i class="fas fa-circle-half-stroke"></i> Tema claro/escuro</a>
+                        <div class="th-menu-sep"></div>
+                        <a class="danger" onclick="window.logout()"><i class="fas fa-right-from-bracket"></i> Sair do sistema</a>
+                    </div>
+                </div>
             </div>
         </header>
+        <div class="erp-tabs" id="erpTabs" role="tablist" aria-label="Telas abertas"></div>
 
         <div id="view-patio" class="view-section active">
             <div
@@ -795,6 +838,16 @@
             </div>
         </div>
     </main>
+
+    <footer class="erp-statusbar">
+        <span class="sb-item" id="sbConn"><span class="sb-dot"></span> Conectado</span>
+        <span class="sb-item"><i class="fas fa-user"></i> <span id="sbUser"></span></span>
+        <span class="sb-item"><i class="fas fa-building"></i> Alimentos Wilson</span>
+        <span class="sb-spacer"></span>
+        <span class="sb-item">Controladoria AW v4.0</span>
+        <span class="sb-item"><i class="far fa-calendar"></i> <span id="sbDate"></span></span>
+        <span class="sb-item"><i class="far fa-clock"></i> <span id="serverTime"></span></span>
+    </footer>
 
     <!-- FABs Globais (fora das view-sections para garantir renderização) -->
     <div id="fabPesagem" class="fab fab-global" style="display:none;" onclick="window.openManualWeighingModal()" title="Nova Pesagem Manual">
@@ -1630,6 +1683,7 @@
         })();
     </script>
     <script type="module" src="../js/main.js"></script>
+    <script src="../js/erp-shell.js?v=4.0.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {
