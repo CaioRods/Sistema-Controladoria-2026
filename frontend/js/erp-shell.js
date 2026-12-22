@@ -22,6 +22,8 @@ window.awInitials = function (u, fallback) {
         'patio':         { title: 'Controle de Pátio', group: 'Logística',   icon: 'fa-truck',            desc: 'Caminhões no pátio por setor' },
         'materia-prima': { title: 'Pesagem',           group: 'Logística',   icon: 'fa-weight-hanging',   desc: 'Entradas, saídas e diferença de peso' },
         'carregamento':  { title: 'Carregamento',      group: 'Logística',   icon: 'fa-dolly',            desc: 'Expedição e carregamentos' },
+        'portal-xml':    { title: 'Portal de XML',     group: 'Recebimento', icon: 'fa-file-invoice',     desc: 'Chegada pela chave da NF-e e importação de XML' },
+        'pedidos':       { title: 'Pedidos de Compra', group: 'Recebimento', icon: 'fa-cart-flatbed',     desc: 'Pedidos esperados e quanto já chegou' },
         'mapas':         { title: 'Mapas Cegos',       group: 'Conferência', icon: 'fa-clipboard-check',  desc: 'Conferência, assinatura e auditoria' },
         'cadastros':     { title: 'Cadastros Gerais',  group: 'Cadastros',   icon: 'fa-address-book',     desc: 'Fornecedores, transportadoras e motoristas' },
         'produtos':      { title: 'Produtos',          group: 'Cadastros',   icon: 'fa-boxes',            desc: 'Catálogo de produtos' },
@@ -212,7 +214,7 @@ window.awInitials = function (u, fallback) {
                 { label: 'No pátio agora', value: patio.filter(x => x.status !== 'SAIU').length, icon: 'fa-truck', view: 'patio' },
                 { label: 'Entradas hoje', value: patio.filter(x => String(x.chegada || '').startsWith(today)).length, icon: 'fa-right-to-bracket', view: 'patio' },
                 { label: 'Mapas em aberto', value: maps.filter(x => !x.launched).length, icon: 'fa-clipboard-list', view: 'mapas' },
-                { label: 'Produtos', value: Array.isArray(window.productsData) ? window.productsData.length : 0, icon: 'fa-boxes', view: 'produtos' }
+                { label: 'Notas aguardando', value: Array.isArray(window.nfeData) ? window.nfeData.filter(n => n.status === 'AGUARDANDO').length : 0, icon: 'fa-file-invoice', view: 'portal-xml' }
             ].filter(k => canOpen(k.view));
             kp.innerHTML = kpis.map(k => `<button type="button" class="erp-home-kpi" data-view="${k.view}">
                 <i class="fas ${k.icon}"></i><span class="v">${k.value}</span><span class="l">${esc(k.label)}</span></button>`).join('');
@@ -274,6 +276,11 @@ window.awInitials = function (u, fallback) {
             const r = original.apply(this, arguments);
             const after = currentView();
             if (after && after === view) {
+                // Telas novas (camada de serviços) desenham a si mesmas aqui
+                const extra = window.AW && window.AW.views && window.AW.views[after];
+                if (extra && typeof extra.render === 'function') {
+                    try { extra.render(); } catch (e) { console.error('[ERP] tela ' + after, e); }
+                }
                 touchTab(after);
                 updateBreadcrumb(after);
             }
@@ -416,6 +423,8 @@ window.awInitials = function (u, fallback) {
         const src = $(srcId);
         const dst = $(dstId);
         if (!src || !dst) return;
+        // O sino é controlado pela central de notificações quando ela existe
+        if (dstId === 'thBadgeNotif' && window.AW && window.AW.notifCenter) return;
         const n = parseInt((src.textContent || '0').trim(), 10) || 0;
         const visible = src.style.display !== 'none' && n > 0;
         dst.textContent = n > 99 ? '99+' : String(n);

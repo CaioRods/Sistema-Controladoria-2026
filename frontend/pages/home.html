@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="../css/chat.css">
     <link rel="stylesheet" href="../css/wilson-posts.css?v=4.1.0">
     <link rel="stylesheet" href="../css/erp.css?v=4.1.0">
+    <link rel="stylesheet" href="../css/erp-modules.css?v=4.2.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
@@ -173,7 +174,7 @@
                     <div class="conn-dot"></div>
                     Offline
                 </div>
-                <button class="th-icon-btn" onclick="window.navTo('notificacoes')" title="Notificações"><i class="fas fa-bell"></i><span class="th-badge" id="thBadgeNotif"></span></button>
+                <button class="th-icon-btn" id="thNotifBtn" onclick="window.AW && window.AW.notifCenter ? window.AW.notifCenter.toggle(event) : window.navTo('notificacoes')" title="Notificações" aria-haspopup="dialog"><i class="fas fa-bell"></i><span class="th-badge" id="thBadgeNotif"></span></button>
                 <button class="th-icon-btn" onclick="window.navTo('chat')" title="Chat"><i class="fas fa-comments"></i><span class="th-badge" id="thBadgeChat"></span></button>
                 <div class="th-user" id="thUser" onclick="window.erpToggleUserMenu(event)">
                     <div class="th-avatar" id="thAvatar"></div>
@@ -1714,8 +1715,13 @@
         })();
     </script>
     <script type="module" src="../js/main.js"></script>
+    <script src="../js/services/aw-services.js?v=4.2.0"></script>
+    <script src="../js/services/sankhya.js?v=4.2.0"></script>
+    <script src="../js/services/sankhya-api.js?v=4.2.0"></script>
     <script src="../js/wilson-posts.js?v=4.1.0"></script>
-    <script src="../js/erp-shell.js?v=4.1.0"></script>
+    <script src="../js/erp-shell.js?v=4.2.0"></script>
+    <script src="../js/erp-recebimento.js?v=4.2.0"></script>
+    <script src="../js/erp-plus.js?v=4.2.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {
@@ -1803,6 +1809,12 @@
                         } else {
                             const key = payload.new.key;
                             const value = payload.new.value;
+
+                            // Notas fiscais e pedidos (camada de serviços)
+                            if (window.AW && window.AW.store && window.AW.store.applyRemote(key, value)) {
+                                if (typeof window.refreshCurrentView === 'function') window.refreshCurrentView();
+                                return;
+                            }
                             
                             // Atualiza o estado da aplicação local
                             if (window.appState) {

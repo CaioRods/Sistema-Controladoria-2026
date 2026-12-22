@@ -170,6 +170,9 @@ function applyDataToState(data) {
         }
     }
 
+    // Coleções novas (notas fiscais, pedidos) ficam na camada de serviços
+    if (window.AW && window.AW.store) window.AW.store.hydrate(data);
+
     if (typeof window.resolveUserPermissions === 'function') {
         window.resolveUserPermissions();
     }
@@ -205,6 +208,7 @@ window.restoreFromLocal = function() {
         window.isDataLoadedFromServer = true;
     }
 
+    if (window.AW && window.AW.store) window.AW.store.hydrateLocal();
     applyDataToState(data);
 };
 
@@ -238,6 +242,9 @@ window.saveAll = function(immediate = false) {
         window.saveToServer('aw_drivers', window.driversData);
         window.saveToServer('aw_plates', window.platesData);
         window.saveToServer('aw_products', window.productsData);
+
+        // Notas fiscais e pedidos
+        if (window.AW && window.AW.store) window.AW.store.syncAll();
     };
 
     if (immediate) {
@@ -322,6 +329,7 @@ window.saveToLocalOnly = function() {
         localStorage.setItem('aw_plates', JSON.stringify(window.platesData));
         localStorage.setItem('aw_products', JSON.stringify(window.productsData));
         localStorage.setItem('aw_custom_easter_eggs', JSON.stringify(window.customEasterEggs));
+        if (window.AW && window.AW.store) window.AW.store.saveLocalAll();
     } catch (e) { 
         console.error("Erro ao salvar local:", e); 
     }
