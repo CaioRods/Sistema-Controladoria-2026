@@ -1378,8 +1378,8 @@ window.addNewUser = function() {
     const role = (document.getElementById('newRole') || {}).value || 'user';
     const sectorVal = (document.getElementById('newSector') || {}).value || 'recebimento';
 
-    if (!username || !password) return alert('Preencha usuário e senha.');
-    if (window.usersData.find(u => u.username === username)) return alert('Usuário já existe.');
+    if (!username || !password) return alert('Preencha usuário e senha provisória.');
+    if (!window.AWAuth) return alert('ERRO: Sistema de login não carregou. Recarregue a página.');
 
     let sector = sectorVal;
     let subType = null;
@@ -1389,17 +1389,28 @@ window.addNewUser = function() {
         subType = sectorVal;
     }
 
-    window.usersData.push({ username, password, role, sector, subType, firstLogin: true, createdAt: new Date().toISOString() });
-    window.saveAll();
-    window.renderUserList();
-    alert('Usuário criado com sucesso.');
+    window.AWAuth.saveUser({ username, password, role, sector, subType })
+        .then(() => {
+            if (!window.usersData.find(u => u.username === username)) {
+                window.usersData.push({ username, role, sector, subType, createdAt: new Date().toISOString() });
+                window.saveAll();
+            }
+            window.renderUserList();
+            alert('Usuário criado. Ele vai trocar a senha provisória no primeiro login.');
+        })
+        .catch(e => alert('ERRO: ' + e.message));
 };
 
 window.removeUser = function(username) {
-    if (!confirm(`Remover usuário "${username}"?`)) return;
-    window.usersData = window.usersData.filter(u => u.username !== username);
-    window.saveAll();
-    window.renderUserList();
+    if (!confirm(`Excluir a conta "${username}"? Isso não pode ser desfeito.`)) return;
+    if (!window.AWAuth) return alert('ERRO: Sistema de login não carregou. Recarregue a página.');
+    window.AWAuth.deleteUser(username)
+        .then(() => {
+            window.usersData = window.usersData.filter(u => u.username !== username);
+            window.saveAll();
+            window.renderUserList();
+        })
+        .catch(e => alert('ERRO: ' + e.message));
 };
 
 // =========================================================
@@ -2010,17 +2021,23 @@ window.createAccountByEncarregado = function() {
     const username = (document.getElementById('new_username') || {}).value || '';
     const password = (document.getElementById('new_password') || {}).value || '';
 
-    if (!username || !password) return alert('Preencha usuário e senha.');
-    if (window.usersData.find(u => u.username === username)) return alert('Usuário já existe.');
+    if (!username || !password) return alert('Preencha usuário e senha provisória.');
+    if (!window.AWAuth) return alert('ERRO: Sistema de login não carregou. Recarregue a página.');
 
-    const sector = typeof loggedUser !== 'undefined' ? loggedUser.sector : 'conferente';
-    window.usersData.push({ username, password, fullname, displayName: display, role: 'user', sector, firstLogin: true, createdAt: new Date().toISOString() });
-    window.saveAll();
-    alert('Conta criada com sucesso!');
-    ['new_fullname', 'new_display', 'new_username', 'new_password'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
+    const sector = (window.loggedUser && window.loggedUser.sector) || 'conferente';
+    window.AWAuth.saveUser({ username, password, role: 'user', sector, fullName: fullname })
+        .then(() => {
+            if (!window.usersData.find(u => u.username === username)) {
+                window.usersData.push({ username, fullname, displayName: display, role: 'user', sector, createdAt: new Date().toISOString() });
+                window.saveAll();
+            }
+            alert('Conta criada! Passe a senha provisória para a pessoa: ela vai trocá-la no primeiro login.');
+            ['new_fullname', 'new_display', 'new_username', 'new_password'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+        })
+        .catch(e => alert('ERRO: ' + e.message));
 };
 
 window.loadAccountRequests = function() {
@@ -2442,17 +2459,18 @@ window.exportReportToPDF = function() {
 window.confirmFirstAccessChange = function() {
     const p1 = (document.getElementById('firstNewPass') || {}).value || '';
     const p2 = (document.getElementById('firstNewPass2') || {}).value || '';
-    if (!p1 || p1.length < 4) return alert('A senha deve ter pelo menos 4 caracteres.');
+    const minLen = window.AWAuth ? window.AWAuth.MIN_PASSWORD : 6;
+    if (!p1 || p1.length < minLen) return alert(`A senha deve ter pelo menos ${minLen} caracteres.`);
     if (p1 !== p2) return alert('As senhas não coincidem.');
-    if (typeof loggedUser === 'undefined') return;
-    const u = window.usersData.find(x => x.username === loggedUser.username);
-    if (u) {
-        u.password = p1;
-        u.firstLogin = false;
-        window.saveAll();
-        document.getElementById('modalFirstAccess').style.display = 'none';
-        alert('Senha alterada com sucesso!');
-    }
+    if (!window.AWAuth) return alert('ERRO: Sistema de login não carregou. Recarregue a página.');
+
+    window.AWAuth.changeOwnPassword(p1)
+        .then(() => {
+            sessionStorage.removeItem('must_change_pw');
+            document.getElementById('modalFirstAccess').style.display = 'none';
+            alert('Senha alterada com sucesso!');
+        })
+        .catch(err => alert('ERRO: ' + err.message));
 };
 
 // =========================================================

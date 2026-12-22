@@ -73,7 +73,7 @@
     <script>
         const loggedUser = JSON.parse(sessionStorage.getItem('loggedInUser'));
         if (!loggedUser && window.location.protocol !== 'file:') window.location.href = '/pages/login.html';
-        const safeUser = loggedUser || { username: 'Admin', sector: 'recebimento', role: 'Administrador', subType: null };
+        const safeUser = loggedUser || { username: '?', sector: '', role: 'user', subType: null };
         const userSector = (safeUser.sector || '').toLowerCase();
         const userRoleRaw = (safeUser.role || '').toString().toLowerCase();
         const userSubType = safeUser.subType;
@@ -1118,7 +1118,7 @@
     <div id="modalFirstAccess" class="modal-overlay" style="display:none;">
         <div class="modal-box">
             <h3>Criar Nova Senha</h3>
-            <p>Seu primeiro acesso requer a troca de senha.</p>
+            <p>Por segurança, crie uma nova senha (mínimo 6 caracteres) antes de continuar.</p>
             <input type="password" id="firstNewPass" placeholder="Nova Senha" class="form-input-styled" style="margin-bottom:10px;">
             <input type="password" id="firstNewPass2" placeholder="Confirmar Senha" class="form-input-styled" style="margin-bottom:10px;">
             <button class="btn btn-save" style="width:100%;" onclick="window.confirmFirstAccessChange()">Confirmar</button>
@@ -1615,6 +1615,20 @@
 
     <script src="../js/supabase.js?v=3.7.0"></script>
     <script src="../js/config.js?v=3.7.0"></script>
+    <script src="../js/auth.js?v=3.8.0"></script>
+    <script>
+        // Confere no Supabase se a sessão é real e se o papel não foi alterado no navegador.
+        (async () => {
+            if (!window.AWAuth || window.location.protocol === 'file:') return;
+            const result = await window.AWAuth.requireSession('/login');
+            if (!result) return;
+            if (result.reloadNeeded) { window.location.reload(); return; }
+            if (result.user.mustChangePassword) {
+                const modal = document.getElementById('modalFirstAccess');
+                if (modal) modal.style.display = 'flex';
+            }
+        })();
+    </script>
     <script type="module" src="../js/main.js"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo

@@ -394,9 +394,13 @@ window.toggleMapListMobile = function() {
     if (mm) mm.classList.toggle('open'); 
 };
 
-window.logout = function() { 
-    sessionStorage.removeItem('loggedInUser');
-    sessionStorage.removeItem('aw_token');
+window.logout = async function() {
+    if (window.AWAuth) {
+        await window.AWAuth.signOut();
+    } else {
+        sessionStorage.removeItem('loggedInUser');
+        sessionStorage.removeItem('aw_token');
+    }
     domCache.clear();
     if (window.location.protocol === 'file:') {
         window.location.href = 'login.html'; 

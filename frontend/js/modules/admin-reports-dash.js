@@ -248,7 +248,7 @@ window.renderProfileArea = function() {
                             <label>Nova Senha</label>
                             <div class="profile-input-wrapper">
                                 <i class="fas fa-lock"></i>
-                                <input type="password" id="profileNewPass" placeholder="Mínimo 4 caracteres">
+                                <input type="password" id="profileNewPass" placeholder="Mínimo 6 caracteres">
                             </div>
                         </div>
                         <div>
@@ -456,25 +456,9 @@ window.changeProfilePassword = function() {
         return;
     }
 
-    if (!window.usersData) {
-        alert('Erro: banco de dados de usuários não disponível.');
-        return;
-    }
-
-    const u = window.usersData.find(x => x.username === window.loggedUser.username);
-    if (!u) {
-        alert('Erro: Usuário não encontrado no banco de dados.');
-        return;
-    }
-
-    // Se o usuário tiver senha cadastrada, verifica.
-    if (u.password && u.password !== currentPass) {
-        alert('Senha atual incorreta.');
-        return;
-    }
-
-    if (newPass.length < 4) {
-        alert('A nova senha deve ter pelo menos 4 caracteres.');
+    const minLen = window.AWAuth ? window.AWAuth.MIN_PASSWORD : 6;
+    if (newPass.length < minLen) {
+        alert(`A nova senha deve ter pelo menos ${minLen} caracteres.`);
         return;
     }
 
@@ -483,18 +467,19 @@ window.changeProfilePassword = function() {
         return;
     }
 
-    u.password = newPass;
-    window.loggedUser.password = newPass;
-    sessionStorage.setItem('loggedInUser', JSON.stringify(window.loggedUser));
-    
-    if (typeof window.saveAll === 'function') {
-        window.saveAll();
+    if (!window.AWAuth) {
+        alert('ERRO: Sistema de login não carregou. Recarregue a página.');
+        return;
     }
 
-    alert('Senha atualizada com sucesso!');
-    document.getElementById('profileCurrentPass').value = '';
-    document.getElementById('profileNewPass').value = '';
-    document.getElementById('profileConfirmPass').value = '';
+    window.AWAuth.changeOwnPassword(newPass, currentPass)
+        .then(() => {
+            alert('Senha atualizada com sucesso!');
+            document.getElementById('profileCurrentPass').value = '';
+            document.getElementById('profileNewPass').value = '';
+            document.getElementById('profileConfirmPass').value = '';
+        })
+        .catch(err => alert('ERRO: ' + err.message));
 };
 
 window.switchRepTab = function(type) {
@@ -1609,6 +1594,7 @@ window.renderAdminDashboard = function() {
                         <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem;"></i>
                     </div>
 
+                    <div id="access_requests_container" style="display:none; flex-direction:column; gap:8px;"></div>
                     <div id="users_list_container" style="flex: 1; overflow-y: auto; max-height: 500px; display: flex; flex-direction: column; gap: 8px;">
                         <!-- Usuários injetados aqui -->
                     </div>
@@ -1626,8 +1612,8 @@ window.renderAdminDashboard = function() {
                                 <input type="text" id="userUsernameInput" class="form-input-styled" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);" placeholder="Ex: joao">
                             </div>
                             <div>
-                                <label style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; display: block; color: var(--text-main);">Senha</label>
-                                <input type="password" id="userPasswordInput" class="form-input-styled" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);" placeholder="Senha">
+                                <label style="font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; display: block; color: var(--text-main);">Senha provisória</label>
+                                <input type="password" id="userPasswordInput" class="form-input-styled" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);" placeholder="Deixe vazio para manter a atual">
                             </div>
                         </div>
 
@@ -1712,84 +1698,7 @@ window.renderAdminDashboard = function() {
             });
         }
 
-        // Render Users List
-        const defaultUsers = [
-            { username: 'Admin', role: 'admin', sector: 'recebimento', subType: null },
-            { username: 'Caio', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Balanca', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Recebimento', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Wayner', role: 'user', sector: 'conferente', subType: 'INFRA' },
-            { username: 'Manutencao', role: 'user', sector: 'conferente', subType: 'MANUT' },
-            { username: 'Fabricio', role: 'user', sector: 'conferente', subType: 'ALM' },
-            { username: 'Clodoaldo', role: 'user', sector: 'conferente', subType: 'ALM' },
-            { username: 'Guilherme', role: 'user', sector: 'conferente', subType: 'GAVA' },
-            { username: 'EncarRec', role: 'Encarregado', sector: 'recebimento', subType: null },
-            { username: 'EncarConf', role: 'Encarregado', sector: 'conferente', subType: null }
-        ];
-
-        const allDisplayUsers = defaultUsers.map(du => {
-            const custom = dbUsers.find(u => u.username.toLowerCase() === du.username.toLowerCase());
-            return custom ? { ...du, ...custom, isDefault: true } : { ...du, password: '123', isDefault: true };
-        });
-
-        dbUsers.forEach(u => {
-            if (!allDisplayUsers.find(du => du.username.toLowerCase() === u.username.toLowerCase())) {
-                allDisplayUsers.push({ ...u, isDefault: false });
-            }
-        });
-
-        const usersList = container.querySelector('#users_list_container');
-        if (usersList) {
-            usersList.innerHTML = allDisplayUsers.map(u => {
-                let badgeText = u.isDefault ? 'Padrão' : 'Customizado';
-                let badgeColor = u.isDefault ? 'var(--text-muted)' : 'var(--primary)';
-                
-                const hasOverride = !u.isDefault || dbUsers.some(dbu => dbu.username.toLowerCase() === u.username.toLowerCase());
-                if (hasOverride && u.isDefault) {
-                    badgeText = 'Padrão (Alterado)';
-                    badgeColor = '#d97706';
-                }
-
-                let resolvedRole = u.role;
-                let resolvedSector = u.sector;
-                let resolvedSubType = u.subType || 'Nenhum';
-                let grpLabel = 'Sem Grupo';
-
-                if (u.group) {
-                    const grp = groups.find(g => g.id === u.group || g.name === u.group);
-                    if (grp) {
-                        resolvedRole = grp.role;
-                        resolvedSector = grp.sector;
-                        resolvedSubType = grp.subType || 'Nenhum';
-                        grpLabel = `<span style="color:var(--primary); font-weight:bold;">${grp.name}</span>`;
-                    }
-                }
-
-                return `
-                    <div class="user-list-item" data-username="${u.username}" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border-color); padding:12px; border-radius:8px; font-size:0.85rem; box-shadow: var(--shadow-sm);">
-                        <div>
-                            <div style="display:flex; align-items:center; gap:6px;">
-                                <span style="font-weight:bold; color:var(--text-main); font-size:0.95rem;">${u.username}</span>
-                                <span style="font-size:0.65rem; background:${badgeColor}; color:white; padding:1px 6px; border-radius:10px; font-weight:bold;">${badgeText}</span>
-                            </div>
-                            <div style="color:var(--text-muted); font-size:0.75rem; margin-top:4px;">
-                                <span>Grupo: <b>${grpLabel}</b></span> | 
-                                <span>Role: <b>${resolvedRole}</b></span> | 
-                                <span>Setor: <b>${resolvedSector}</b></span> | 
-                                <span>Sub: <b>${resolvedSubType}</b></span>
-                            </div>
-                        </div>
-                        <div style="display:flex; gap:6px;">
-                            <button onclick="window.editUser('${u.username}')" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
-                            ${u.isDefault ? 
-                                (hasOverride ? `<button onclick="window.deleteUser('${u.username}')" class="btn-icon-remove" style="padding:6px 10px; background:#fef3c7; color:#d97706;" title="Restaurar Padrão"><i class="fas fa-undo"></i></button>` : '') 
-                                : `<button onclick="window.deleteUser('${u.username}')" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>`
-                            }
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+        window.renderUsersListPanel(container);
     } 
     else if (window.activeAdminSubmenu === 'grupos') {
         container.innerHTML = `
@@ -2200,10 +2109,165 @@ window.deleteGroup = function(groupId) {
     window.saveAll();
     window.renderAdminDashboard();
 };
+// =========================================================
+// CONTAS DE USUÁRIO (Supabase Auth)
+// O papel, o setor e a senha ficam no Supabase (tabela profiles e Auth).
+// A lista "mapa_cego_users" guarda só grupo, permissões finas e avatar.
+// =========================================================
 
-window.saveUser = function() {
+const escHtml = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+window.profilesCache = window.profilesCache || [];
+
+window.refreshProfiles = async function() {
+    if (!window.AWAuth) return window.profilesCache;
+    try {
+        window.profilesCache = await window.AWAuth.listProfiles();
+    } catch (e) {
+        console.error('[Contas] Não foi possível carregar os perfis:', e.message);
+    }
+    return window.profilesCache;
+};
+
+function resolveGroup(u, groups) {
+    if (!u || !u.group) return null;
+    return groups.find(g => g.id === u.group || g.name === u.group) || null;
+}
+
+function renderAccessRequests(container, requests) {
+    const box = container.querySelector('#access_requests_container');
+    if (!box) return;
+    if (!requests.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+    box.style.display = 'flex';
+    box.innerHTML = `
+        <div style="font-size:0.8rem; font-weight:bold; color:#d97706;"><i class="fas fa-user-clock"></i> Pedidos de acesso pendentes (${requests.length})</div>
+        ${requests.map(r => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fffbeb; border:1px solid #fcd34d; padding:10px; border-radius:8px; font-size:0.8rem;">
+                <div>
+                    <b>${escHtml(r.full_name)}</b> <span style="color:var(--text-muted);">@${escHtml(r.username)}</span>
+                    <div style="color:var(--text-muted); font-size:0.72rem;">${escHtml(r.role_requested || '')} · ${escHtml(r.sector_requested || '')} · ${new Date(r.created_at).toLocaleString('pt-BR')}</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-save btn-small" style="padding:6px 10px;" title="Criar conta" onclick="window.useAccessRequest(${Number(r.id)})"><i class="fas fa-user-plus"></i></button>
+                    <button class="btn-icon-remove" style="padding:6px 10px;" title="Recusar" onclick="window.rejectAccessRequest(${Number(r.id)})"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+        `).join('')}
+    `;
+}
+
+window.pendingAccessRequests = [];
+
+window.renderUsersListPanel = function(container) {
+    const groups = window.groupsData || [];
+    const blob = window.usersData || [];
+    const me = (window.loggedUser && window.loggedUser.username || '').toLowerCase();
+    const iAmAdmin = !!window.isAdmin;
+
+    const draw = () => {
+        const usersList = container.querySelector('#users_list_container');
+        if (!usersList) return;
+        const profiles = window.profilesCache || [];
+
+        if (!profiles.length) {
+            usersList.innerHTML = '<div style="color:#999; text-align:center; padding:10px; font-size:0.85rem;">Carregando usuários...</div>';
+            return;
+        }
+
+        usersList.innerHTML = profiles.map(p => {
+            const extras = blob.find(u => u.username && u.username.toLowerCase() === p.username.toLowerCase()) || {};
+            const grp = resolveGroup(extras, groups);
+            const grpLabel = grp ? `<span style="color:var(--primary); font-weight:bold;">${escHtml(grp.name)}</span>` : 'Sem Grupo';
+            const status = !p.active
+                ? '<span style="font-size:0.65rem; background:#6b7280; color:white; padding:1px 6px; border-radius:10px; font-weight:bold;">Inativo</span>'
+                : (p.must_change_password
+                    ? '<span style="font-size:0.65rem; background:#d97706; color:white; padding:1px 6px; border-radius:10px; font-weight:bold;" title="Ainda não trocou a senha provisória">Senha provisória</span>'
+                    : '');
+            const isMe = p.username.toLowerCase() === me;
+            const safeName = escHtml(p.username).replace(/&#039;/g, "\\'");
+
+            return `
+                <div class="user-list-item" data-username="${escHtml(p.username)}" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border-color); padding:12px; border-radius:8px; font-size:0.85rem; box-shadow: var(--shadow-sm);">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span style="font-weight:bold; color:var(--text-main); font-size:0.95rem;">${escHtml(p.username)}</span>
+                            ${status}
+                        </div>
+                        <div style="color:var(--text-muted); font-size:0.75rem; margin-top:4px;">
+                            <span>Grupo: <b>${grpLabel}</b></span> |
+                            <span>Role: <b>${escHtml(p.role)}</b></span> |
+                            <span>Setor: <b>${escHtml(p.sector)}</b></span> |
+                            <span>Sub: <b>${escHtml(p.sub_type || 'Nenhum')}</b></span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button onclick="window.editUser('${safeName}')" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
+                        ${iAmAdmin && !isMe ? `<button onclick="window.deleteUser('${safeName}')" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const search = container.querySelector('#userSearchInput');
+        if (search && search.value && typeof window.filterUsersList === 'function') {
+            window.filterUsersList(search.value);
+        }
+    };
+
+    draw();
+    renderAccessRequests(container, window.pendingAccessRequests);
+
+    window.refreshProfiles().then(draw);
+    if (window.AWAuth && (window.isAdmin || window.isEncarregado)) {
+        window.AWAuth.listAccessRequests()
+            .then(list => {
+                window.pendingAccessRequests = list;
+                renderAccessRequests(container, list);
+            })
+            .catch(e => console.warn('[Contas] Pedidos de acesso:', e.message));
+    }
+};
+
+window.useAccessRequest = function(id) {
+    const req = window.pendingAccessRequests.find(r => Number(r.id) === Number(id));
+    if (!req) return;
+    window.clearUserForm();
     const container = getActiveContainer();
-    const editUserId = container?.querySelector('#editUserId')?.value;
+    const userIn = container?.querySelector('#userUsernameInput');
+    const roleSel = container?.querySelector('#userRoleSelect');
+    const sectorSel = container?.querySelector('#userSectorSelect');
+    const editReq = container?.querySelector('#editUserId');
+    if (userIn) userIn.value = req.username;
+    if (roleSel) roleSel.value = /encarreg/i.test(req.role_requested || '') ? 'Encarregado' : 'user';
+    if (sectorSel) sectorSel.value = /receb/i.test(req.sector_requested || '') ? 'recebimento' : 'conferente';
+    if (editReq) editReq.dataset.requestId = String(req.id);
+    window.pendingFullName = req.full_name;
+    const passIn = container?.querySelector('#userPasswordInput');
+    if (passIn) passIn.focus();
+    alert(`Defina uma senha provisória para ${req.full_name} e clique em "Salvar Usuário". Depois passe a senha para a pessoa: ela vai trocar no primeiro login.`);
+};
+
+window.rejectAccessRequest = async function(id) {
+    if (!confirm('Recusar este pedido de acesso?')) return;
+    try {
+        await window.AWAuth.setAccessRequestStatus(id, 'rejected');
+        window.renderAdminDashboard();
+    } catch (e) {
+        alert('ERRO: ' + e.message);
+    }
+};
+
+window.saveUser = async function() {
+    const container = getActiveContainer();
+    const editUserEl = container?.querySelector('#editUserId');
+    const editUserId = editUserEl?.value;
+    const requestId = editUserEl?.dataset.requestId;
     const usernameVal = container?.querySelector('#userUsernameInput')?.value.trim();
     const passwordVal = container?.querySelector('#userPasswordInput')?.value;
     const groupVal = container?.querySelector('#userGroupSelect')?.value || null;
@@ -2212,114 +2276,91 @@ window.saveUser = function() {
     const subVal = container?.querySelector('#userSubTypeSelect')?.value || null;
 
     if (!usernameVal) {
-        alert("Preencha o nome do usuário.");
+        alert('Preencha o nome do usuário.');
+        return;
+    }
+    if (!window.AWAuth) {
+        alert('ERRO: Sistema de login não carregou. Recarregue a página.');
+        return;
+    }
+
+    const isNew = !editUserId;
+    const exists = (window.profilesCache || []).some(p => p.username.toLowerCase() === usernameVal.toLowerCase());
+    if (isNew && exists) {
+        alert(`O usuário "${usernameVal}" já existe.`);
+        return;
+    }
+    if (isNew && !passwordVal) {
+        alert('Defina uma senha provisória para o novo usuário.');
+        return;
+    }
+    if (passwordVal && passwordVal.length < window.AWAuth.MIN_PASSWORD) {
+        alert(`A senha precisa ter pelo menos ${window.AWAuth.MIN_PASSWORD} caracteres.`);
         return;
     }
 
     const permissions = {};
     container.querySelectorAll('.perm-checkbox').forEach(cb => {
-        const key = cb.getAttribute('data-perm');
-        permissions[key] = cb.checked;
+        permissions[cb.getAttribute('data-perm')] = cb.checked;
     });
 
-    if (!window.usersData) window.usersData = [];
+    // Se escolheu um grupo, papel/setor/subtipo vêm do grupo.
+    const grp = groupVal ? (window.groupsData || []).find(g => g.id === groupVal) : null;
+    const role = grp ? grp.role : roleVal;
+    const sector = grp ? grp.sector : sectorVal;
+    const subType = grp ? (grp.subType || null) : subVal;
 
-    const normalizedUsername = usernameVal.toLowerCase();
-
-    let uIdx = window.usersData.findIndex(u => u.username.toLowerCase() === normalizedUsername);
-    if (uIdx > -1) {
-        if (passwordVal) window.usersData[uIdx].password = passwordVal;
-        window.usersData[uIdx].group = groupVal;
-        if (!groupVal) {
-            window.usersData[uIdx].role = roleVal;
-            window.usersData[uIdx].sector = sectorVal;
-            window.usersData[uIdx].subType = subVal;
-            window.usersData[uIdx].permissions = permissions;
-        } else {
-            delete window.usersData[uIdx].permissions;
-        }
-    } else {
-        const defaultUsersList = [
-            { username: 'Admin', role: 'admin', sector: 'recebimento', subType: null },
-            { username: 'Caio', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Balanca', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Recebimento', role: 'user', sector: 'recebimento', subType: null },
-            { username: 'Wayner', role: 'user', sector: 'conferente', subType: 'INFRA' },
-            { username: 'Manutencao', role: 'user', sector: 'conferente', subType: 'MANUT' },
-            { username: 'Fabricio', role: 'user', sector: 'conferente', subType: 'ALM' },
-            { username: 'Clodoaldo', role: 'user', sector: 'conferente', subType: 'ALM' },
-            { username: 'Guilherme', role: 'user', sector: 'conferente', subType: 'GAVA' },
-            { username: 'EncarRec', role: 'Encarregado', sector: 'recebimento', subType: null },
-            { username: 'EncarConf', role: 'Encarregado', sector: 'conferente', subType: null }
-        ];
-
-        const defUser = defaultUsersList.find(du => du.username.toLowerCase() === normalizedUsername);
-        
-        if (editUserId && editUserId.toLowerCase() === normalizedUsername) {
-            const newOverride = {
-                username: defUser ? defUser.username : usernameVal,
-                password: passwordVal || '123',
-                group: groupVal,
-                role: groupVal ? undefined : roleVal,
-                sector: groupVal ? undefined : sectorVal,
-                subType: groupVal ? undefined : subVal,
-                permissions: groupVal ? undefined : permissions
-            };
-            window.usersData.push(newOverride);
-        } else {
-            const defaultUsersNames = ['admin', 'caio', 'balanca', 'recebimento', 'wayner', 'manutencao', 'fabricio', 'clodoaldo', 'guilherme', 'encarrec', 'encarconf'];
-            const exists = defaultUsersNames.includes(normalizedUsername) || window.usersData.some(u => u.username.toLowerCase() === normalizedUsername);
-            if (exists) {
-                alert(`O usuário "${usernameVal}" já existe.`);
-                return;
-            }
-
-            if (!passwordVal) {
-                alert("A senha é obrigatória para novos usuários.");
-                return;
-            }
-
-            const newUserObj = {
-                username: usernameVal,
-                password: passwordVal,
-                group: groupVal,
-                role: groupVal ? undefined : roleVal,
-                sector: groupVal ? undefined : sectorVal,
-                subType: groupVal ? undefined : subVal,
-                permissions: groupVal ? undefined : permissions
-            };
-            window.usersData.push(newUserObj);
-        }
+    try {
+        await window.AWAuth.saveUser({
+            username: usernameVal,
+            password: passwordVal || null,
+            role,
+            sector,
+            subType,
+            fullName: isNew ? (window.pendingFullName || null) : null
+        });
+    } catch (e) {
+        alert('ERRO: ' + e.message);
+        return;
     }
 
+    // Dados visuais e permissões finas continuam na lista compartilhada (sem senha).
+    if (!window.usersData) window.usersData = [];
+    let entry = window.usersData.find(u => u.username && u.username.toLowerCase() === usernameVal.toLowerCase());
+    if (!entry) {
+        entry = { username: usernameVal, createdAt: new Date().toISOString() };
+        window.usersData.push(entry);
+    }
+    delete entry.password;
+    delete entry.firstLogin;
+    entry.group = groupVal;
+    entry.role = role;
+    entry.sector = sector;
+    entry.subType = subType;
+    if (groupVal) delete entry.permissions; else entry.permissions = permissions;
+    if (isNew && window.pendingFullName) entry.fullname = window.pendingFullName;
+
+    if (requestId) {
+        try { await window.AWAuth.setAccessRequestStatus(Number(requestId), 'approved'); } catch (e) { /* não bloqueia */ }
+        delete editUserEl.dataset.requestId;
+    }
+    window.pendingFullName = null;
+
     window.saveAll();
+    await window.refreshProfiles();
     window.renderAdminDashboard();
     window.clearUserForm();
+    alert(isNew
+        ? `Conta "${usernameVal}" criada. Passe a senha provisória para a pessoa: ela vai trocá-la no primeiro login.`
+        : (passwordVal ? `Usuário "${usernameVal}" atualizado e senha redefinida.` : `Usuário "${usernameVal}" atualizado.`));
 };
 
 window.editUser = function(username) {
     window.switchAdminSubmenu('funcionarios');
 
-    const dbUsers = window.usersData || [];
-    const defaultUsers = [
-        { username: 'Admin', role: 'admin', sector: 'recebimento', subType: null },
-        { username: 'Caio', role: 'user', sector: 'recebimento', subType: null },
-        { username: 'Balanca', role: 'user', sector: 'recebimento', subType: null },
-        { username: 'Recebimento', role: 'user', sector: 'recebimento', subType: null },
-        { username: 'Wayner', role: 'user', sector: 'conferente', subType: 'INFRA' },
-        { username: 'Manutencao', role: 'user', sector: 'conferente', subType: 'MANUT' },
-        { username: 'Fabricio', role: 'user', sector: 'conferente', subType: 'ALM' },
-        { username: 'Clodoaldo', role: 'user', sector: 'conferente', subType: 'ALM' },
-        { username: 'Guilherme', role: 'user', sector: 'conferente', subType: 'GAVA' },
-        { username: 'EncarRec', role: 'Encarregado', sector: 'recebimento', subType: null },
-        { username: 'EncarConf', role: 'Encarregado', sector: 'conferente', subType: null }
-    ];
-
-    const matchedDef = defaultUsers.find(du => du.username.toLowerCase() === username.toLowerCase());
-    const matchedDb = dbUsers.find(u => u.username.toLowerCase() === username.toLowerCase());
-    const user = matchedDb ? { ...(matchedDef || {}), ...matchedDb } : { ...matchedDef, password: '123' };
-
-    if (!user.username) return;
+    const profile = (window.profilesCache || []).find(p => p.username.toLowerCase() === username.toLowerCase());
+    if (!profile) return;
+    const extras = (window.usersData || []).find(u => u.username && u.username.toLowerCase() === username.toLowerCase()) || {};
 
     const container = getActiveContainer();
     const editUserId = container?.querySelector('#editUserId');
@@ -2331,42 +2372,40 @@ window.editUser = function(username) {
     const subSel = container?.querySelector('#userSubTypeSelect');
     const title = container?.querySelector('#userFormTitle');
 
-    if (editUserId) editUserId.value = user.username;
+    if (editUserId) editUserId.value = profile.username;
     if (userIn) {
-        userIn.value = user.username;
+        userIn.value = profile.username;
         userIn.readOnly = true;
     }
-    if (passIn) passIn.value = user.password || '';
-    if (grpSel) grpSel.value = user.group || '';
+    if (passIn) passIn.value = '';
+    if (grpSel) grpSel.value = extras.group || '';
 
-    window.toggleUserPermissionsEdit(user.group || '');
+    window.toggleUserPermissionsEdit(extras.group || '');
 
-    if (!user.group) {
-        if (roleSel) roleSel.value = user.role || 'user';
-        if (sectorSel) sectorSel.value = user.sector || 'conferente';
-        if (subSel) subSel.value = user.subType || '';
+    if (!extras.group) {
+        if (roleSel) roleSel.value = profile.role || 'user';
+        if (sectorSel) sectorSel.value = profile.sector || 'conferente';
+        if (subSel) subSel.value = profile.sub_type || '';
 
-        const userPerms = user.permissions || {};
+        const userPerms = extras.permissions || {};
         container.querySelectorAll('.perm-checkbox').forEach(cb => {
-            const key = cb.getAttribute('data-perm');
-            cb.checked = !!userPerms[key];
+            cb.checked = !!userPerms[cb.getAttribute('data-perm')];
         });
     }
 
-    if (title) title.innerHTML = `<i class="fas fa-edit"></i> Editar Usuário: ${user.username}`;
+    if (title) title.innerHTML = `<i class="fas fa-edit"></i> Editar Usuário: ${escHtml(profile.username)}`;
 };
 
-window.deleteUser = function(username) {
-    const isDefault = ['admin', 'caio', 'balanca', 'recebimento', 'wayner', 'manutencao', 'fabricio', 'clodoaldo', 'guilherme', 'encarrec', 'encarconf'].includes(username.toLowerCase());
-
-    if (isDefault) {
-        if (!confirm(`Deseja restaurar o usuário padrão "${username}" para as configurações originais de fábrica?`)) return;
-        window.usersData = (window.usersData || []).filter(u => u.username.toLowerCase() !== username.toLowerCase());
-    } else {
-        if (!confirm(`Excluir permanentemente o usuário "${username}"?`)) return;
-        window.usersData = (window.usersData || []).filter(u => u.username.toLowerCase() !== username.toLowerCase());
+window.deleteUser = async function(username) {
+    if (!confirm(`Excluir a conta "${username}"? A pessoa não vai mais conseguir entrar. Isso não pode ser desfeito.`)) return;
+    try {
+        await window.AWAuth.deleteUser(username);
+    } catch (e) {
+        alert('ERRO: ' + e.message);
+        return;
     }
-
+    window.usersData = (window.usersData || []).filter(u => !u.username || u.username.toLowerCase() !== username.toLowerCase());
     window.saveAll();
+    await window.refreshProfiles();
     window.renderAdminDashboard();
 };

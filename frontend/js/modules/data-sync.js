@@ -222,7 +222,11 @@ window.saveAll = function(immediate = false) {
         window.saveToServer('aw_materia_prima', window.mpData);
         window.saveToServer('aw_carregamento', window.carregamentoData);
         window.saveToServer('aw_requests', window.requests);
-        window.saveToServer('mapa_cego_users', window.usersData);
+        // Senhas ficam só no Supabase Auth: nunca vão para a lista compartilhada.
+        window.saveToServer('mapa_cego_users', (window.usersData || []).map(u => {
+            const { password, firstLogin, ...rest } = u || {};
+            return rest;
+        }));
         window.saveToServer('aw_chat_messages', window.chatMessagesData);
         window.saveToServer('aw_chat_groups', window.chatGroupsData);
         window.saveToServer('mapa_cego_groups', window.groupsData);
