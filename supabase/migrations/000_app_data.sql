@@ -22,6 +22,10 @@ create trigger app_data_touch
     before insert or update on public.app_data
     for each row execute function public.app_data_touch();
 
+-- Projetos novos do Supabase ligam o RLS sozinhos em toda tabela nova, o que
+-- bloquearia a importação do backup. Fica desligado só até o 002, que liga de novo.
+alter table public.app_data disable row level security;
+
 -- Projetos novos do Supabase não liberam tabelas para o site sozinhos.
 -- O "anon" só serve para a importação do backup; o 002 tira esse acesso.
 grant select, insert, update, delete on public.app_data to anon, authenticated;
