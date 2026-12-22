@@ -22,6 +22,10 @@ create trigger app_data_touch
     before insert or update on public.app_data
     for each row execute function public.app_data_touch();
 
+-- Projetos novos do Supabase não liberam tabelas para o site sozinhos.
+-- O "anon" só serve para a importação do backup; o 002 tira esse acesso.
+grant select, insert, update, delete on public.app_data to anon, authenticated;
+
 -- Atualização em tempo real das telas (home.html escuta esta tabela)
 do $$
 begin

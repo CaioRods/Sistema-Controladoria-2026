@@ -7,3 +7,6 @@ dist/
 *.sqlite-shm
 *.sqlite-wal
 .env
+
+# Backups com dados reais (têm senhas antigas) — nunca enviar ao GitHub
+backup/

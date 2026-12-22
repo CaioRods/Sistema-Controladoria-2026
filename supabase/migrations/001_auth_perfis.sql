@@ -317,6 +317,14 @@ grant execute on function public.admin_delete_user(text) to authenticated;
 grant execute on function public.clear_must_change()     to authenticated;
 grant execute on function public.request_access(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.ping() to anon, authenticated;
+grant execute on function public.is_active_user() to authenticated;
+grant execute on function public.is_admin()       to authenticated;
+
+-- Projetos novos do Supabase não liberam tabelas para o site sozinhos.
+-- As regras (RLS) abaixo decidem o que cada um vê.
+revoke all on public.profiles, public.access_requests from anon;
+grant select on public.profiles to authenticated;
+grant select, update on public.access_requests to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Regras de acesso (RLS) das tabelas novas

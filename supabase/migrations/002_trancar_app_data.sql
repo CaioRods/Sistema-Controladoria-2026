@@ -35,6 +35,10 @@ update public.app_data
 -- 2. RLS na app_data ---------------------------------------------------
 alter table public.app_data enable row level security;
 
+-- Só quem está logado usa a tabela; visitante não tem acesso nenhum.
+revoke all on public.app_data from anon;
+grant select, insert, update, delete on public.app_data to authenticated;
+
 -- Remove qualquer política antiga (por exemplo, uma que liberava tudo).
 do $$
 declare
