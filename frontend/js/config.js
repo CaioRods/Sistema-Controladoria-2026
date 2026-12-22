@@ -1,6 +1,6 @@
 // --- CONFIGURAÇÃO DO SUPABASE ---
-window.VITE_SUPABASE_URL = "https://abmjqotikqfailjvylhu.supabase.co";
-window.VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFibWpxb3Rpa3FmYWlsanZ5bGh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2MDQyMTMsImV4cCI6MjA5NzE4MDIxM30.g7cXuTRhgs9wu-sHJiJGnUGL8zxEbNxHt37oTCngwOI";
+window.VITE_SUPABASE_URL = "https://cfcfeognjtceuhapvuvx.supabase.co";
+window.VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmY2Zlb2duanRjZXVoYXB2dXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzI2ODMsImV4cCI6MjExMzUwODY4M30.nFX-7Yj5K-FwowfdoRiSYFlgpzogb8Q_rIITaFLV72w";
 
 const supabaseUrl = window.VITE_SUPABASE_URL;
 const supabaseKey = window.VITE_SUPABASE_ANON_KEY;
