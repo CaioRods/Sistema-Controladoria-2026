@@ -576,42 +576,57 @@
         v.__aw = true;
         v.classList.add('sk-view');
         v.innerHTML = `
-        <div class="sk-screen">
-            <div class="sk-titlebar">
-                <div class="sk-titlebar-main"><i class="fas fa-chart-pie sk-title-ico"></i><div><h2>Relatórios gerenciais</h2><small>Escolha o relatório, o período e exporte</small></div></div>
-            </div>
-            <div class="rp-layout">
-                <aside class="rp-side" id="repTabs">
-                    ${REP_TYPES.map((r, i) => `<button class="rep-tab rp-type ${i === 0 ? 'active' : ''}" data-type="${r.t}"><i class="fas ${r.i}"></i><span>${r.n}</span></button>`).join('')}
-                </aside>
-                <section class="rp-main">
-                    <input type="hidden" id="repType" value="patio">
-                    <div class="sk-toolbar rp-filters">
+        <div class="sx-screen">
+            <div class="sx-layout rp-sx">
+                <aside class="sx-filter">
+                    <div class="sx-filter-top">
+                        <button class="sx-fbtn" id="repFToggle"><i class="fas fa-filter"></i> Filtro</button>
+                        <button class="sx-fbtn apply" id="repRun">Aplicar</button>
+                    </div>
+                    <div class="sx-filter-head"><b>Relatório</b></div>
+                    <div class="rp-side" id="repTabs">
+                        ${REP_TYPES.map((r, i) => `<button class="rep-tab rp-type ${i === 0 ? 'active' : ''}" data-type="${r.t}"><i class="fas ${r.i}"></i><span>${r.n}</span></button>`).join('')}
+                    </div>
+                    <div class="sx-filter-head"><b>Filtros rápidos</b><a href="#" id="repFClear">Limpar</a></div>
+                    <div class="sx-fbody">
+                        <input type="hidden" id="repType" value="patio">
+                        <label>Período</label>
                         <div class="rp-presets" id="repPresets">
-                            <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="30">30 dias</button><button data-p="mes" class="active">Este mês</button><button data-p="tudo">Tudo</button>
+                            <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="30">30 dias</button><button data-p="mes" class="active">Mês</button><button data-p="tudo">Tudo</button>
                         </div>
-                        <label class="rp-date"><span>De</span><input type="date" id="repDateStart"></label>
-                        <label class="rp-date"><span>Até</span><input type="date" id="repDateEnd"></label>
-                        <div class="sk-search"><i class="fas fa-magnifying-glass"></i><input id="repSearchTerm" placeholder="Placa, fornecedor, nota fiscal, produto..."></div>
-                        <span class="sk-sep"></span>
-                        <button class="sk-btn primary" id="repRun"><i class="fas fa-filter"></i> Filtrar</button>
-                        <button class="sk-btn" id="repCsv"><i class="fas fa-file-csv"></i> CSV</button>
-                        <button class="sk-btn" id="repPdf"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <div class="sx-range"><input type="date" id="repDateStart" class="sx-in"><span>a</span><input type="date" id="repDateEnd" class="sx-in"></div>
+                        <label>Pesquisa (placa, fornecedor, NF, produto)</label>
+                        <input id="repSearchTerm" class="sx-in">
+                    </div>
+                </aside>
+                <section class="sx-main">
+                    <div class="sx-toolbar">
+                        <button class="sx-tb" id="repFShowBtn" title="Mostrar/esconder filtros"><i class="fas fa-table-list"></i></button>
+                        <button class="sx-tb" id="repCsv" title="Exportar CSV"><i class="fas fa-file-export"></i></button>
+                        <button class="sx-tb" id="repPdf" title="Exportar PDF"><i class="fas fa-file-pdf"></i></button>
+                        <button class="sx-tb" id="repRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
+                        <button class="sx-tbtxt" id="repChartToggle">Gráfico / Tabela</button>
+                        <span class="sx-count" id="repTotalCount">0</span>
+                        <span class="sx-grow"></span>
+                        <b class="rp-title" id="repTitleTxt"></b>
                     </div>
                     <div class="rp-kpis" id="repKpis"></div>
-                    <div class="sk-card rp-chart-card" id="repChartCard">
-                        <div class="sk-card-head"><span id="repChartTitle">Por dia</span><button class="sk-icon" id="repChartToggle" title="Ver como tabela"><i class="fas fa-table"></i></button></div>
+                    <div class="rp-chart-card" id="repChartCard">
+                        <div class="rp-chart-head" id="repChartTitle">Por dia</div>
                         <div class="rp-chart"><canvas id="repChart"></canvas></div>
                         <div class="rp-chart-table" id="repChartTable" hidden></div>
                     </div>
-                    <div class="sk-card rp-result">
-                        <div id="repResultArea"></div>
-                    </div>
-                    <div id="repFooter" class="sk-gridfoot" style="display:none;">Registros encontrados: <span id="repTotalCount">0</span><span class="muted">Clique numa linha para ver os detalhes. Clique no título da coluna para ordenar.</span></div>
+                    <div class="rp-result sx-gridwrap"><div id="repResultArea"></div></div>
+                    <div id="repFooter" class="sx-foot" style="display:none;"><span>Clique numa linha para ver os detalhes. Clique no título da coluna para ordenar.</span></div>
                 </section>
             </div>
         </div>`;
 
+        const toggleF = () => v.querySelector('.sx-layout').classList.toggle('nofilter');
+        $('repFToggle').onclick = toggleF;
+        $('repFShowBtn').onclick = toggleF;
+        $('repRefresh').onclick = () => window.generateAdvancedReport();
+        $('repFClear').onclick = (e) => { e.preventDefault(); $('repSearchTerm').value = ''; applyPreset('mes'); $('repPresets').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.p === 'mes')); window.generateAdvancedReport(); };
         v.querySelectorAll('.rp-type').forEach(b => b.onclick = () => window.switchRepTab(b.dataset.type));
         $('repPresets').addEventListener('click', (e) => {
             const b = e.target.closest('[data-p]'); if (!b) return;
@@ -799,6 +814,7 @@
             mountReports();
             $('repType').value = type;
             document.querySelectorAll('#repTabs .rp-type').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+            const rt = REP_TYPES.find(r => r.t === type); if ($('repTitleTxt')) $('repTitleTxt').textContent = rt ? rt.n : '';
             window.generateAdvancedReport();
         };
     }

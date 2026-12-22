@@ -36,7 +36,8 @@
 ```
 
 1. **Importar o XML** em *Recebimento › Portal de XML › Notas importadas* (arrastar vários de uma vez).
-2. **Na chegada**, bipar o código de barras do DANFE (44 números). Pode bipar várias notas do mesmo caminhão.
+2. **Na chegada**, clicar no **+** do Controle de Pátio e bipar o código de barras do DANFE (44 números) ou digitar só o número da NF.
+   Pode ler várias notas do mesmo caminhão. Caminhão sem nota usa o botão *Entrada sem nota*.
    A chave é validada pelo dígito verificador e mostra emitente, número e série mesmo sem o XML.
 3. **Registrar chegada**: o caminhão entra na fila do setor e o mapa cego é criado com todos os itens.
    O conferente **não vê** a quantidade da nota (mapa cego de verdade).

@@ -37,7 +37,7 @@
     ];
 
     const STATUS_NFE = {
-        AGUARDANDO: { t: 'Aguardando chegada', cls: 'warn' },
+        AGUARDANDO: { t: 'Pendente',          cls: 'warn' },
         NO_PATIO:   { t: 'No pátio',           cls: 'info' },
         CONFERIDA:  { t: 'Conferida',          cls: 'ok' },
         DIVERGENTE: { t: 'Com divergência',    cls: 'danger' },
@@ -79,93 +79,74 @@
         portal.id = 'view-portal-xml';
         portal.className = 'view-section sk-view';
         portal.innerHTML = `
-        <div class="sk-screen">
-            <div class="sk-titlebar">
-                <div class="sk-titlebar-main">
-                    <i class="fas fa-file-invoice sk-title-ico"></i>
-                    <div>
-                        <h2>Portal de Importação de XML</h2>
-                        <small>Leia a chave da NF-e para registrar a chegada do caminhão e gerar o mapa cego automaticamente</small>
-                    </div>
-                </div>
-                <div class="sk-subtabs" role="tablist">
-                    <button class="sk-subtab active" data-pane="chegada"><i class="fas fa-barcode"></i> Chegada por chave</button>
-                    <button class="sk-subtab" data-pane="notas"><i class="fas fa-list"></i> Notas importadas <span class="sk-count" id="pxCountNotas">0</span></button>
-                    <button class="sk-subtab" data-pane="integracao" id="pxTabIntegracao"><i class="fas fa-plug"></i> Integração</button>
-                </div>
-            </div>
-
-            <!-- CHEGADA POR CHAVE -->
-            <div class="sk-pane active" data-pane="chegada">
-                <div class="px-arrival">
-                    <div class="px-col">
-                        <div class="sk-card px-scan-card">
-                            <div class="sk-card-head"><span><i class="fas fa-barcode"></i> Leitura da chave de acesso</span><small>Pode ler várias notas do mesmo caminhão</small></div>
-                            <div class="px-scan">
-                                <i class="fas fa-barcode px-scan-ico"></i>
-                                <input id="pxChave" class="px-scan-input" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Bipe o código de barras do DANFE ou digite os 44 números">
-                                <button class="sk-btn" id="pxCamBtn" title="Ler com a câmera" hidden><i class="fas fa-camera"></i></button>
-                                <button class="sk-btn primary" id="pxChaveBtn"><i class="fas fa-magnifying-glass"></i> Buscar</button>
-                            </div>
-                            <div class="px-scan-help" id="pxScanMsg">O leitor de código de barras digita a chave e aperta Enter sozinho. A nota é procurada nos XML importados${''}.</div>
-                            <div class="px-cam" id="pxCam" hidden><video id="pxCamVideo" playsinline muted></video><button class="sk-btn" id="pxCamClose"><i class="fas fa-xmark"></i> Fechar câmera</button></div>
+        <div class="sx-screen">
+            <div class="sk-pane active" data-pane="notas">
+                <div class="sx-layout">
+                    <aside class="sx-filter" id="pxFiltros">
+                        <div class="sx-filter-top">
+                            <button class="sx-fbtn" id="pxFToggle" title="Esconder filtros"><i class="fas fa-filter"></i> Filtro</button>
+                            <button class="sx-fbtn apply" id="pxFApply">Aplicar</button>
                         </div>
-
-                        <div class="sk-card">
-                            <div class="sk-card-head"><span><i class="fas fa-file-lines"></i> Notas desta chegada</span><small id="pxCargaResumo">nenhuma nota lida</small></div>
-                            <div id="pxCarga" class="px-carga"><div class="sk-empty"><i class="fas fa-barcode"></i><p>Leia a chave da primeira nota para começar.</p></div></div>
+                        <div class="sx-filter-head"><b>Filtros rápidos</b><a href="#" id="pxFClear">Limpar</a></div>
+                        <div class="sx-fbody">
+                            <label>Usuário importador</label>
+                            <input id="pxFUser" class="sx-in" placeholder="login">
+                            <label>Período de importação</label>
+                            <div class="sx-range"><input type="date" id="pxFImpDe" class="sx-in"><span>a</span><input type="date" id="pxFImpAte" class="sx-in"></div>
+                            <label>Período de emissão</label>
+                            <div class="sx-range"><input type="date" id="pxFEmiDe" class="sx-in"><span>a</span><input type="date" id="pxFEmiAte" class="sx-in"></div>
+                            <label>Status</label>
+                            <select id="pxStatusFilter" class="sx-in"><option value="">Todos</option>${Object.keys(STATUS_NFE).map(k => `<option value="${k}">${STATUS_NFE[k].t}</option>`).join('')}</select>
+                            <label>Número único</label>
+                            <div class="sx-range"><input id="pxFUniDe" class="sx-in" inputmode="numeric"><span>a</span><input id="pxFUniAte" class="sx-in" inputmode="numeric"></div>
+                            <label>Nro. nota</label>
+                            <input id="pxFNota" class="sx-in" inputmode="numeric">
+                            <label>Parceiro (nome, CNPJ ou código)</label>
+                            <input id="pxFParc" class="sx-in">
+                            <label>Pedido de compra</label>
+                            <input id="pxFPed" class="sx-in">
+                            <label>Apresentar</label>
+                            <select id="pxFShow" class="sx-in"><option value="">Todas</option><option value="pend">Só pendentes de entrada</option><option value="proc">Só já recebidas</option></select>
                         </div>
-                    </div>
-
-                    <div class="px-col">
-                        <div class="sk-card">
-                            <div class="sk-card-head"><span><i class="fas fa-truck"></i> Dados da chegada</span></div>
-                            <div class="sk-form">
-                                <label class="sk-field"><span>Placa</span><input id="pxPlaca" maxlength="8" placeholder="ABC1D23" list="dlPlaca"></label>
-                                <label class="sk-field"><span>Motorista</span><input id="pxMotorista" placeholder="Nome do motorista" list="dlMot"></label>
-                                <label class="sk-field sk-span2"><span>Transportadora</span><input id="pxTransp" placeholder="Vem do XML quando informada" list="dlTransp"></label>
-                                <label class="sk-field"><span>Destino</span><select id="pxDestino">${SETORES.map(s => `<option value="${s.v}">${s.n}</option>`).join('')}</select></label>
-                                <div class="sk-field"><span>Opções</span>
-                                    <div class="sk-checks">
-                                        <label><input type="checkbox" id="pxLaudo"> Com laudo</label>
-                                        <label><input type="checkbox" id="pxBalanca"> Vai para a balança</label>
-                                    </div>
-                                </div>
-                            </div>
+                    </aside>
+                    <section class="sx-main">
+                        <div class="sx-toolbar">
+                            <button class="sx-tb" id="pxFShowBtn" title="Mostrar/esconder filtros"><i class="fas fa-table-list"></i></button>
+                            <button class="sx-tb" id="pxExport" title="Exportar a grade (CSV)"><i class="fas fa-file-export"></i></button>
+                            <button class="sx-tb" id="pxTabIntegracao" title="Configurações e integração"><i class="fas fa-gear"></i></button>
+                            <button class="sx-tb green" id="pxImportBtn" title="Importar XML"><i class="fas fa-plus"></i></button>
+                            <input type="file" id="pxFile" accept=".xml,text/xml,application/xml" multiple hidden>
+                            <span class="sx-tbgroup">
+                                <button class="sx-tb" data-nav="first" title="Primeiro"><i class="fas fa-angles-left"></i></button>
+                                <button class="sx-tb" data-nav="prev" title="Anterior"><i class="fas fa-angle-left"></i></button>
+                                <button class="sx-tb" data-nav="next" title="Próximo"><i class="fas fa-angle-right"></i></button>
+                                <button class="sx-tb" data-nav="last" title="Último"><i class="fas fa-angles-right"></i></button>
+                            </span>
+                            <button class="sx-tb" id="pxDel" title="Excluir a nota selecionada"><i class="fas fa-trash-can"></i></button>
+                            <button class="sx-tb" id="pxRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
+                            <button class="sx-tb" id="pxAttach" title="Anexar XML"><i class="fas fa-paperclip"></i></button>
+                            <button class="sx-tbtxt" id="pxOpenDoc">Abrir Documento</button>
+                            <button class="sx-tbtxt" id="pxViewDoc">Ver Nota</button>
+                            <button class="sx-tbtxt" id="pxArriveSel">Registrar Entrada</button>
+                            <button class="sx-tbtxt" id="pxSendSk">Enviar ao Sankhya</button>
+                            <span class="sx-count" id="pxCountNotas" title="Registros na grade">0</span>
+                            <span class="sx-grow"></span>
+                            <div class="sx-search"><i class="fas fa-magnifying-glass"></i><input id="pxBusca" placeholder="Pesquisar na grade"></div>
                         </div>
-                        <div class="sk-card px-items-card">
-                            <div class="sk-card-head"><span><i class="fas fa-boxes-stacked"></i> Itens que vão para o mapa cego</span><small id="pxItensResumo">0 itens</small></div>
-                            <div class="sk-grid-wrap"><table class="sk-grid" id="pxItens"><thead><tr><th>NF</th><th>Cód. fornecedor</th><th>Descrição no XML</th><th>Un.</th><th class="num">Qtd. NF</th><th>Produto (CODPROD)</th><th>Pedido</th></tr></thead><tbody></tbody></table></div>
-                            <div class="px-foot">
-                                <span class="px-foot-info"><i class="fas fa-eye-slash"></i> No mapa cego, o conferente não vê a quantidade da nota.</span>
-                                <button class="sk-btn" id="pxLimpar"><i class="fas fa-eraser"></i> Limpar</button>
-                                <button class="sk-btn primary lg" id="pxRegistrar" disabled><i class="fas fa-truck-ramp-box"></i> Registrar chegada e gerar mapa cego</button>
-                            </div>
+                        <div class="sx-gridwrap" id="pxDrop">
+                            <table class="sx-grid" id="pxNotas"><thead><tr>
+                                <th class="num">Nro. Único</th><th class="num">Cód.Tipo Operação</th><th>Descrição (Tipo de Operação)</th><th class="num">Nro Nota</th><th>Série</th><th>Status</th><th>Nome (Usuário)</th><th>Nome Parceiro (Parceiro)</th><th>Dt. Emissão</th><th class="num">Valor da Nota</th><th>Chave Acesso</th><th>Pedido</th><th>Placa</th>
+                            </tr></thead><tbody></tbody></table>
+                            <div class="sx-drophint"><i class="fas fa-cloud-arrow-up"></i> Solte os arquivos XML aqui para importar</div>
                         </div>
-                    </div>
+                        <div class="sx-foot" id="pxNotasFoot"></div>
+                    </section>
                 </div>
             </div>
 
-            <!-- NOTAS IMPORTADAS -->
-            <div class="sk-pane" data-pane="notas">
-                <div class="sk-toolbar">
-                    <button class="sk-btn primary" id="pxImportBtn"><i class="fas fa-file-import"></i> Importar XML</button>
-                    <input type="file" id="pxFile" accept=".xml,text/xml,application/xml" multiple hidden>
-                    <button class="sk-btn" id="pxRefresh"><i class="fas fa-rotate"></i> Atualizar</button>
-                    <button class="sk-btn" id="pxExport"><i class="fas fa-file-csv"></i> Exportar</button>
-                    <span class="sk-sep"></span>
-                    <select id="pxStatusFilter" class="sk-input"><option value="">Todos os status</option>${Object.keys(STATUS_NFE).map(k => `<option value="${k}">${STATUS_NFE[k].t}</option>`).join('')}</select>
-                    <div class="sk-search"><i class="fas fa-magnifying-glass"></i><input id="pxBusca" placeholder="Chave, número, fornecedor, pedido..."></div>
-                </div>
-                <div class="px-drop" id="pxDrop"><i class="fas fa-cloud-arrow-up"></i><b>Arraste os arquivos XML das notas para cá</b><span>ou clique em Importar XML. Pode mandar vários de uma vez.</span></div>
-                <div class="sk-grid-wrap"><table class="sk-grid sk-grid-hover" id="pxNotas"><thead><tr>
-                    <th>Emissão</th><th>Nº / Série</th><th>Fornecedor</th><th>Chave de acesso</th><th class="num">Itens</th><th class="num">Peso (kg)</th><th class="num">Valor</th><th>Pedido</th><th>Status</th><th></th>
-                </tr></thead><tbody></tbody></table></div>
-                <div class="sk-gridfoot" id="pxNotasFoot"></div>
-            </div>
-
-            <!-- INTEGRAÇÃO -->
-            <div class="sk-pane" data-pane="integracao">
+            <!-- CONFIGURAÇÕES / INTEGRAÇÃO -->
+            <div class="sk-pane sx-pad" data-pane="integracao">
+                <div class="sx-backbar"><button class="sk-btn sm" id="pxBackGrid"><i class="fas fa-arrow-left"></i> Voltar para a grade</button><b>Configurações do portal e integração</b></div>
                 <div class="px-int">
                     <div class="sk-card">
                         <div class="sk-card-head"><span><i class="fas fa-plug"></i> Integração com API</span><small>Opcional. Sem isso o sistema usa o Supabase normalmente.</small></div>
@@ -222,27 +203,130 @@
         ped.id = 'view-pedidos';
         ped.className = 'view-section sk-view';
         ped.innerHTML = `
-        <div class="sk-screen">
-            <div class="sk-titlebar">
-                <div class="sk-titlebar-main">
-                    <i class="fas fa-cart-flatbed sk-title-ico"></i>
-                    <div><h2>Pedidos de Compra</h2><small>Pedidos esperados dos fornecedores. A NF-e com o número do pedido (xPed) é vinculada sozinha.</small></div>
+        <div class="sx-screen">
+            <div class="sk-pane active">
+                <div class="sx-layout">
+                    <aside class="sx-filter" id="pdFiltros">
+                        <div class="sx-filter-top">
+                            <button class="sx-fbtn" id="pdFToggle"><i class="fas fa-filter"></i> Filtro</button>
+                            <button class="sx-fbtn apply" id="pdFApply">Aplicar</button>
+                        </div>
+                        <div class="sx-filter-head"><b>Filtros rápidos</b><a href="#" id="pdFClear">Limpar</a></div>
+                        <div class="sx-fbody">
+                            <label>Período de emissão</label>
+                            <div class="sx-range"><input type="date" id="pdFEmiDe" class="sx-in"><span>a</span><input type="date" id="pdFEmiAte" class="sx-in"></div>
+                            <label>Previsão de entrega</label>
+                            <div class="sx-range"><input type="date" id="pdFPrevDe" class="sx-in"><span>a</span><input type="date" id="pdFPrevAte" class="sx-in"></div>
+                            <label>Status</label>
+                            <select id="pdStatusFilter" class="sx-in"><option value="">Todos</option>${Object.keys(STATUS_PED).map(k => `<option value="${k}">${STATUS_PED[k].t}</option>`).join('')}</select>
+                            <label>Número único</label>
+                            <div class="sx-range"><input id="pdFUniDe" class="sx-in" inputmode="numeric"><span>a</span><input id="pdFUniAte" class="sx-in" inputmode="numeric"></div>
+                            <label>Nro. pedido</label>
+                            <input id="pdFNum" class="sx-in">
+                            <label>Parceiro (nome, CNPJ ou código)</label>
+                            <input id="pdFParc" class="sx-in">
+                            <label>Produto (código ou descrição)</label>
+                            <input id="pdFProd" class="sx-in">
+                            <label>Apresentar</label>
+                            <select id="pdFShow" class="sx-in"><option value="">Todos</option><option value="pend">Só pendentes</option><option value="atraso">Só atrasados</option></select>
+                        </div>
+                    </aside>
+                    <section class="sx-main">
+                        <div class="sx-toolbar">
+                            <button class="sx-tb" id="pdFShowBtn" title="Mostrar/esconder filtros"><i class="fas fa-table-list"></i></button>
+                            <button class="sx-tb" id="pdExport" title="Exportar a grade (CSV)"><i class="fas fa-file-export"></i></button>
+                            <button class="sx-tb green" id="pdNovo" title="Novo pedido"><i class="fas fa-plus"></i></button>
+                            <span class="sx-tbgroup">
+                                <button class="sx-tb" data-pnav="first" title="Primeiro"><i class="fas fa-angles-left"></i></button>
+                                <button class="sx-tb" data-pnav="prev" title="Anterior"><i class="fas fa-angle-left"></i></button>
+                                <button class="sx-tb" data-pnav="next" title="Próximo"><i class="fas fa-angle-right"></i></button>
+                                <button class="sx-tb" data-pnav="last" title="Último"><i class="fas fa-angles-right"></i></button>
+                            </span>
+                            <button class="sx-tb" id="pdDel" title="Excluir o pedido selecionado"><i class="fas fa-trash-can"></i></button>
+                            <button class="sx-tb" id="pdRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
+                            <button class="sx-tbtxt" id="pdOpen">Abrir Pedido</button>
+                            <button class="sx-tbtxt" id="pdNotas">Ver Notas</button>
+                            <button class="sx-tbtxt" id="pdSendSk">Enviar ao Sankhya</button>
+                            <span class="sx-count" id="pdCount">0</span>
+                            <span class="sx-grow"></span>
+                            <div class="sx-search"><i class="fas fa-magnifying-glass"></i><input id="pdBusca" placeholder="Pesquisar na grade"></div>
+                        </div>
+                        <div class="sx-gridwrap">
+                            <table class="sx-grid" id="pdGrid"><thead><tr>
+                                <th class="num">Nro. Único</th><th class="num">Nro. Pedido</th><th class="num">NUNOTA Sankhya</th><th class="num">Cód.Tipo Operação</th><th>Status</th><th>Nome Parceiro (Parceiro)</th><th>Dt. Negociação</th><th>Dt. Previsão</th><th class="num">Itens</th><th class="num">% Recebido</th><th>Notas</th><th>Nome (Usuário)</th>
+                            </tr></thead><tbody></tbody></table>
+                        </div>
+                        <div class="sx-foot" id="pdFoot"></div>
+                    </section>
                 </div>
             </div>
-            <div class="sk-toolbar">
-                <button class="sk-btn primary" id="pdNovo"><i class="fas fa-plus"></i> Novo pedido</button>
-                <button class="sk-btn" id="pdRefresh"><i class="fas fa-rotate"></i> Atualizar</button>
-                <button class="sk-btn" id="pdExport"><i class="fas fa-file-csv"></i> Exportar</button>
-                <span class="sk-sep"></span>
-                <select id="pdStatusFilter" class="sk-input"><option value="">Todos os status</option>${Object.keys(STATUS_PED).map(k => `<option value="${k}">${STATUS_PED[k].t}</option>`).join('')}</select>
-                <div class="sk-search"><i class="fas fa-magnifying-glass"></i><input id="pdBusca" placeholder="Número, fornecedor, produto..."></div>
-            </div>
-            <div class="sk-grid-wrap"><table class="sk-grid sk-grid-hover" id="pdGrid"><thead><tr>
-                <th>Nº único</th><th>Nº pedido</th><th>NUNOTA Sankhya</th><th>Fornecedor</th><th>Emissão</th><th>Previsão</th><th class="num">Itens</th><th>Recebido</th><th>Notas</th><th>Status</th><th></th>
-            </tr></thead><tbody></tbody></table></div>
-            <div class="sk-gridfoot" id="pdFoot"></div>
         </div>`;
         parent.appendChild(ped);
+
+        // Janela de entrada do caminhão: abre pelo + do pátio
+        if (!$('awEntrada')) {
+            const w = document.createElement('div');
+            w.id = 'awEntrada';
+            w.className = 'sk-modal ax-modal';
+            w.hidden = true;
+            w.innerHTML = `<div class="sk-modal-box ax-box" role="dialog" aria-modal="true">
+                <div class="sk-modal-head"><b><i class="fas fa-truck-ramp-box"></i> Nova entrada de veículo</b>
+                    <div class="ax-head-act"><button class="sk-btn sm" id="axManual" title="Caminhão sem nota fiscal (serviço, visita, devolução...)"><i class="fas fa-pen"></i> Entrada sem nota</button><button class="sk-icon" id="axClose" title="Fechar"><i class="fas fa-xmark"></i></button></div>
+                </div>
+                <div class="sk-modal-body ax-body">
+                <div class="px-arrival">
+                    <div class="px-col">
+                        <div class="sk-card px-scan-card">
+                            <div class="sk-card-head"><span><i class="fas fa-barcode"></i> Leitura da chave de acesso</span><small>Pode ler várias notas do mesmo caminhão</small></div>
+                            <div class="px-scan">
+                                <i class="fas fa-barcode px-scan-ico"></i>
+                                <input id="pxChave" class="px-scan-input" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Bipe o código de barras do DANFE, digite a chave ou o número da NF">
+                                <button class="sk-btn" id="pxCamBtn" title="Ler com a câmera" hidden><i class="fas fa-camera"></i></button>
+                                <button class="sk-btn primary" id="pxChaveBtn"><i class="fas fa-magnifying-glass"></i> Buscar</button>
+                                <button class="sk-btn" id="pxEntXml" title="Importar o XML de uma nota que ainda não está no portal"><i class="fas fa-file-import"></i> XML</button>
+                                <input type="file" id="pxEntFile" accept=".xml,text/xml,application/xml" multiple hidden>
+                            </div>
+                            <div class="px-scan-help" id="pxScanMsg">Bipe a chave do DANFE ou digite o número da nota. Se o XML já estiver no portal, os dados e os itens entram sozinhos.</div>
+                            <div class="px-cam" id="pxCam" hidden><video id="pxCamVideo" playsinline muted></video><button class="sk-btn" id="pxCamClose"><i class="fas fa-xmark"></i> Fechar câmera</button></div>
+                        </div>
+
+                        <div class="sk-card">
+                            <div class="sk-card-head"><span><i class="fas fa-file-lines"></i> Notas desta chegada</span><small id="pxCargaResumo">nenhuma nota lida</small></div>
+                            <div id="pxCarga" class="px-carga"><div class="sk-empty"><i class="fas fa-barcode"></i><p>Leia a chave da primeira nota para começar.</p></div></div>
+                        </div>
+                    </div>
+
+                    <div class="px-col">
+                        <div class="sk-card">
+                            <div class="sk-card-head"><span><i class="fas fa-truck"></i> Dados da chegada</span></div>
+                            <div class="sk-form">
+                                <label class="sk-field"><span>Placa</span><input id="pxPlaca" maxlength="8" placeholder="ABC1D23" list="dlPlaca"></label>
+                                <label class="sk-field"><span>Motorista</span><input id="pxMotorista" placeholder="Nome do motorista" list="dlMot"></label>
+                                <label class="sk-field sk-span2"><span>Transportadora</span><input id="pxTransp" placeholder="Vem do XML quando informada" list="dlTransp"></label>
+                                <label class="sk-field"><span>Destino</span><select id="pxDestino">${SETORES.map(s => `<option value="${s.v}">${s.n}</option>`).join('')}</select></label>
+                                <div class="sk-field"><span>Opções</span>
+                                    <div class="sk-checks">
+                                        <label><input type="checkbox" id="pxLaudo"> Com laudo</label>
+                                        <label><input type="checkbox" id="pxBalanca"> Vai para a balança</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sk-card px-items-card">
+                            <div class="sk-card-head"><span><i class="fas fa-boxes-stacked"></i> Itens que vão para o mapa cego</span><small id="pxItensResumo">0 itens</small></div>
+                            <div class="sk-grid-wrap"><table class="sk-grid" id="pxItens"><thead><tr><th>NF</th><th>Cód. fornecedor</th><th>Descrição no XML</th><th>Un.</th><th class="num">Qtd. NF</th><th>Produto (CODPROD)</th><th>Pedido</th></tr></thead><tbody></tbody></table></div>
+                            <div class="px-foot">
+                                <span class="px-foot-info"><i class="fas fa-eye-slash"></i> No mapa cego, o conferente não vê a quantidade da nota.</span>
+                                <button class="sk-btn" id="pxLimpar"><i class="fas fa-eraser"></i> Limpar</button>
+                                <button class="sk-btn primary lg" id="pxRegistrar" disabled><i class="fas fa-floppy-disk"></i> Salvar entrada e gerar mapa cego</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>`;
+            document.body.appendChild(w);
+        }
 
         // Modal genérico (detalhe de nota, formulário de pedido)
         if (!$('skModal')) {
@@ -285,6 +369,17 @@
         return peds.filter(p => nums.has(String(p.numero)) || (p.NUNOTA && nums.has(String(p.NUNOTA))));
     }
 
+    function nextNfeUnico() {
+        return AW.store.all('nfe').reduce((m, n) => Math.max(m, Number(n.NUNICO) || 0), 0) + 1;
+    }
+    // Notas importadas antes do número único ganham um agora
+    function ensureNfeNumbers() {
+        if (!window.isDataLoadedFromServer) return;
+        let next = nextNfeUnico();
+        AW.store.all('nfe').slice().sort((a, b) => String(a.importadoEm || '').localeCompare(String(b.importadoEm || '')))
+            .forEach(n => { if (!n.NUNICO) AW.store.upsert('nfe', Object.assign(n, { NUNICO: next++ })); });
+    }
+
     function saveNfe(parsed, origem) {
         const existing = AW.store.get('nfe', parsed.chave);
         if (existing && existing.status !== 'SEM_XML') return { item: existing, novo: false };
@@ -297,6 +392,7 @@
             truckId: existing ? existing.truckId || null : null,
             mapId: existing ? existing.mapId || null : null
         });
+        rec.NUNICO = (existing && existing.NUNICO) || nextNfeUnico();
         const sup = findSupplier(rec);
         rec.fornecedorId = sup ? sup.id : null;
         rec.pedidoIds = matchPedidos(rec).map(p => p.id);
@@ -346,8 +442,10 @@
 
     async function handleChave(raw) {
         if (!window.isDataLoadedFromServer) { setScanMsg('<i class="fas fa-spinner fa-spin"></i> Carregando os dados do sistema. Leia a chave de novo em alguns segundos.', 'warn'); return; }
-        const info = AW.nfe.decodeChave(raw);
         const input = $('pxChave');
+        const dig = AW.nfe.onlyDigits(raw);
+        if (dig && dig.length <= 9) { handleNumero(dig); return; }
+        const info = AW.nfe.decodeChave(raw);
         if (info.chave.length !== 44 || !info.valida) {
             setScanMsg(`<i class="fas fa-circle-exclamation"></i> ${esc(info.erro)}`, 'danger');
             if (window.playBeep) try { window.playBeep(); } catch (e) { /* sem som */ }
@@ -361,14 +459,7 @@
         }
 
         let nfe = AW.store.get('nfe', info.chave);
-        if (nfe && nfe.truckId && nfe.status !== 'SEM_XML') {
-            const t = (window.patioData || []).find(x => x.id === nfe.truckId);
-            if (t && t.status !== 'SAIU') {
-                setScanMsg(`<i class="fas fa-triangle-exclamation"></i> A NF ${esc(nfe.numero)} já foi registrada na chegada da placa <b>${esc(t.placa)}</b>.`, 'warn');
-                input.value = '';
-                return;
-            }
-        }
+        if (nfe && jaNoPatio(nfe)) { input.value = ''; return; }
 
         if (!nfe && AW.nfeProvider.isConfigured()) {
             setScanMsg('<i class="fas fa-spinner fa-spin"></i> Buscando o XML na API...', '');
@@ -390,6 +481,63 @@
         input.value = '';
         input.focus();
     }
+
+    // Caminhão com esta nota ainda no pátio: avisa e não deixa duplicar
+    function jaNoPatio(nfe) {
+        if (!nfe.truckId || nfe.status === 'SEM_XML') return false;
+        const t = (window.patioData || []).find(x => x.id === nfe.truckId);
+        if (!t || t.status === 'SAIU') return false;
+        setScanMsg(`<i class="fas fa-triangle-exclamation"></i> A NF ${esc(nfe.numero)} já foi registrada na entrada da placa <b>${esc(t.placa)}</b>.`, 'warn');
+        return true;
+    }
+
+    // Digitou só o número da nota: procura nos XML importados
+    function handleNumero(num) {
+        const input = $('pxChave');
+        const alvo = String(parseInt(num, 10));
+        const achadas = AW.store.filter('nfe', n => String(parseInt(n.numero, 10)) === alvo && !carga.some(c => c.chave === n.chave))
+            .sort((a, b) => (a.status === 'AGUARDANDO' ? 0 : 1) - (b.status === 'AGUARDANDO' ? 0 : 1) || String(b.emissao || '').localeCompare(String(a.emissao || '')));
+        if (!achadas.length) {
+            setScanMsg(`<i class="fas fa-circle-exclamation"></i> A NF <b>${esc(alvo)}</b> não está nos XML importados. Importe o XML (botão <b>XML</b>) ou bipe a chave do DANFE.`, 'danger');
+            input.select();
+            return;
+        }
+        const pend = achadas.filter(n => n.status === 'AGUARDANDO');
+        const lista = pend.length ? pend : achadas;
+        if (lista.length === 1) {
+            if (jaNoPatio(lista[0])) { input.value = ''; return; }
+            addToCarga(lista[0]); input.value = ''; input.focus();
+            return;
+        }
+        setScanMsg(`<div class="px-notfound"><div><i class="fas fa-list"></i> Há ${lista.length} notas com o número <b>${esc(alvo)}</b>. Escolha a do caminhão:</div>
+            <div class="px-pick">${lista.map(n => `<button class="sk-btn sm" data-pick="${esc(n.chave)}"><b>NF ${esc(n.numero)}</b> série ${esc(n.serie)} · ${esc(n.emitente.fantasia || n.emitente.nome || AW.nfe.fmtCnpj(n.emitente.cnpj))} · ${fmtDate(n.emissao)} ${chip(STATUS_NFE, n.status)}</button>`).join('')}</div></div>`, 'warn');
+        $('pxScanMsg').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+            const n = AW.store.get('nfe', b.dataset.pick);
+            if (n && !jaNoPatio(n)) { addToCarga(n); input.value = ''; input.focus(); }
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Janela "Nova entrada de veículo" (o + do pátio)
+    // ---------------------------------------------------------------------
+    function openEntrada() {
+        const w = $('awEntrada');
+        if (!w) return;
+        if (typeof window.populateDatalist === 'function') {
+            window.populateDatalist('dlMot', window.driversData || []);
+            window.populateDatalist('dlPlaca', window.platesData || [], 'numero');
+            window.populateDatalist('dlTransp', window.carriersData || [], 'apelido');
+        }
+        fillProdList();
+        renderCarga();
+        w.hidden = false;
+        setTimeout(() => $('pxChave') && $('pxChave').focus(), 60);
+    }
+    function closeEntrada() {
+        closeCamera();
+        if ($('awEntrada')) $('awEntrada').hidden = true;
+    }
+    AW.openEntrada = openEntrada;
 
     function renderNotFound(info) {
         const sup = (window.suppliersData || []).find(s => AW.nfe.onlyDigits(s.cnpj) === info.cnpjEmitente);
@@ -528,7 +676,7 @@
         $('pxBalanca').checked = false;
         setScanMsg('O leitor de código de barras digita a chave e aperta Enter sozinho. A nota é procurada nos XML importados.', '');
         renderCarga();
-        $('pxChave').focus();
+        if ($('awEntrada') && !$('awEntrada').hidden) $('pxChave').focus();
     }
 
     function ensureSupplier(nfe) {
@@ -640,6 +788,8 @@
         toast(`Caminhão #${seq} (${placa}) na fila de ${sec.n}. Mapa cego criado com ${rows.filter(r => r.desc).length} itens.`, 'ok');
         const mapId = id;
         clearArrival();
+        closeEntrada();
+        try { if (typeof window.refreshCurrentView === 'function') window.refreshCurrentView(); else if (typeof window.renderPatio === 'function') window.renderPatio(); } catch (e) { /* tela atual sem render */ }
         renderNotas();
         openModal('Chegada registrada', `
             <div class="px-done">
@@ -648,12 +798,12 @@
                 ${nunico ? `<div class="px-done-nu">Nº único <b>${nunico}</b></div>` : ''}
                 <p>Entrou na fila de <b>${esc(sec.n)}</b>. O mapa cego já está pronto para a conferência.</p>
             </div>`,
-            `<button class="sk-btn" data-go="patio"><i class="fas fa-truck"></i> Ver no pátio</button><button class="sk-btn primary" data-go="mapa"><i class="fas fa-clipboard-check"></i> Abrir mapa cego</button><button class="sk-btn" data-go="novo"><i class="fas fa-barcode"></i> Próxima chegada</button>`);
+            `<button class="sk-btn" data-go="patio"><i class="fas fa-truck"></i> Ver no pátio</button><button class="sk-btn primary" data-go="mapa"><i class="fas fa-clipboard-check"></i> Abrir mapa cego</button><button class="sk-btn" data-go="novo"><i class="fas fa-plus"></i> Nova entrada</button>`);
         $('skModalFoot').querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
             closeModal();
             if (b.dataset.go === 'patio') window.navTo('patio');
             else if (b.dataset.go === 'mapa') { window.navTo('mapas'); if (window.loadMap) { const f = $('mapListDateFilter'); if (f) f.value = dia; window.loadMap(mapId); } }
-            else $('pxChave').focus();
+            else openEntrada();
         });
     }
 
@@ -689,44 +839,99 @@
     // ---------------------------------------------------------------------
     // Grade de notas importadas
     // ---------------------------------------------------------------------
+    let selNfe = null;   // linha selecionada na grade
+
     function nfeFiltered() {
-        const st = ($('pxStatusFilter') || {}).value || '';
-        const q = (($('pxBusca') || {}).value || '').toUpperCase().trim();
+        const v = (id) => (($(id) || {}).value || '').trim();
+        const st = v('pxStatusFilter'), show = v('pxFShow');
+        const q = v('pxBusca').toUpperCase();
+        const user0 = v('pxFUser').toUpperCase(), nota = v('pxFNota'), parc = v('pxFParc').toUpperCase(), ped = v('pxFPed');
+        const impDe = v('pxFImpDe'), impAte = v('pxFImpAte'), emiDe = v('pxFEmiDe'), emiAte = v('pxFEmiAte');
+        const uniDe = parseInt(v('pxFUniDe'), 10), uniAte = parseInt(v('pxFUniAte'), 10);
+        const d10 = (x) => String(x || '').slice(0, 10);
         return AW.store.all('nfe').slice()
             .filter(n => !st || n.status === st)
-            .filter(n => !q || [n.chave, n.numero, n.emitente && n.emitente.nome, n.emitente && n.emitente.fantasia, n.emitente && n.emitente.cnpj, (n.pedidos || []).join(' '), n.placa].join(' ').toUpperCase().includes(q))
-            .sort((a, b) => String(b.importadoEm || '').localeCompare(String(a.importadoEm || '')));
+            .filter(n => !show || (show === 'pend' ? n.status === 'AGUARDANDO' : n.status !== 'AGUARDANDO'))
+            .filter(n => !user0 || String(n.importadoPor || '').toUpperCase().includes(user0))
+            .filter(n => !nota || String(parseInt(n.numero, 10)) === String(parseInt(nota, 10)))
+            .filter(n => !ped || (n.pedidos || []).some(p => String(p).includes(ped)))
+            .filter(n => !parc || [n.emitente.nome, n.emitente.fantasia, n.emitente.cnpj, AW.nfe.fmtCnpj(n.emitente.cnpj), codparcDe(n)].join(' ').toUpperCase().includes(parc))
+            .filter(n => (!impDe || d10(n.importadoEm) >= impDe) && (!impAte || d10(n.importadoEm) <= impAte))
+            .filter(n => (!emiDe || d10(n.emissao) >= emiDe) && (!emiAte || d10(n.emissao) <= emiAte))
+            .filter(n => (isNaN(uniDe) || (n.NUNICO || 0) >= uniDe) && (isNaN(uniAte) || (n.NUNICO || 0) <= uniAte))
+            .filter(n => !q || [n.NUNICO, n.chave, n.numero, n.emitente && n.emitente.nome, n.emitente && n.emitente.fantasia, n.emitente && n.emitente.cnpj, (n.pedidos || []).join(' '), n.placa, n.importadoPor].join(' ').toUpperCase().includes(q))
+            .sort((a, b) => (Number(b.NUNICO) || 0) - (Number(a.NUNICO) || 0) || String(b.importadoEm || '').localeCompare(String(a.importadoEm || '')));
     }
 
     function renderNotas() {
         const tb = $('pxNotas') && $('pxNotas').querySelector('tbody');
         const all = AW.store.all('nfe');
-        if ($('pxCountNotas')) $('pxCountNotas').textContent = all.filter(n => n.status === 'AGUARDANDO').length || all.length;
         if (!tb) return;
+        if (all.some(n => !n.NUNICO)) ensureNfeNumbers();
         const rows = nfeFiltered();
+        if (selNfe && !rows.some(n => n.id === selNfe)) selNfe = null;
+        if (!selNfe && rows.length) selNfe = rows[0].id;
+        const cfg = SK ? SK.cfg.get() : {};
         tb.innerHTML = rows.length ? rows.map(n => {
-            const t = n.transporte || {};
-            return `<tr data-id="${esc(n.id)}">
+            const cp = codparcDe(n);
+            const recebida = n.status !== 'AGUARDANDO' && n.status !== 'SEM_XML';
+            return `<tr data-id="${esc(n.id)}" class="${n.id === selNfe ? 'sel' : ''}">
+                <td class="num">${esc(n.NUNICO || '')}</td>
+                <td class="num">${recebida ? esc(cfg.TOP_ENTRADA || '') : ''}</td>
+                <td>${recebida ? esc(cfg.DESCR_TOP_ENTRADA || 'COMPRA - ENTRADA') : ''}</td>
+                <td class="num">${esc(n.numero)}</td>
+                <td>${esc(n.serie)}</td>
+                <td><span class="sx-st ${(STATUS_NFE[n.status] || {}).cls || ''}">${esc((STATUS_NFE[n.status] || {}).t || n.status)}</span></td>
+                <td>${esc(String(n.importadoPor || '').toUpperCase())}</td>
+                <td>${cp ? `<span class="sx-cod">${esc(cp)}</span> ` : ''}${esc((n.emitente.nome || n.emitente.fantasia || '---').toUpperCase())}</td>
                 <td>${fmtDate(n.emissao)}</td>
-                <td><b>${esc(n.numero)}</b> / ${esc(n.serie)}</td>
-                <td>${esc(n.emitente.fantasia || n.emitente.nome || '---')}<div class="sk-sub mono">${esc(AW.nfe.fmtCnpj(n.emitente.cnpj))}</div></td>
-                <td class="mono sk-chave" title="${esc(n.chave)}">${esc(AW.nfe.fmtChave(n.chave))}</td>
-                <td class="num">${n.itens ? n.itens.length : 0}</td>
-                <td class="num">${t.pesoLiquido || t.pesoBruto ? nf2(t.pesoLiquido || t.pesoBruto) : '---'}</td>
-                <td class="num">${n.totais && n.totais.nota ? money(n.totais.nota) : '---'}</td>
-                <td>${esc((n.pedidos || []).join(', ') || '---')}</td>
-                <td>${chip(STATUS_NFE, n.status)}</td>
-                <td class="sk-actions">
-                    ${n.status === 'AGUARDANDO' ? `<button class="sk-btn sm primary" data-arrive="${esc(n.id)}" title="Registrar chegada"><i class="fas fa-truck-ramp-box"></i></button>` : ''}
-                    ${n.mapId ? `<button class="sk-btn sm" data-map="${esc(n.mapId)}" title="Abrir mapa cego"><i class="fas fa-clipboard-check"></i></button>` : ''}
-                    ${canManage() && !n.truckId ? `<button class="sk-btn sm danger" data-del="${esc(n.id)}" title="Excluir do portal"><i class="fas fa-trash"></i></button>` : ''}
-                </td>
+                <td class="num">${n.totais && n.totais.nota ? nf2(n.totais.nota, 2) : ''}</td>
+                <td class="mono">${esc(n.chave)}</td>
+                <td>${esc((n.pedidos || []).join(', '))}</td>
+                <td class="mono">${esc(n.placa || '')}</td>
             </tr>`;
-        }).join('') : `<tr><td colspan="10" class="sk-empty-row">${all.length ? 'Nenhuma nota com esse filtro.' : 'Nenhum XML importado ainda. Arraste os arquivos para a área acima.'}</td></tr>`;
+        }).join('') : `<tr class="empty"><td colspan="13">${all.length ? 'Nenhum registro com esses filtros.' : 'Nenhum XML importado. Clique no + ou solte os arquivos XML aqui.'}</td></tr>`;
 
+        if ($('pxCountNotas')) $('pxCountNotas').textContent = rows.length;
         const tot = rows.reduce((a, n) => a + ((n.totais && n.totais.nota) || 0), 0);
-        const peso = rows.reduce((a, n) => a + ((n.transporte && (n.transporte.pesoLiquido || n.transporte.pesoBruto)) || 0), 0);
-        $('pxNotasFoot').innerHTML = `<span>${rows.length} nota(s)</span><span>Peso: <b>${nf2(peso)} kg</b></span><span>Valor: <b>${money(tot)}</b></span>`;
+        const pend = rows.filter(n => n.status === 'AGUARDANDO').length;
+        $('pxNotasFoot').innerHTML = `<span>${rows.length} registro(s)</span><span>Pendentes: <b>${pend}</b></span><span>Valor total: <b>${money(tot)}</b></span>`;
+        updateToolbar();
+    }
+
+    function selected() { return selNfe ? AW.store.get('nfe', selNfe) : null; }
+
+    function updateToolbar() {
+        const n = selected();
+        const set = (id, on) => { if ($(id)) $(id).disabled = !on; };
+        set('pxOpenDoc', n && n.mapId);
+        set('pxViewDoc', !!n);
+        set('pxArriveSel', n && n.status === 'AGUARDANDO');
+        set('pxDel', n && canManage() && !n.truckId);
+        set('pxSendSk', n && n.mapId && SK && SK.api);
+    }
+
+    function selectRow(id, scroll) {
+        selNfe = id;
+        const tb = $('pxNotas').querySelector('tbody');
+        tb.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
+        const tr = tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        if (tr) { tr.classList.add('sel'); if (scroll) tr.scrollIntoView({ block: 'nearest' }); }
+        updateToolbar();
+    }
+
+    function navRow(dir) {
+        const rows = nfeFiltered();
+        if (!rows.length) return;
+        let i = rows.findIndex(n => n.id === selNfe);
+        if (dir === 'first') i = 0; else if (dir === 'last') i = rows.length - 1;
+        else if (dir === 'prev') i = Math.max(0, i - 1); else i = Math.min(rows.length - 1, i + 1);
+        selectRow(rows[i].id, true);
+    }
+
+    function clearFilters() {
+        ['pxFUser', 'pxFImpDe', 'pxFImpAte', 'pxFEmiDe', 'pxFEmiAte', 'pxStatusFilter', 'pxFUniDe', 'pxFUniAte', 'pxFNota', 'pxFParc', 'pxFPed', 'pxFShow', 'pxBusca'].forEach(id => { if ($(id)) $(id).value = ''; });
+        renderNotas();
     }
 
     function showNfe(id) {
@@ -765,8 +970,8 @@
     function startArrivalWith(id) {
         const n = AW.store.get('nfe', id);
         if (!n) return;
-        switchPane('chegada');
-        if (!carga.some(x => x.chave === n.chave)) addToCarga(n);
+        openEntrada();
+        if (!carga.some(x => x.chave === n.chave) && !jaNoPatio(n)) addToCarga(n);
     }
 
     function exportCsv(name, header, rows) {
@@ -788,7 +993,6 @@
         v.querySelectorAll('.sk-subtab').forEach(b => b.classList.toggle('active', b.dataset.pane === name));
         v.querySelectorAll('.sk-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === name));
         if (name === 'notas') renderNotas();
-        if (name === 'chegada') setTimeout(() => $('pxChave') && $('pxChave').focus(), 50);
         if (name === 'integracao') fillConfig();
     }
 
@@ -853,21 +1057,18 @@
             window.populateDatalist('dlTransp', window.carriersData || [], 'apelido');
         }
         fillProdList();
-        renderCarga();
         renderNotas();
-        const active = $('view-portal-xml').querySelector('.sk-subtab.active');
-        if (active && active.dataset.pane === 'chegada') setTimeout(() => $('pxChave') && $('pxChave').focus(), 60);
     }
 
     function bindPortal() {
         const v = $('view-portal-xml');
-        v.querySelectorAll('.sk-subtab').forEach(b => b.onclick = () => switchPane(b.dataset.pane));
 
+        // Janela de entrada
         const inp = $('pxChave');
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) handleChave(inp.value); } });
         inp.addEventListener('input', () => {
             const d = AW.nfe.onlyDigits(inp.value);
-            if (d.length === 44) handleChave(d);   // colou a chave inteira
+            if (d.length === 44) handleChave(d);   // colou ou bipou a chave inteira
         });
         $('pxChaveBtn').onclick = () => handleChave(inp.value);
         if ('BarcodeDetector' in window && navigator.mediaDevices) $('pxCamBtn').hidden = false;
@@ -876,38 +1077,71 @@
         $('pxLimpar').onclick = clearArrival;
         $('pxRegistrar').onclick = registerArrival;
         $('pxPlaca').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+        $('pxEntXml').onclick = () => $('pxEntFile').click();
+        $('pxEntFile').onchange = async (e) => {
+            const items = await importFiles(e.target.files);
+            e.target.value = '';
+            items.forEach(n => { if (!carga.some(c => c.chave === n.chave) && !jaNoPatio(n)) addToCarga(n); });
+        };
+        const w = $('awEntrada');
+        $('axClose').onclick = closeEntrada;
+        $('axManual').onclick = () => { closeEntrada(); if (typeof window.modalTruckOpenManual === 'function') window.modalTruckOpenManual(); };
+        w.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+        w.addEventListener('drop', (e) => {
+            if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+            e.preventDefault();
+            importFiles(e.dataTransfer.files).then(items => items.forEach(n => { if (!carga.some(c => c.chave === n.chave) && !jaNoPatio(n)) addToCarga(n); }));
+        });
 
+        // Portal (grade)
         $('pxImportBtn').onclick = () => $('pxFile').click();
+        $('pxAttach').onclick = () => $('pxFile').click();
         $('pxFile').onchange = (e) => { importFiles(e.target.files); e.target.value = ''; };
         $('pxRefresh').onclick = renderNotas;
+        $('pxFApply').onclick = renderNotas;
+        $('pxFClear').onclick = (e) => { e.preventDefault(); clearFilters(); };
+        $('pxFiltros').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderNotas(); });
         $('pxStatusFilter').onchange = renderNotas;
+        $('pxFShow').onchange = renderNotas;
         $('pxBusca').oninput = renderNotas;
-        $('pxExport').onclick = () => exportCsv('notas_fiscais',
-            ['Chave', 'Número', 'Série', 'Emissão', 'Fornecedor', 'CNPJ', 'Itens', 'Peso kg', 'Valor', 'Pedido', 'Status', 'Placa'],
-            nfeFiltered().map(n => [n.chave, n.numero, n.serie, fmtDate(n.emissao), n.emitente.nome, AW.nfe.fmtCnpj(n.emitente.cnpj), (n.itens || []).length,
-                (n.transporte && (n.transporte.pesoLiquido || n.transporte.pesoBruto)) || '', (n.totais && n.totais.nota) || '', (n.pedidos || []).join(','), (STATUS_NFE[n.status] || {}).t || n.status, n.placa || '']));
+        const toggleF = () => v.querySelector('.sx-layout').classList.toggle('nofilter');
+        $('pxFToggle').onclick = toggleF;
+        $('pxFShowBtn').onclick = toggleF;
+        $('pxTabIntegracao').onclick = () => switchPane('integracao');
+        $('pxBackGrid').onclick = () => switchPane('notas');
+        v.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => navRow(b.dataset.nav));
+        $('pxViewDoc').onclick = () => selNfe && showNfe(selNfe);
+        $('pxOpenDoc').onclick = () => { const n = selected(); if (n && n.mapId) openMap(n.mapId); };
+        $('pxArriveSel').onclick = () => selNfe && startArrivalWith(selNfe);
+        $('pxDel').onclick = () => {
+            const n = selected();
+            if (n && confirm(`Excluir a NF ${n.numero} do portal? O XML precisará ser importado de novo.`)) { AW.store.remove('nfe', n.id); selNfe = null; renderNotas(); }
+        };
+        $('pxSendSk').onclick = async () => {
+            const n = selected();
+            const m = n && (window.mapData || []).find(x => x.id === n.mapId);
+            if (!m) return;
+            if (!m.launched) { toast('Lance o mapa cego antes de enviar ao Sankhya.', 'warn'); return; }
+            try { const nu = await SK.enviarEntrada(m); toast('Entrada criada no Sankhya: NUNOTA ' + nu, 'ok'); }
+            catch (e) { toast('Sankhya: ' + e.message, 'danger'); }
+        };
+        $('pxExport').onclick = () => exportCsv('portal_xml',
+            ['Nro. Único', 'Nro Nota', 'Série', 'Status', 'Usuário', 'CODPARC', 'Parceiro', 'CNPJ', 'Dt. Emissão', 'Valor', 'Chave', 'Pedido', 'Placa'],
+            nfeFiltered().map(n => [n.NUNICO, n.numero, n.serie, (STATUS_NFE[n.status] || {}).t || n.status, n.importadoPor, codparcDe(n) || '', n.emitente.nome, AW.nfe.fmtCnpj(n.emitente.cnpj), fmtDate(n.emissao), (n.totais && n.totais.nota) || '', n.chave, (n.pedidos || []).join(','), n.placa || '']));
 
+        // XML solto em qualquer lugar da tela do portal
         const drop = $('pxDrop');
-        drop.onclick = () => $('pxFile').click();
-        ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-        ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-        drop.addEventListener('drop', (e) => importFiles(e.dataTransfer.files));
-        // Também aceita XML solto em qualquer lugar da tela do portal
-        v.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
-        v.addEventListener('drop', (e) => { if (e.target.closest('#pxDrop')) return; if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); importFiles(e.dataTransfer.files).then(items => { const pane = v.querySelector('.sk-subtab.active'); if (pane && pane.dataset.pane === 'chegada') items.forEach(n => { if (n.status === 'AGUARDANDO' && !carga.some(c => c.chave === n.chave)) addToCarga(n); }); }); } });
+        v.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
+        v.addEventListener('dragleave', (e) => { if (!v.contains(e.relatedTarget)) drop.classList.remove('over'); });
+        v.addEventListener('drop', (e) => { drop.classList.remove('over'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); importFiles(e.dataTransfer.files); } });
 
-        $('pxNotas').addEventListener('click', (e) => {
-            const a = e.target.closest('[data-arrive]'), m = e.target.closest('[data-map]'), d = e.target.closest('[data-del]');
-            if (a) { e.stopPropagation(); startArrivalWith(a.dataset.arrive); return; }
-            if (m) { e.stopPropagation(); openMap(m.dataset.map); return; }
-            if (d) {
-                e.stopPropagation();
-                const n = AW.store.get('nfe', d.dataset.del);
-                if (n && confirm(`Excluir a NF ${n.numero} do portal? O XML precisará ser importado de novo.`)) { AW.store.remove('nfe', n.id); renderNotas(); }
-                return;
-            }
-            const tr = e.target.closest('tr[data-id]');
-            if (tr) showNfe(tr.dataset.id);
+        $('pxNotas').addEventListener('dblclick', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) showNfe(tr.dataset.id); });
+        $('pxNotas').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) selectRow(tr.dataset.id); });
+        $('pxNotas').tabIndex = 0;
+        $('pxNotas').addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); navRow('next'); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); navRow('prev'); }
+            else if (e.key === 'Enter' && selNfe) showNfe(selNfe);
         });
 
         $('cfgSalvar').onclick = () => {
@@ -934,37 +1168,78 @@
     function pedidoNotas(p) {
         return AW.store.filter('nfe', n => (n.pedidos || []).includes(String(p.numero)) || (n.pedidoIds || []).includes(p.id));
     }
+    let selPed = null;
+
     function pedFiltered() {
-        const st = ($('pdStatusFilter') || {}).value || '';
-        const q = (($('pdBusca') || {}).value || '').toUpperCase().trim();
+        const v = (id) => (($(id) || {}).value || '').trim();
+        const st = v('pdStatusFilter'), show = v('pdFShow');
+        const q = v('pdBusca').toUpperCase(), num = v('pdFNum'), parc = v('pdFParc').toUpperCase(), prod = v('pdFProd').toUpperCase();
+        const emiDe = v('pdFEmiDe'), emiAte = v('pdFEmiAte'), prevDe = v('pdFPrevDe'), prevAte = v('pdFPrevAte');
+        const uniDe = parseInt(v('pdFUniDe'), 10), uniAte = parseInt(v('pdFUniAte'), 10);
+        const aberto = (p) => p.status === 'ABERTO' || p.status === 'PARCIAL';
         return AW.store.all('pedidos').slice()
             .filter(p => !st || p.status === st)
-            .filter(p => !q || [p.numero, p.fornecedor && p.fornecedor.nome, p.fornecedor && p.fornecedor.cnpj, (p.itens || []).map(i => i.descricao + ' ' + i.codigo).join(' ')].join(' ').toUpperCase().includes(q))
-            .sort((a, b) => String(b.emissao || '').localeCompare(String(a.emissao || '')));
+            .filter(p => !show || (show === 'pend' ? aberto(p) : aberto(p) && p.previsao && p.previsao < today()))
+            .filter(p => !num || String(p.numero).includes(num) || String(p.NUNOTA || '').includes(num))
+            .filter(p => !parc || [p.CODPARC, p.fornecedor && p.fornecedor.nome, p.fornecedor && p.fornecedor.cnpj].join(' ').toUpperCase().includes(parc))
+            .filter(p => !prod || (p.itens || []).some(i => [i.CODPROD, i.codigo, i.descricao].join(' ').toUpperCase().includes(prod)))
+            .filter(p => (!emiDe || String(p.emissao || '') >= emiDe) && (!emiAte || String(p.emissao || '').slice(0, 10) <= emiAte))
+            .filter(p => (!prevDe || String(p.previsao || '') >= prevDe) && (!prevAte || String(p.previsao || '').slice(0, 10) <= prevAte))
+            .filter(p => (isNaN(uniDe) || (p.NUNICO || 0) >= uniDe) && (isNaN(uniAte) || (p.NUNICO || 0) <= uniAte))
+            .filter(p => !q || [p.NUNICO, p.NUNOTA, p.numero, p.fornecedor && p.fornecedor.nome, p.fornecedor && p.fornecedor.cnpj, (p.itens || []).map(i => i.descricao + ' ' + i.codigo).join(' ')].join(' ').toUpperCase().includes(q))
+            .sort((a, b) => (Number(b.NUNICO) || 0) - (Number(a.NUNICO) || 0) || String(b.emissao || '').localeCompare(String(a.emissao || '')));
     }
     function renderPedidos() {
         const tb = $('pdGrid') && $('pdGrid').querySelector('tbody');
         if (!tb) return;
         const rows = pedFiltered();
+        if (selPed && !rows.some(p => p.id === selPed)) selPed = null;
+        if (!selPed && rows.length) selPed = rows[0].id;
+        const cfg = SK ? SK.cfg.get() : {};
         tb.innerHTML = rows.length ? rows.map(p => {
             const pct = pedidoProgress(p);
             const nfs = pedidoNotas(p);
             const atrasado = p.previsao && p.previsao < today() && (p.status === 'ABERTO' || p.status === 'PARCIAL');
-            return `<tr data-id="${esc(p.id)}">
-                <td class="mono">${esc(p.NUNICO || '---')}</td>
-                <td><b>${esc(p.numero)}</b></td>
-                <td class="mono">${p.NUNOTA ? esc(p.NUNOTA) : '<span class="muted">---</span>'}</td>
-                <td>${p.CODPARC ? `<span class="mono muted">${esc(p.CODPARC)}</span> ` : ''}${esc(p.fornecedor && p.fornecedor.nome || '---')}<div class="sk-sub mono">${esc(p.fornecedor && p.fornecedor.cnpj || '')}</div></td>
+            return `<tr data-id="${esc(p.id)}" class="${p.id === selPed ? 'sel' : ''}">
+                <td class="num">${esc(p.NUNICO || '')}</td>
+                <td class="num">${esc(p.numero)}</td>
+                <td class="num">${esc(p.NUNOTA || '')}</td>
+                <td class="num">${esc(cfg.TOP_PEDIDO || '')}</td>
+                <td><span class="sx-st ${(STATUS_PED[p.status] || {}).cls || ''}">${esc((STATUS_PED[p.status] || {}).t || p.status)}</span>${atrasado ? ' <span class="sx-st danger">(atrasado)</span>' : ''}</td>
+                <td>${p.CODPARC ? `<span class="sx-cod">${esc(p.CODPARC)}</span> ` : ''}${esc(String(p.fornecedor && p.fornecedor.nome || '---').toUpperCase())}</td>
                 <td>${fmtDate(p.emissao)}</td>
-                <td>${fmtDate(p.previsao)} ${atrasado ? '<span class="sk-chip danger">Atrasado</span>' : ''}</td>
+                <td>${fmtDate(p.previsao)}</td>
                 <td class="num">${(p.itens || []).length}</td>
-                <td><div class="sk-progress"><i style="width:${pct}%"></i></div><small>${pct}%</small></td>
-                <td>${nfs.length ? nfs.map(n => esc(n.numero)).join(', ') : '---'}</td>
-                <td>${chip(STATUS_PED, p.status)}</td>
-                <td class="sk-actions">${canManage() ? `<button class="sk-btn sm danger" data-del="${esc(p.id)}" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}</td>
+                <td class="num">${pct}%</td>
+                <td>${nfs.map(n => esc(n.numero)).join(', ')}</td>
+                <td>${esc(String(p.criadoPor || p.usuario || '').toUpperCase())}</td>
             </tr>`;
-        }).join('') : `<tr><td colspan="11" class="sk-empty-row">${AW.store.all('pedidos').length ? 'Nenhum pedido com esse filtro.' : 'Nenhum pedido cadastrado. Clique em Novo pedido.'}</td></tr>`;
-        $('pdFoot').innerHTML = `<span>${rows.length} pedido(s)</span><span>Abertos: <b>${rows.filter(p => p.status === 'ABERTO' || p.status === 'PARCIAL').length}</b></span>`;
+        }).join('') : `<tr class="empty"><td colspan="12">${AW.store.all('pedidos').length ? 'Nenhum registro com esses filtros.' : 'Nenhum pedido cadastrado. Clique no + para criar.'}</td></tr>`;
+        if ($('pdCount')) $('pdCount').textContent = rows.length;
+        $('pdFoot').innerHTML = `<span>${rows.length} registro(s)</span><span>Abertos: <b>${rows.filter(p => p.status === 'ABERTO' || p.status === 'PARCIAL').length}</b></span>`;
+        pdToolbar();
+    }
+    function pdToolbar() {
+        const p = selPed ? AW.store.get('pedidos', selPed) : null;
+        const set = (id, on) => { if ($(id)) $(id).disabled = !on; };
+        set('pdOpen', !!p); set('pdNotas', p && pedidoNotas(p).length);
+        set('pdDel', p && canManage()); set('pdSendSk', p && !p.NUNOTA && SK && SK.api);
+    }
+    function pdSelect(id, scroll) {
+        selPed = id;
+        const tb = $('pdGrid').querySelector('tbody');
+        tb.querySelectorAll('tr.sel').forEach(r => r.classList.remove('sel'));
+        const tr = tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        if (tr) { tr.classList.add('sel'); if (scroll) tr.scrollIntoView({ block: 'nearest' }); }
+        pdToolbar();
+    }
+    function pdNav(dir) {
+        const rows = pedFiltered();
+        if (!rows.length) return;
+        let i = rows.findIndex(p => p.id === selPed);
+        if (dir === 'first') i = 0; else if (dir === 'last') i = rows.length - 1;
+        else if (dir === 'prev') i = Math.max(0, i - 1); else i = Math.min(rows.length - 1, i + 1);
+        pdSelect(rows[i].id, true);
     }
 
     function pedidoForm(p) {
@@ -1045,18 +1320,38 @@
     }
 
     function bindPedidos() {
+        const v = $('view-pedidos');
         $('pdNovo').onclick = () => pedidoForm(null);
         $('pdRefresh').onclick = renderPedidos;
+        $('pdFApply').onclick = renderPedidos;
         $('pdStatusFilter').onchange = renderPedidos;
+        $('pdFShow').onchange = renderPedidos;
         $('pdBusca').oninput = renderPedidos;
+        $('pdFiltros').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderPedidos(); });
+        $('pdFClear').onclick = (e) => { e.preventDefault(); v.querySelectorAll('.sx-filter .sx-in').forEach(i => { i.value = ''; }); $('pdBusca').value = ''; renderPedidos(); };
+        const toggleF = () => v.querySelector('.sx-layout').classList.toggle('nofilter');
+        $('pdFToggle').onclick = toggleF; $('pdFShowBtn').onclick = toggleF;
+        v.querySelectorAll('[data-pnav]').forEach(b => b.onclick = () => pdNav(b.dataset.pnav));
+        $('pdOpen').onclick = () => selPed && pedidoForm(AW.store.get('pedidos', selPed));
+        $('pdNotas').onclick = () => { const p = AW.store.get('pedidos', selPed); const n = p && pedidoNotas(p)[0]; if (n) showNfe(n.id); };
+        $('pdDel').onclick = () => { if (selPed && confirm('Excluir este pedido?')) { AW.store.remove('pedidos', selPed); selPed = null; renderPedidos(); } };
+        $('pdSendSk').onclick = async () => {
+            const p = AW.store.get('pedidos', selPed);
+            if (!p) return;
+            try { const nu = await SK.enviarPedido(p); toast('Pedido criado no Sankhya: NUNOTA ' + nu, 'ok'); renderPedidos(); }
+            catch (e) { toast('Sankhya: ' + e.message, 'danger'); }
+        };
         $('pdExport').onclick = () => exportCsv('pedidos_compra',
-            ['Pedido', 'Fornecedor', 'CNPJ', 'Emissão', 'Previsão', 'Código', 'Descrição', 'Un.', 'Qtd.', 'Recebido', 'Status'],
-            pedFiltered().flatMap(p => (p.itens.length ? p.itens : [{}]).map(i => [p.numero, p.fornecedor.nome, p.fornecedor.cnpj, fmtDate(p.emissao), fmtDate(p.previsao), i.codigo || '', i.descricao || '', i.unidade || '', i.quantidade || '', i.recebido || 0, (STATUS_PED[p.status] || {}).t || p.status])));
-        $('pdGrid').addEventListener('click', (e) => {
-            const d = e.target.closest('[data-del]');
-            if (d) { e.stopPropagation(); if (confirm('Excluir este pedido?')) { AW.store.remove('pedidos', d.dataset.del); renderPedidos(); } return; }
-            const tr = e.target.closest('tr[data-id]');
-            if (tr) pedidoForm(AW.store.get('pedidos', tr.dataset.id));
+            ['Nro. Único', 'Pedido', 'NUNOTA', 'CODPARC', 'Fornecedor', 'CNPJ', 'Emissão', 'Previsão', 'CODPROD', 'Código', 'Descrição', 'Un.', 'Qtd.', 'Recebido', 'Status'],
+            pedFiltered().flatMap(p => ((p.itens || []).length ? p.itens : [{}]).map(i => [p.NUNICO, p.numero, p.NUNOTA || '', p.CODPARC || '', p.fornecedor.nome, p.fornecedor.cnpj, fmtDate(p.emissao), fmtDate(p.previsao), i.CODPROD || '', i.codigo || '', i.descricao || '', i.unidade || '', i.quantidade || '', i.recebido || 0, (STATUS_PED[p.status] || {}).t || p.status])));
+        const g = $('pdGrid');
+        g.tabIndex = 0;
+        g.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) pdSelect(tr.dataset.id); });
+        g.addEventListener('dblclick', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) pedidoForm(AW.store.get('pedidos', tr.dataset.id)); });
+        g.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); pdNav('next'); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); pdNav('prev'); }
+            else if (e.key === 'Enter' && selPed) pedidoForm(AW.store.get('pedidos', selPed));
         });
     }
 
@@ -1119,6 +1414,11 @@
     }
 
     function hookCore() {
+        if (typeof window.modalTruckOpen === 'function' && !window.modalTruckOpen.__aw) {
+            window.modalTruckOpenManual = window.modalTruckOpen;
+            window.modalTruckOpen = function () { openEntrada(); };
+            window.modalTruckOpen.__aw = true;
+        }
         // Permissão das telas novas segue a das telas parecidas
         if (typeof window.isViewAllowed === 'function' && !window.isViewAllowed.__aw) {
             const orig = window.isViewAllowed;
@@ -1173,7 +1473,11 @@
         if (name === 'nfe' && v === 'portal-xml') renderNotas();
         if (name === 'pedidos' && v === 'pedidos') renderPedidos();
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('skModal') && !$('skModal').hidden) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if ($('skModal') && !$('skModal').hidden) closeModal();
+        else if ($('awEntrada') && !$('awEntrada').hidden) closeEntrada();
+    });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookCore);
     else hookCore();
     window.addEventListener('load', hookCore);
