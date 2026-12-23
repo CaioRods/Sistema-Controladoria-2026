@@ -74,13 +74,17 @@
         return pool[Math.floor(Math.random() * pool.length)];
     }
 
+    // Peças decorativas: decodificação fora da thread principal e prioridade
+    // baixa de rede para os ingredientes (o título e os produtos vêm antes).
     function img(file, cls, style) {
         const el = document.createElement('img');
-        el.src = BASE + file;
         el.alt = '';
         el.className = cls;
         el.decoding = 'async';
+        el.loading = 'eager';
+        if (cls === 'wpost-float') el.fetchPriority = 'low';
         el.draggable = false;
+        el.src = BASE + file;
         if (style) el.setAttribute('style', style);
         return el;
     }
@@ -128,14 +132,32 @@
         return layer;
     }
 
-    // Pré-carrega o fundo da próxima campanha para a troca não piscar
+    // Pré-carrega SÓ a próxima campanha (fundo, título e produtos), uma vez,
+    // quando o navegador estiver ocioso. As outras não são baixadas antes da hora.
+    const preloaded = {};
     function preload(theme) {
-        return new Promise(resolve => {
+        if (preloaded[theme.id]) return preloaded[theme.id];
+        const files = [theme.bg, theme.title, theme.side].concat(theme.packs);
+        preloaded[theme.id] = Promise.all(files.map(f => new Promise(resolve => {
             const im = new Image();
+            im.decoding = 'async';
             im.onload = im.onerror = () => resolve();
-            im.src = BASE + theme.bg;
-        });
+            im.src = BASE + f;
+        }))).then(() => theme);
+        return preloaded[theme.id];
     }
+    const idle = window.requestIdleCallback || (fn => setTimeout(fn, 1500));
+    function planNext(host) {
+        const nextTheme = pickTheme(null, host.dataset.wilsonTheme);
+        host._wpNext = nextTheme.id;
+        idle(() => preload(nextTheme), { timeout: 8000 });
+    }
+
+    // Aba oculta: pausa as animações contínuas (zoom, flutuantes) via CSS
+    function syncHidden() {
+        document.querySelectorAll('.wpost').forEach(h => h.classList.toggle('wpost-paused', document.hidden));
+    }
+    document.addEventListener('visibilitychange', syncHidden);
 
     function setHostTheme(host, theme) {
         THEMES.forEach(t => host.classList.remove('wpost-' + t.id));
@@ -149,7 +171,7 @@
     function next(host, force) {
         if (!host || !host.classList.contains('wpost')) return null;
         const current = host.querySelector('.wpost-layer:last-of-type');
-        const theme = pickTheme(force, host.dataset.wilsonTheme);
+        const theme = pickTheme(force || host._wpNext, host.dataset.wilsonTheme);
         return preload(theme).then(() => {
             const layer = buildLayer(theme);
             const old = [...host.querySelectorAll('.wpost-layer')];
@@ -166,6 +188,7 @@
             host.appendChild(layer);
             setHostTheme(host, theme);
             if (!current || reduceMotion()) finish();
+            if (host._wpTimer) planNext(host);
             return theme;
         });
     }
@@ -178,6 +201,7 @@
             if (document.hidden || !host.isConnected || host.offsetParent === null) return;
             next(host);
         }, ROTATE_MS);
+        planNext(host);
     }
 
     function stopRotation(host) {
@@ -195,7 +219,9 @@
         host.style.backgroundImage = '';
         host.setAttribute('aria-hidden', 'true');
         host.appendChild(buildLayer(theme));
+        preloaded[theme.id] = preloaded[theme.id] || Promise.resolve(theme);
         setHostTheme(host, theme);
+        host.classList.toggle('wpost-paused', document.hidden);
         if (opts.rotate !== false) startRotation(host);
         return theme;
     }

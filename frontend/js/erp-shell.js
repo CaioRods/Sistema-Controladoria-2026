@@ -252,6 +252,7 @@ window.awInitials = function (u, fallback) {
         renderTabs();
     }
     window.erpShowHome = showHome;
+    window.erpRenderHome = () => { if (activeView === null) renderHome(); };
 
     function hideHome() {
         const home = $('erpHome');
@@ -300,19 +301,123 @@ window.awInitials = function (u, fallback) {
         return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
+    // ---------------------------------------------------------------------
+    // Busca: ao abrir mostra "Mais usados" (com as telas do setor) e "Recentes";
+    // ao digitar mostra os resultados. Inclui as telas novas (AW.extras.views).
+    // ---------------------------------------------------------------------
+    const USE_KEY = 'aw_view_usage_v1';
+    const REC_KEY = 'aw_view_recent_v1';
+    const userKey = () => { const u = window.loggedUser || {}; return String(u.username || u.id || 'anon').toLowerCase(); };
+    const readJson = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : def; } catch (e) { return def; } };
+    function usage() { const all = readJson(USE_KEY, {}); return all[userKey()] || {}; }
+    function recent() { const all = readJson(REC_KEY, {}); return Array.isArray(all[userKey()]) ? all[userKey()] : []; }
+    function trackView(view) {
+        if (!view || !meta(view)) return;
+        try {
+            const u = readJson(USE_KEY, {}); const k = userKey();
+            u[k] = u[k] || {}; u[k][view] = (u[k][view] || 0) + 1;
+            localStorage.setItem(USE_KEY, JSON.stringify(u));
+            const r = readJson(REC_KEY, {});
+            r[k] = [view].concat((Array.isArray(r[k]) ? r[k] : []).filter(v => v !== view)).slice(0, 8);
+            localStorage.setItem(REC_KEY, JSON.stringify(r));
+        } catch (e) { /* sem espaço */ }
+    }
+    window.erpTrackView = trackView;
+    // Conta cada tela aberta (por qualquer caminho: busca, menu, abas, atalhos)
+    function wrapNavUsage() {
+        if (typeof window.navTo !== 'function' || window.navTo.__awUsage) return;
+        const prev = window.navTo;
+        const w = function (view) { const r = prev.apply(this, arguments); try { trackView(view); } catch (e) { /* sem contagem */ } return r; };
+        Object.keys(prev).forEach(k => { w[k] = prev[k]; });
+        w.__awUsage = true;
+        window.navTo = w;
+    }
+    window.addEventListener('load', () => { wrapNavUsage(); setTimeout(wrapNavUsage, 2500); });
+
+    // Telas mais indicadas por setor e função (usadas até o uso real formar o ranking)
+    const SECTOR_VIEWS = {
+        ADMIN:       ['dashboard', 'indicadores', 'relatorios', 'patio', 'portal-xml', 'admin'],
+        RECEBIMENTO: ['portal-xml', 'patio', 'pedidos', 'mapas', 'agenda', 'mk-divergencias'],
+        ALM:         ['mapas', 'patio', 'qualidade', 'mk-docas', 'mk-divergencias', 'portal-xml'],
+        CONFERENTE:  ['mapas', 'patio', 'qualidade', 'mk-docas'],
+        GAVA:        ['patio', 'mapas', 'materia-prima', 'painel-tv', 'carregamento'],
+        BALANCA:     ['materia-prima', 'mk-tolerancias', 'patio', 'carregamento'],
+        COMPRAS:     ['pedidos', 'portal-xml', 'agenda', 'mk-divergencias', 'relatorios'],
+        QUALIDADE:   ['qualidade', 'mapas', 'mk-divergencias', 'indicadores'],
+        INFRA:       ['patio', 'mapas', 'chat'],
+        MANUT:       ['patio', 'mapas', 'chat'],
+        PADRAO:      ['patio', 'mapas', 'portal-xml', 'relatorios']
+    };
+    const SECTOR_NAME = { ADMIN: 'Administração', RECEBIMENTO: 'Recebimento', ALM: 'Almoxarifado', CONFERENTE: 'Conferência', GAVA: 'Gava', BALANCA: 'Balança', COMPRAS: 'Compras', QUALIDADE: 'Qualidade', INFRA: 'Infraestrutura', MANUT: 'Manutenção', PADRAO: '' };
+    function userSector() {
+        const u = window.loggedUser || {};
+        const sec = norm(u.sector || u.setor || ''), role = norm(u.role || '');
+        if (/receb/.test(sec)) return 'RECEBIMENTO';
+        if (/alm|almox|doca/.test(sec)) return 'ALM';
+        if (/gava|portaria/.test(sec)) return 'GAVA';
+        if (/balanc|pesag/.test(sec)) return 'BALANCA';
+        if (/compra/.test(sec)) return 'COMPRAS';
+        if (/qualid|lab/.test(sec)) return 'QUALIDADE';
+        if (/infra/.test(sec)) return 'INFRA';
+        if (/manut/.test(sec)) return 'MANUT';
+        if (role === 'admin' || window.isAdmin) return 'ADMIN';
+        if (/receb/.test(role) || window.isRecebimento) return 'RECEBIMENTO';
+        if (/confer/.test(role)) return 'CONFERENTE';
+        return 'PADRAO';
+    }
+
+    const extras = () => (window.AW && AW.extras && AW.extras.views) || {};
+    function meta(v) { return VIEWS[v] || extras()[v] || null; }
+    function canOpenAny(v) {
+        if (VIEWS[v]) return canOpen(v);
+        const m = extras()[v];
+        if (!m) return false;
+        const base = Array.isArray(m.base) && m.base.length ? m.base : null;
+        return !base || base.some(b => { try { return typeof window.isViewAllowed !== 'function' || window.isViewAllowed(b); } catch (e) { return true; } });
+    }
+    function allViews() { return Object.keys(VIEWS).concat(Object.keys(extras()).filter(v => !VIEWS[v])).filter(canOpenAny); }
+
+    function itemHtml(v, i, note) {
+        const m = meta(v);
+        return `<div class="sr-item awx-sr-own${i === sel ? ' sel' : ''}" data-view="${esc(v)}" data-i="${i}" role="option"><i class="fas ${esc(m.icon || 'fa-window-maximize')}"></i><span class="sr-tt">${esc(m.title)}</span><small>${esc(note || m.group || '')}</small></div>`;
+    }
+
     function renderResults(q) {
         const box = $('erpSearchResults');
         if (!box) return;
-        const nq = norm(q.trim());
-        results = Object.keys(VIEWS).filter(canOpen).filter(v => {
-            if (!nq) return true;
-            const m = VIEWS[v];
-            return norm(m.title).includes(nq) || norm(m.group).includes(nq) || norm(v).includes(nq);
-        });
+        const nq = norm(String(q || '').trim());
         sel = 0;
-        box.innerHTML = results.length
-            ? results.map((v, i) => `<div class="sr-item${i === sel ? ' sel' : ''}" data-view="${esc(v)}"><i class="fas ${VIEWS[v].icon}"></i>${esc(VIEWS[v].title)}<small>${esc(VIEWS[v].group)}</small></div>`).join('')
-            : '<div class="sr-empty">Nenhuma tela encontrada.</div>';
+        const guard = '<div data-awshell="1" hidden></div>'; // o erp-extras não acrescenta itens por cima
+        if (!nq) {
+            const views = allViews();
+            const use = usage();
+            const sec = userSector();
+            const sugeridas = (SECTOR_VIEWS[sec] || SECTOR_VIEWS.PADRAO).filter(v => views.includes(v));
+            const ranking = views.filter(v => (use[v] || 0) >= 2).sort((a, b) => use[b] - use[a]);
+            const mais = ranking.concat(sugeridas.filter(v => !ranking.includes(v))).slice(0, 6);
+            const rec = recent().filter(v => views.includes(v)).slice(0, 6);
+            results = mais.concat(rec);
+            let i = 0;
+            const left = mais.map(v => itemHtml(v, i++, (use[v] || 0) >= 2 ? (use[v] + 'x') : 'do seu setor')).join('');
+            const right = rec.length ? rec.map(v => itemHtml(v, i++, meta(v).group)).join('') : '<div class="sr-empty">As telas que você abrir aparecem aqui.</div>';
+            const secName = SECTOR_NAME[sec];
+            box.innerHTML = guard + `<div class="sr-split"><div class="sr-col"><div class="sr-head"><i class="fas fa-star"></i> Mais usados${secName ? ` <span>· ${esc(secName)}</span>` : ''}</div>${left}</div><div class="sr-col"><div class="sr-head"><i class="fas fa-clock-rotate-left"></i> Recentes</div>${right}</div></div><div class="sr-foot">Digite para pesquisar · <kbd>↑</kbd><kbd>↓</kbd> navegar · <kbd>Enter</kbd> abrir · <kbd>Esc</kbd> fechar</div>`;
+            box.classList.add('sr-wide');
+        } else {
+            const views = allViews();
+            const use = usage();
+            const score = (v) => {
+                const m = meta(v); const t = norm(m.title);
+                let sc = t.startsWith(nq) ? 100 : t.includes(nq) ? 60 : 0;
+                if (!sc && (norm(m.group || '').includes(nq) || norm(m.desc || '').includes(nq) || norm(v).includes(nq))) sc = 30;
+                return sc ? sc + Math.min(20, use[v] || 0) : 0;
+            };
+            results = views.map(v => [v, score(v)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+            box.innerHTML = guard + (results.length
+                ? `<div class="sr-head"><i class="fas fa-magnifying-glass"></i> Pesquisa: <span>${esc(String(q).trim())}</span></div>` + results.map((v, i) => itemHtml(v, i, meta(v).group)).join('')
+                : `<div class="sr-empty">Nenhuma tela encontrada para "${esc(String(q).trim())}".</div>`);
+            box.classList.remove('sr-wide');
+        }
         box.classList.add('open');
     }
 
@@ -340,7 +445,21 @@ window.awInitials = function (u, fallback) {
         const input = $('erpSearch');
         const box = $('erpSearchResults');
         if (!input || !box) return;
+        // O campo é de busca, não de login: impede o gerenciador de senhas de oferecer usuários salvos
+        input.type = 'search';
+        input.setAttribute('autocomplete', 'off');
+        input.setAttribute('data-lpignore', 'true');
+        input.setAttribute('data-1p-ignore', 'true');
+        if (!document.getElementById('awSearchFix')) {
+            const st = document.createElement('style');
+            st.id = 'awSearchFix';
+            st.textContent = '#erpSearch{-webkit-appearance:none;appearance:none}#erpSearch::-webkit-search-cancel-button,#erpSearch::-webkit-search-decoration{-webkit-appearance:none;display:none}';
+            document.head.appendChild(st);
+        }
+        const syncExp = () => input.setAttribute('aria-expanded', box.classList.contains('open') ? 'true' : 'false');
+        new MutationObserver(syncExp).observe(box, { attributes: true, attributeFilter: ['class'] });
         input.addEventListener('focus', () => renderResults(input.value));
+        input.addEventListener('click', () => { if (!box.classList.contains('open')) renderResults(input.value); });
         input.addEventListener('input', () => renderResults(input.value));
         input.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); if (results.length) { sel = (sel + 1) % results.length; highlight(); } }

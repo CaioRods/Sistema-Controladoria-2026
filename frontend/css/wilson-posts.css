@@ -165,3 +165,6 @@
     .wpost-bg, .wpost-logo, .wpost-title, .wpost-side, .wpost-float, .wpost-packs .wpost-pack, .wpost-layer.wpost-enter { animation: none; }
 }
 body.fast-mode .wpost-bg, body.fast-mode .wpost-float, body.fast-mode .wpost-packs .wpost-pack { animation: none; }
+/* Aba oculta (wilson-posts.js põe .wpost-paused): congela as animações contínuas, sem sumir nada */
+.wpost-paused .wpost-bg, .wpost-paused .wpost-logo, .wpost-paused .wpost-title, .wpost-paused .wpost-side,
+.wpost-paused .wpost-float, .wpost-paused .wpost-packs .wpost-pack { animation-play-state: paused; }

@@ -72,19 +72,22 @@
 
 .chat-search-input-group input {
     width: 100%;
-    padding: 8px 10px 8px 36px;
+    height: 30px;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 0 10px 0 32px;
     border: 1px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--bg-input);
     color: var(--text-main);
     font-size: 0.85rem;
     outline: none;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .chat-search-input-group input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
+    box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .chat-user-list {
@@ -103,7 +106,7 @@
     padding: 10px 12px;
     border-radius: 8px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     border: 1px solid transparent;
     user-select: none;
 }
@@ -366,7 +369,7 @@ body.dark-mode .chat-user-item.active {
     align-items: center;
     justify-content: center;
     font-size: 0.7rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .message-action-btn:hover {
@@ -436,7 +439,7 @@ body.dark-mode .chat-user-item.active {
 .btn-chat-send {
     width: 40px;
     height: 40px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--primary);
     color: white;
     border: none;
@@ -445,13 +448,12 @@ body.dark-mode .chat-user-item.active {
     align-items: center;
     justify-content: center;
     font-size: 0.95rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     flex-shrink: 0;
 }
 
 .btn-chat-send:hover {
-    transform: scale(1.03);
-    background: #b91c1c;
+    background: var(--primary-hover);
 }
 
 .btn-chat-send:active {
@@ -586,7 +588,7 @@ body.dark-mode .group-user-checkbox-label:hover {
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.02);
     border: 1px solid var(--border-color);
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 .group-member-item:hover {
     background: rgba(255, 255, 255, 0.04);

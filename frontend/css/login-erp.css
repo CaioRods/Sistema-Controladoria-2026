@@ -306,3 +306,49 @@ html body { display: block !important; width: 100% !important; }
 .auth-brand-mid h1 { font-size: 28px; margin: 0 0 8px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35); }
 .auth-brand-mid p { margin: 0; color: rgba(255, 255, 255, 0.78); font-size: 14px; }
 .auth-brand-foot { color: rgba(255, 255, 255, 0.55); }
+
+/* ---------- Celular e tablet: faixa da campanha no topo + formulário em cartão ---------- */
+@media (max-width: 900px) {
+    .auth-shell { grid-template-rows: auto 1fr; min-height: 100dvh; }
+    .auth-brand {
+        display: flex;
+        height: clamp(190px, 32vh, 300px);
+        padding: 14px 16px;
+    }
+    .auth-brand-mid, .auth-brand-foot { display: none; }
+    .auth-brand-top { padding: 6px 12px 6px 6px; gap: 10px; }
+    .auth-brand-logo { width: 36px; height: 36px; }
+    .auth-brand-name { font-size: 14px; }
+    .auth-brand .wpost-title, .auth-brand .wpost-side, .auth-brand .wpost-splash { display: none; }
+    .auth-brand .wpost-login .wpost-packs, .auth-brand .wpost-packs { left: 8%; right: 8%; bottom: 14%; height: 52%; }
+    .auth-brand .wpost-logo { width: 22%; max-width: 110px; }
+    .auth-panel {
+        position: relative;
+        z-index: 2;
+        min-height: 0;
+        margin-top: -16px;
+        border-radius: 8px 8px 0 0;
+        box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12);
+        justify-content: flex-start;
+        padding: 26px 20px calc(20px + env(safe-area-inset-bottom));
+        gap: 18px;
+    }
+    .auth-card-logo { display: none; }
+    .auth-card h2 { font-size: 22px; }
+    .auth-hint { margin-bottom: 18px; }
+    /* 16px evita o zoom automático do iPhone ao tocar no campo */
+    .auth-card input, .auth-request input, .auth-request select { font-size: 16px; height: 46px; }
+    .auth-submit, .auth-card #btnEntrar { height: 46px; }
+    .auth-eye { width: 38px; height: 38px; }
+    .auth-links { flex-wrap: wrap; }
+    .auth-panel-foot { text-align: center; justify-content: center; font-size: 11.5px; line-height: 1.4; }
+    .auth-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .modal-content.auth-request { padding: 20px 18px; max-height: calc(100dvh - 24px); overflow: auto; }
+    .auth-actions { flex-direction: column-reverse; }
+    .auth-actions .auth-submit, .auth-actions .auth-btn-sec { width: 100%; height: 44px; }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+    .auth-brand { height: 120px; }
+    .auth-brand .wpost-packs { display: none; }
+}
+.auth-eye:focus-visible, .auth-links a:focus-visible { outline: 2px solid var(--a-primary); outline-offset: 2px; }

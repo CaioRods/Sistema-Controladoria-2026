@@ -1,0 +1,149 @@
+/* =========================================================================
+   CONTROLADORIA AW — EXPERIÊNCIA INSPIRADA NA APPLE (v1.0)
+   Atividade ao vivo, Desfazer, Pré-visualização (Quick Look) e atalhos.
+   Segue o padrão do sistema: cantos retos, vermelho suave, fonte 12-13px.
+   Desenvolvido por Caio Victor Rodrigues.
+   ========================================================================= */
+
+/* ---------- Atividade ao vivo (pílula fixa embaixo, ao centro) ---------- */
+.ap-live {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--statusbar-height, 26px) + 10px);
+    z-index: 3600; display: flex; flex-direction: column-reverse; align-items: center;
+    font-size: 12px; max-width: calc(100vw - 24px);
+}
+.ap-live[hidden] { display: none; }
+.ap-live-pill {
+    display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 12px 0 11px;
+    max-width: 100%; border: 1px solid rgba(255, 255, 255, .08); border-radius: 4px;
+    background: var(--nav-bg, #1f2937); color: #e9edf3; font: inherit; cursor: pointer;
+    box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, .25)); white-space: nowrap;
+    font-variant-numeric: tabular-nums; transition: transform .2s ease, box-shadow .2s ease;
+}
+.ap-live-pill:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, .32); }
+.ap-live-pill:focus-visible { outline: 2px solid var(--soft-red); outline-offset: 2px; }
+.ap-live-pill b { font-size: 12.5px; letter-spacing: .3px; }
+.ap-live-txt { color: #c7ced9; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.ap-live-time { color: #9aa5b5; font-size: 11.5px; }
+.ap-live-count { color: #9aa5b5; font-size: 11px; border-left: 1px solid rgba(255, 255, 255, .15); padding-left: 8px; }
+.ap-live-chev { font-size: 10px; color: #9aa5b5; }
+.ap-live-rec { width: 8px; height: 8px; border-radius: 50%; background: var(--soft-red, #c2413b); flex: none; animation: apRec 1.6s ease-in-out infinite; }
+.ap-live-rec.end { background: #22c55e; animation: none; }
+@keyframes apRec { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.ap-live-segs { display: inline-flex; gap: 3px; }
+.ap-live-segs span { width: 14px; height: 4px; border-radius: 1px; background: rgba(255, 255, 255, .18); }
+.ap-live-segs span.on { background: #e9edf3; }
+.ap-live-segs span.cur { background: var(--soft-red, #c2413b); }
+.ap-pulse { animation: apPulse .7s ease-out; }
+@keyframes apPulse { 0% { transform: scale(1); } 35% { transform: scale(1.07); } 100% { transform: scale(1); } }
+
+.ap-live-panel {
+    width: 520px; max-width: calc(100vw - 24px); max-height: min(70vh, 560px); overflow: auto;
+    margin-bottom: 8px; background: var(--bg-card); color: var(--text-main);
+    border: 1px solid var(--border-color); border-radius: 4px; box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, .25));
+    animation: apUp .18s ease-out;
+}
+.ap-live-panel[hidden] { display: none; }
+@keyframes apUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ap-live-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 12.5px; }
+.ap-live-head i { color: var(--soft-red); margin-right: 4px; }
+.ap-live-item { padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+.ap-live-item:last-child { border-bottom: 0; }
+.ap-live-item header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ap-live-item header b { font-size: 13px; }
+.ap-live-item header > div > span { color: var(--text-main); }
+.ap-live-item header small { display: block; color: var(--text-muted); font-size: 11.5px; margin-top: 2px; }
+.ap-live-st { text-align: right; flex: none; }
+.ap-live-st small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 3px; }
+.ap-live-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ap-live-act .ap-end { margin-left: auto; }
+.ap-chip { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 11.5px; font-weight: 600; background: var(--soft-red-bg); color: var(--soft-red); }
+.ap-chip.ok { background: color-mix(in srgb, #22c55e 14%, transparent); color: #16a34a; }
+body.dark-mode .ap-chip.ok { color: #4ade80; }
+.sk-btn.ap-primary { background: var(--soft-red); border-color: var(--soft-red); color: #fff; }
+.sk-btn.ap-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--soft-red) 88%, #000); }
+
+/* ---------- Etapas (usado na pílula aberta e na pré-visualização) ---------- */
+.ap-steps { display: flex; list-style: none; margin: 10px 0 2px; padding: 0; }
+.ap-steps li { flex: 1; position: relative; text-align: center; font-size: 11px; color: var(--text-muted); min-width: 0; }
+.ap-steps li::before { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: var(--border-color); z-index: 0; }
+.ap-steps li:first-child::before { display: none; }
+.ap-steps li.done::before, .ap-steps li.cur::before { background: var(--soft-red); }
+.ap-steps .ap-dot { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--border-color); font-size: 8px; color: var(--text-muted); }
+.ap-steps li.done .ap-dot { background: var(--soft-red); border-color: var(--soft-red); color: #fff; }
+.ap-steps li.cur .ap-dot { border-color: var(--soft-red); color: var(--soft-red); box-shadow: 0 0 0 3px var(--soft-red-bg); }
+.ap-steps li.cur .ap-dot i { font-size: 6px; }
+.ap-steps b { display: block; margin-top: 3px; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-steps li:not(.done):not(.cur) b { color: var(--text-muted); font-weight: 500; }
+.ap-steps small { display: block; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Desfazer ---------- */
+.sk-toast.ap-undo i { color: #e9edf3; }
+.ap-undo-btn { margin-left: 4px; padding: 3px 9px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 3px; background: transparent; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ap-undo-btn:hover { background: rgba(255, 255, 255, .12); }
+.ap-undo kbd { font-size: 10.5px; color: #9aa5b5; }
+
+/* ---------- Teclas ---------- */
+.ap-ql kbd, .ap-keys kbd, .ap-undo kbd, .ap-ctx-k {
+    display: inline-block; padding: 0 5px; min-width: 18px; text-align: center; line-height: 17px;
+    border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 3px;
+    font-family: inherit; font-size: 10.5px; font-weight: 600; color: var(--text-muted); background: var(--bg-card);
+}
+.ap-undo kbd { background: transparent; border-color: rgba(255, 255, 255, .2); }
+.ap-ctx-k { margin-left: 6px; font-weight: 500; }
+.ap-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ap-icon:hover { background: var(--bg-hover, rgba(0, 0, 0, .05)); color: var(--text-main); border-color: var(--border-color); }
+
+/* ---------- Pré-visualização (Quick Look) ---------- */
+.ap-ql { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; background: rgba(15, 12, 10, .28); padding: 16px; }
+.ap-ql[hidden] { display: none; }
+.ap-ql.in .ap-ql-box { animation: apZoom .16s ease-out; }
+@keyframes apZoom { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.ap-ql-box { width: 620px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-top: 3px solid var(--soft-red); border-radius: 4px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); font-size: 12.5px; }
+.ap-ql-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+.ap-ql-head b { display: block; font-size: 14px; }
+.ap-ql-head small { color: var(--text-muted); font-size: 11.5px; }
+.ap-ql-nav { display: flex; gap: 2px; flex: none; }
+.ap-ql-body { padding: 4px 14px 12px; overflow: auto; }
+.ap-ql-dl { display: grid; grid-template-columns: 150px 1fr; margin: 10px 0 0; border-top: 1px solid var(--border-color); }
+.ap-ql-dl dt, .ap-ql-dl dd { margin: 0; padding: 6px 8px; border-bottom: 1px solid var(--border-color); }
+.ap-ql-dl dt { color: var(--text-muted); background: color-mix(in srgb, var(--border-color) 30%, transparent); }
+.ap-ql-dl dd { word-break: break-word; }
+.ap-ql-tb { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+.ap-ql-tb th, .ap-ql-tb td { padding: 5px 8px; border: 1px solid var(--border-color); text-align: left; }
+.ap-ql-tb th { background: color-mix(in srgb, var(--border-color) 45%, transparent); font-weight: 600; }
+.ap-ql-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--border-color); }
+.ap-ql-foot .ap-hint { margin-right: auto; color: var(--text-muted); font-size: 11.5px; }
+.ap-ql-cur, tr.ap-ql-cur td { outline: 2px solid var(--soft-red); outline-offset: -2px; }
+.truck-card.ap-ql-cur { outline-offset: 1px; }
+
+/* ---------- Folha de atalhos ---------- */
+.ap-keys { position: fixed; inset: 0; z-index: 9600; display: flex; align-items: center; justify-content: center; background: rgba(15, 12, 10, .28); padding: 16px; }
+.ap-keys[hidden] { display: none; }
+.ap-keys-box { width: 480px; max-width: 100%; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); font-size: 12.5px; animation: apZoom .16s ease-out; }
+.ap-keys-box header { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border-color); }
+.ap-keys-box header i { color: var(--soft-red); margin-right: 4px; }
+.ap-keys-box dl { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; }
+.ap-keys-box dt, .ap-keys-box dd { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--border-color); }
+.ap-keys-box dt { white-space: nowrap; color: var(--text-muted); }
+.ap-keys-box p { margin: 0; padding: 9px 12px; color: var(--text-muted); font-size: 12px; }
+
+/* ---------- Tela estreita ---------- */
+@media (max-width: 900px) {
+    .ap-live { bottom: 10px; }
+    .ap-live-txt { max-width: 120px; }
+    .ap-live-segs, .ap-live-count { display: none; }
+    .ap-live-panel { width: calc(100vw - 16px); }
+    .ap-live-act .ap-end { margin-left: 0; }
+    .ap-ql { padding: 8px; align-items: flex-end; }
+    .ap-ql-box { max-height: calc(100vh - 16px); }
+    .ap-ql-dl { grid-template-columns: 110px 1fr; }
+    .ap-ql-foot .ap-hint { display: none; }
+    .ap-steps b { font-size: 10px; }
+}
+@media (max-width: 420px) {
+    .ap-live-time { display: none; }
+}
+@media print {
+    .ap-live, .ap-ql, .ap-keys { display: none !important; }
+}

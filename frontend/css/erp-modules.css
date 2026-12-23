@@ -57,10 +57,10 @@ body.dark-mode {
 }
 .sk-sep { flex: 1; }
 .sk-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 0 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 30px; padding: 0 12px;
     border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-main);
-    border-radius: 3px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
-    transition: background .15s, border-color .15s, color .15s;
+    border-radius: 3px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: background-color .15s, border-color .15s, color .15s, transform .08s ease-out;
 }
 .sk-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .sk-btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -415,7 +415,6 @@ body.dark-mode {
 .sx-filter { display: flex; flex-direction: column; border-right: 1px solid var(--border-color); background: color-mix(in srgb, var(--bg-body) 70%, var(--bg-card)); min-width: 0; }
 .sx-filter-top { display: grid; grid-template-columns: 1fr 1.6fr; gap: 6px; padding: 8px; }
 .sx-fbtn { height: 30px; border: 0; border-radius: 3px; font-size: 12.5px; font-weight: 700; color: #fff; background: #4b5563; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.sx-fbtn:first-child { background: var(--tone-ok); }
 .sx-fbtn.apply { background: #3f3a36; }
 .sx-fbtn:hover { filter: brightness(1.1); }
 .sx-filter-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); font-size: 13px; color: var(--text-main); }
@@ -430,7 +429,6 @@ body.dark-mode {
 .sx-toolbar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--border-color); background: var(--bg-card); }
 .sx-tb { width: 32px; height: 30px; display: inline-grid; place-items: center; border: 1px solid var(--border-color); border-radius: 3px; background: var(--bg-card); color: var(--text-main); font-size: 13px; cursor: pointer; }
 .sx-tb:hover:not(:disabled), .sx-tbtxt:hover:not(:disabled) { background: var(--bg-hover); }
-.sx-tb.green { background: var(--tone-ok); border-color: var(--tone-ok); color: #fff; }
 .sx-tb.green:hover { filter: brightness(1.08); background: var(--tone-ok); }
 .sx-tb:disabled, .sx-tbtxt:disabled { opacity: 0.45; cursor: default; }
 .sx-tbgroup { display: inline-flex; }
@@ -451,7 +449,6 @@ body.dark-mode {
 .sx-grid th.num, .sx-grid td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .sx-grid tbody tr { cursor: default; }
 .sx-grid tbody tr:hover td { background: var(--bg-hover); }
-.sx-grid tbody tr.sel td { background: color-mix(in srgb, var(--tone-ok) 28%, var(--bg-card)); }
 .sx-grid tbody tr.empty td { padding: 40px; text-align: center; color: var(--text-faint); white-space: normal; border: 0; }
 .sx-grid:focus { outline: none; }
 .sx-grid .mono { font-size: 11.5px; }
@@ -616,9 +613,7 @@ tr.aw-empty td i { display: block; font-size: 22px; margin-bottom: 8px; opacity:
 /* Título repetido: a aba e o caminho no topo já mostram o nome da tela */
 #view-admin > h2, #view-perfil > h2, #view-configuracoes > h2 { display: none; }
 #view-admin .admin-sidebar { border-radius: 3px !important; }
-.settings-card { border-radius: 4px !important; }
 .dash-control-bar, .dashboard-container .chart-slot, .dashboard-container [id^="slot-"] { border-radius: 4px !important; }
-.dash-control-bar .btn { border-radius: 3px !important; }
 body.dark-mode .dash-control-bar, body.dark-mode .dashboard-container .dash-control-bar { background: var(--bg-card) !important; border-color: var(--border-color) !important; }
 body.dark-mode .dash-control-bar h3, body.dark-mode .dash-control-bar label { color: var(--text-main) !important; }
 @media (max-width: 900px) {
@@ -641,8 +636,6 @@ body.dark-mode .dash-control-bar h3, body.dark-mode .dash-control-bar label { co
 .view-section .btn, .modal-box .btn, .sk-modal .btn, .erp-notif-panel .btn { border-radius: 3px !important; box-shadow: none !important; }
 .btn-slot { border-radius: 3px !important; background: var(--primary) !important; box-shadow: none !important; transform: none !important; padding: 6px 14px !important; font-size: 12.5px; }
 .btn-slot:hover { background: var(--primary-hover) !important; }
-.btn-chat-send { border-radius: 3px; }
-.btn-chat-send:hover { background: var(--primary-hover); transform: none; }
 
 /* ---------- Cartões e painéis (sem sombra, cantos retos) ---------- */
 .settings-card, .dash-card, .dash-control-bar, .perfis-card, .notification-item,
@@ -792,3 +785,144 @@ body.dark-mode #mapSheet .mc-table tbody tr:not([style*="background"]) { backgro
 /* Produtos: ícones dos indicadores no tom de destaque (sem azul/verde/roxo decorativos) */
 .prod-stat-icon, .prod-stat-icon.prod-icon-blue, .prod-stat-icon.prod-icon-green, .prod-stat-icon.prod-icon-purple { background: var(--soft-red-bg) !important; color: var(--soft-red) !important; }
 .view-section [style*="border-radius:20px"], .view-section [style*="border-radius: 20px"] { border-radius: 3px !important; }
+
+/* =========================================================================
+   RODADA 2 — ACABAMENTO (design)
+   Barra de título nos cartões, foco visível para teclado, estados de botão,
+   microinterações discretas (só transform, partindo de valor visível) e
+   esqueleto de carregamento. Não estiliza os prefixos mk-, ap-, fu-.
+   ========================================================================= */
+
+/* ---------- Cartões de configuração: título em barra, como o do portal ---------- */
+.settings-card { padding: 16px; }
+.settings-card > h4:first-child {
+    display: flex; align-items: center; gap: 8px;
+    margin: -16px -16px 14px; padding: 8px 12px;
+    background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);
+    border-radius: 4px 4px 0 0;
+    font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-main);
+}
+.settings-card > h4:first-child > i { width: 14px; text-align: center; font-size: 12.5px; }
+.settings-card > h4:first-child + p, .settings-card > h4:first-child + small { margin-top: 0; }
+#view-perfil .settings-card:has(> .profile-cover-wrapper:first-child) { padding: 0 16px 16px; }
+#view-perfil .settings-card > .profile-cover-wrapper:first-child { margin-left: -16px; margin-right: -16px; }
+/* Cadastros e Produtos (tela inteira): cabeçalho já em linha, só alinhamento */
+#view-cadastros .settings-card, #view-produtos .settings-card { padding: 0; }
+#view-cadastros .settings-card > div:first-child, #view-produtos .settings-card > div:first-child {
+    margin: 0 !important; padding: 8px 12px !important; background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color) !important;
+}
+#view-cadastros .settings-card > div:first-child h3, #view-produtos .settings-card > div:first-child h3 { font-size: 13.5px !important; }
+#view-cadastros .settings-card > div:first-child h3 i, #view-produtos .settings-card > div:first-child h3 i { color: var(--soft-red); }
+#view-cadastros .settings-card > :not(:first-child), #view-produtos .settings-card > :not(:first-child) { margin-left: 12px; margin-right: 12px; }
+
+/* ---------- Foco visível (teclado) em todos os controles ---------- */
+:where(button, [role="button"], a[href], a[onclick], summary, .sx-tb, .sx-tbtxt, .sx-fbtn, .sk-btn, .erp-tab, .awx-tab,
+       .menu-item, .cad-tab, .rep-tab, .admin-menu-btn, .toggle-view-btn, .page-btn, .chat-user-item, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+:where(input, select, textarea):focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+.sx-in:focus-visible, .sx-search input:focus-visible { box-shadow: 0 0 0 2px var(--primary-ring) !important; }
+.sx-grid tbody tr:focus-visible td { box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* ---------- Estados ---------- */
+.sx-fbtn:disabled, .sk-btn:disabled, .page-btn:disabled, .btn-icon-edit:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.sx-tb:active:not(:disabled), .sx-tbtxt:active:not(:disabled), .sx-fbtn:active:not(:disabled),
+.sk-btn:active:not(:disabled), .btn-icon-edit:active, .page-btn:active:not(:disabled) { transform: scale(0.96); }
+.sx-tb, .sx-tbtxt, .sx-fbtn, .page-btn { transition: background-color .15s, border-color .15s, color .15s, transform .08s ease-out; }
+.sx-tbtxt.on, .sx-tb.on { background: var(--soft-red-bg); border-color: color-mix(in srgb, var(--soft-red) 45%, var(--border-color)); color: var(--soft-red); }
+.sx-grid thead th { user-select: none; }
+.sx-grid tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--soft-red); }
+/* Paginação de Produtos com a altura padrão */
+.page-btn { height: 30px; min-width: 30px; border-radius: 3px !important; font-size: 12.5px; }
+.page-btn.active { background: var(--soft-red) !important; border-color: var(--soft-red) !important; color: #fff !important; }
+
+/* ---------- Modais: entrada discreta (parte de um valor visível) ---------- */
+@keyframes awPop { from { transform: translateY(6px) scale(0.99); } to { transform: none; } }
+.modal-box { animation: awPop .16s ease-out; }
+.sk-modal-head { padding: 10px 14px; font-size: 14px; background: var(--bg-subtle); border-radius: 4px 4px 0 0; }
+.sk-modal-foot { padding: 10px 14px; background: var(--bg-subtle); border-radius: 0 0 4px 4px; }
+.sk-modal-box { overflow: hidden; }
+.sk-modal-body { overscroll-behavior: contain; }
+.modal-overlay { backdrop-filter: none; background: rgba(15, 12, 10, 0.5); }
+
+/* ---------- Tabelas: listas longas sem custo de pintura fora da tela ---------- */
+.sx-gridwrap, .awx-gridscroll, #view-produtos .table-responsive, .chat-users-list { contain: content; }
+.notification-item { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+
+/* ---------- Esqueleto de carregamento ---------- */
+@keyframes awShimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.aw-skeleton, #users_list_container > div[style*="color:#999"]:only-child {
+    position: relative; color: transparent !important; user-select: none;
+    min-height: 120px;
+    background:
+        linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--bg-card) 70%, transparent) 50%, transparent 100%) 0 0 / 200% 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--bg-hover) 0 26px, transparent 26px 36px);
+    border-radius: 3px;
+    animation: awShimmer 1.4s linear infinite;
+}
+
+/* ---------- Tema escuro: contraste de textos e superfícies que faltavam ---------- */
+body.dark-mode .settings-card > h4:first-child { background: var(--bg-subtle); }
+body.dark-mode .sx-grid thead th { background: var(--bg-subtle); }
+body.dark-mode .sx-filter-head a, body.dark-mode .sx-fbody label { color: var(--text-muted); }
+body.dark-mode .page-btn { background: var(--bg-card); color: var(--text-main); border-color: var(--border-color); }
+body.dark-mode .page-btn:hover:not(:disabled):not(.active) { background: var(--bg-hover); }
+body.dark-mode .btn-icon-edit:not(:hover), body.dark-mode .btn-icon-remove:not(:hover) { background: transparent; border-color: var(--border-color); color: var(--text-muted); }
+body.dark-mode ::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* ---------- Tela estreita ---------- */
+@media (max-width: 900px) {
+    .settings-card { padding: 12px; }
+    .settings-card > h4:first-child { margin: -12px -12px 12px; }
+    #view-perfil .settings-card > .profile-cover-wrapper:first-child { margin-left: -12px; margin-right: -12px; }
+    .sx-toolbar { gap: 3px; padding: 6px 8px; }
+    .sx-search { flex: 1 1 160px; }
+    .sx-search input { width: 100% !important; }
+    .sx-foot { flex-wrap: wrap; gap: 4px 14px; }
+    .sk-modal { padding: 8px; }
+    .sk-modal-box { max-height: calc(100dvh - 16px); }
+    .sk-modal-foot .sk-btn { flex: 1 1 auto; }
+    /* Alvos de toque um pouco maiores no celular */
+    .sx-tb, .sx-tbtxt, .sx-count { height: 34px; }
+    .sx-tb { width: 36px; }
+}
+
+/* ---------- Botão flutuante (+): ícone centrado e sem giro exagerado ---------- */
+.view-section .fab { display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 22px; transition: transform .12s ease-out, background-color .15s; }
+.fab:hover { transform: scale(1.04); }
+.fab:active { transform: scale(0.96); }
+
+/* ---------- Dashboard: botões dos espaços com a altura padrão; no celular quebram linha ---------- */
+.btn-slot { height: 30px; padding: 0 12px !important; white-space: nowrap; display: inline-flex; align-items: center; }
+#view-cadastros .cad-tab { border-radius: 3px !important; padding: 0 12px !important; height: 30px; font-size: 12.5px; }
+@media (max-width: 900px) {
+    .dash-control-bar .action-row, .dash-control-bar .slot-buttons { flex-wrap: wrap; gap: 6px; }
+    .dash-control-bar .slot-buttons .btn-slot { flex: 1 1 64px; justify-content: center; }
+    #view-cadastros .cad-tab { flex: 0 0 auto; }
+}
+
+/* ---------- Notificações: Pendentes e Histórico empilhados em tela estreita ---------- */
+@media (max-width: 760px) {
+    #view-notificacoes [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; height: auto !important; }
+}
+
+/* ---------- Pátio: cabeçalho quebra em linhas no celular em vez de espremer ---------- */
+@media (max-width: 700px) {
+    #view-patio > div:first-child { flex-wrap: wrap !important; gap: 8px !important; padding: 10px 12px !important; }
+    #view-patio > div:first-child > div { flex-wrap: wrap; gap: 8px 12px !important; }
+    #view-patio > div:first-child h3 { white-space: nowrap; font-size: 14px !important; }
+}
+
+/* ---------- Alturas fixas escritas no JS antigo (34/36px) alinhadas ao padrão de 30px ---------- */
+.view-section .btn[style*="height:34px"], .view-section .btn[style*="height: 34px"],
+.view-section .btn[style*="height:36px"], .view-section .btn[style*="height: 36px"],
+.view-section input[style*="height:36px"], .view-section input[style*="height: 36px"],
+.view-section input[style*="height:34px"], .view-section input[style*="height: 34px"] { height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+/* ---------- Movimento reduzido: tudo parado, nada some ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    .btn:active, .sx-tb:active, .sx-tbtxt:active, .sx-fbtn:active, .sk-btn:active, .page-btn:active { transform: none !important; }
+}

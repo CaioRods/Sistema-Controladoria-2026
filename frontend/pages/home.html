@@ -11,12 +11,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
-    <link rel="stylesheet" href="../css/estilo_geral.css">
-    <link rel="stylesheet" href="../css/chat.css">
-    <link rel="stylesheet" href="../css/wilson-posts.css?v=4.5.0">
-    <link rel="stylesheet" href="../css/erp.css?v=4.5.0">
-    <link rel="stylesheet" href="../css/erp-modules.css?v=4.5.0">
-    <link rel="stylesheet" href="../css/erp-extras.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/estilo_geral.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/chat.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/wilson-posts.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/erp.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/erp-modules.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/erp-extras.css?v=1.1.0">
+    <link rel="stylesheet" href="../css/erp-mercado.css?v=1.1.0">
+    <link rel="stylesheet" href="../css/erp-apple.css?v=1.1.0">
+    <link rel="stylesheet" href="../css/erp-futuro.css?v=1.1.0">
     <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
@@ -166,7 +169,7 @@
             </div>
             <div class="th-search">
                 <i class="fas fa-magnifying-glass"></i>
-                <input type="text" id="erpSearch" placeholder="Ir para tela..." autocomplete="off" aria-label="Buscar tela">
+                <input type="search" id="erpSearch" name="aw-ir-para-tela" placeholder="Ir para tela..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="erpSearchResults" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Buscar tela">
                 <kbd>Ctrl K</kbd>
                 <div id="erpSearchResults" class="erp-search-results"></div>
             </div>
@@ -1203,8 +1206,8 @@
         <div class="modal-box">
             <h3>Criar Nova Senha</h3>
             <p>Por segurança, crie uma nova senha (mínimo 6 caracteres) antes de continuar.</p>
-            <input type="password" id="firstNewPass" placeholder="Nova Senha" class="form-input-styled" style="margin-bottom:10px;">
-            <input type="password" id="firstNewPass2" placeholder="Confirmar Senha" class="form-input-styled" style="margin-bottom:10px;">
+            <form onsubmit="return false" autocomplete="on" style="display:contents;"><input type="text" name="username" autocomplete="username" id="firstAccessUser" hidden tabindex="-1" aria-hidden="true"><input type="password" autocomplete="new-password" id="firstNewPass" placeholder="Nova Senha" class="form-input-styled" style="margin-bottom:10px;">
+            <input type="password" autocomplete="new-password" id="firstNewPass2" placeholder="Confirmar Senha" class="form-input-styled" style="margin-bottom:10px;"></form>
             <button class="btn btn-save" style="width:100%;" onclick="window.confirmFirstAccessChange()">Confirmar</button>
         </div>
     </div>
@@ -1699,6 +1702,7 @@
 
     <script src="../js/supabase.js?v=3.7.0"></script>
     <script src="../js/config.js?v=3.8.0"></script>
+    <script src="../js/erp-demo.js?v=1.1.0"></script>
     <script src="../js/auth.js?v=3.8.0"></script>
     <script>
         // Confere no Supabase se a sessão é real e se o papel não foi alterado no navegador.
@@ -1717,11 +1721,14 @@
     <script src="../js/services/aw-services.js?v=4.2.0"></script>
     <script src="../js/services/sankhya.js?v=4.2.0"></script>
     <script src="../js/services/sankhya-api.js?v=4.2.0"></script>
-    <script src="../js/wilson-posts.js?v=4.5.0"></script>
-    <script src="../js/erp-shell.js?v=4.5.0"></script>
+    <script src="../js/wilson-posts.js?v=4.7.0"></script>
+    <script src="../js/erp-shell.js?v=4.7.0"></script>
     <script src="../js/erp-recebimento.js?v=4.3.1"></script>
     <script src="../js/erp-plus.js?v=4.5.0"></script>
-    <script src="../js/erp-extras.js?v=1.0.0"></script>
+    <script src="../js/erp-extras.js?v=1.1.0"></script>
+    <script src="../js/erp-mercado.js?v=1.1.0"></script>
+    <script src="../js/erp-apple.js?v=1.1.0"></script>
+    <script src="../js/erp-futuro.js?v=1.1.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {

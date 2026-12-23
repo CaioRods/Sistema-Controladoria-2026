@@ -184,3 +184,24 @@
     .awx-seg { width: 100%; margin: 2px 0; }
     .awx-seg .sx-tbtxt { flex: 1; }
 }
+
+/* ---------- Acabamento (rodada 2) ---------- */
+/* Agenda no celular: colunas das docas com largura legível e rolagem lateral (horário fixo à esquerda) */
+@media (max-width: 900px) {
+    .awx-agenda { width: max-content; min-width: 100%; }
+    .awx-agenda thead th:not(.awx-hcol) { width: 132px; min-width: 132px; }
+    .awx-agenda td.awx-slot { min-width: 132px; }
+    .awx-agenda th.awx-hcol, .awx-agenda td.awx-hcol { position: sticky; left: 0; z-index: 2; background: var(--bg-card); width: 52px; min-width: 52px; }
+    .awx-agenda thead th.awx-hcol { z-index: 3; }
+}
+/* Segmentos e indicadores: hover e foco consistentes */
+.awx-seg .sx-tbtxt.on:hover { background: var(--soft-red); filter: brightness(1.06); }
+.awx-ag { transition: transform .08s ease-out, box-shadow .15s; }
+.awx-ag:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.awx-ag:active { transform: scale(0.98); }
+.awx-ag:focus-visible, .awx-sort:focus-visible, .awx-presets button:focus-visible { outline: 2px solid var(--soft-red); outline-offset: 1px; }
+.awx-kpis .awx-kpi { contain: layout paint; }
+body.dark-mode .awx-ag:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+@media (prefers-reduced-motion: reduce) {
+    .awx-ag:active { transform: none; }
+}

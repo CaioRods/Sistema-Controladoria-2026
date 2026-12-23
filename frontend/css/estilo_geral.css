@@ -260,7 +260,7 @@ body.web .app-title {
     font-weight: 500;
     font-size: 0.92rem;
     border: 1px solid transparent;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .menu-item:hover {
@@ -342,7 +342,7 @@ body.web .app-title {
     align-items: center;
     gap: 12px;
     cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .user-footer:hover {
@@ -360,7 +360,7 @@ body.web .app-title {
 #sidebarUserAvatar {
     box-shadow: 0 0 8px rgba(185, 28, 28, 0.25);
     border: 2px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease, width 0.3s ease, padding 0.3s ease, margin 0.3s ease;
 }
 
 .user-footer:hover #sidebarUserAvatar {
@@ -431,7 +431,7 @@ body.web .app-title {
     cursor: pointer;
     font-weight: 600;
     font-size: 0.9rem;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -488,7 +488,7 @@ body.web .app-title {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -516,7 +516,7 @@ body.web .app-title {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -701,7 +701,7 @@ textarea:focus {
     border-left: 4px solid var(--text-muted);
     cursor: pointer;
     box-shadow: var(--shadow-sm);
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     border: 1px solid var(--border-color);
     border-left-width: 4px;
     position: relative;
@@ -886,7 +886,7 @@ table.modern-table input.cell {
     font-family: inherit;
     font-weight: 600;
     text-align: center;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
     outline: none;
     max-width: 100%;
@@ -1008,7 +1008,7 @@ table.modern-table input.cell:hover {
     border: 1px solid var(--border-color);
     border-left: 4px solid transparent;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     position: relative;
     box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     animation: mcSlideIn 0.4s ease forwards;
@@ -1068,7 +1068,7 @@ table.modern-table input.cell:hover {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: all 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
     box-shadow: 0 3px 10px rgba(185, 28, 28, 0.3);
 }
 
@@ -1348,7 +1348,7 @@ table.modern-table input.cell:hover {
     padding: 12px 10px;
     font-size: 0.92rem;
     outline: none;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     font-weight: 500;
 }
 
@@ -1393,7 +1393,7 @@ table.modern-table input.cell:hover {
     display: flex;
     align-items: center;
     gap: 8px;
-    transition: all 0.25s ease;
+    transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
 }
 
 .mc-btn-save {
@@ -1514,7 +1514,7 @@ table.modern-table input.cell:hover {
     color: #334155;
     background: #f8fafc;
     outline: none;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     font-weight: 500;
     box-sizing: border-box;
 }
@@ -1550,7 +1550,7 @@ table.modern-table input.cell:hover {
     display: flex;
     align-items: center;
     gap: 8px;
-    transition: all 0.25s ease;
+    transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
     background: transparent;
 }
 
@@ -2274,7 +2274,7 @@ input:checked+.slider:before {
     padding: 15px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     background: var(--bg-input);
 }
 
@@ -2408,7 +2408,7 @@ input:checked+.slider:before {
     color: var(--text-main);
     font-size: 0.95rem;
     font-family: 'Inter', sans-serif;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .form-input-styled:focus {
@@ -2632,7 +2632,7 @@ select[multiple] option:checked {
     flex-direction: column;
     overflow: hidden;
     position: relative;
-    transition: all 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
 }
 
 .dash-card.empty {
@@ -2795,7 +2795,7 @@ select[multiple] option:checked {
     cursor: pointer;
     padding: 5px;
     border-radius: 50%;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
 }
 
 .btn-icon-remove:hover {
@@ -2858,7 +2858,7 @@ body.fast-mode .slider:before {
     border: 1px solid var(--border-color);
     border-left: 4px solid transparent;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), border-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     position: relative;
     box-shadow: var(--shadow-sm);
     
@@ -3005,7 +3005,7 @@ body.fast-mode .mc-item {
     border-radius: 6px;
     border: 1px solid transparent;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     margin-left: 5px;
     background: transparent;
     color: var(--text-muted);
@@ -3071,7 +3071,7 @@ body.fast-mode .mc-item {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     color: var(--text-main);
     text-align: center;
     font-weight: 600;
@@ -3248,7 +3248,7 @@ body.fast-mode .mc-item {
     cursor: pointer;
     position: relative;
     margin: 0; /* Remove margens estranhas */
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Estado Marcado (Checked) */
@@ -3281,7 +3281,7 @@ body.fast-mode .mc-item {
     border: 2px dashed var(--primary) !important;
     background: rgba(185, 28, 28, 0.05) !important;
     transform: scale(1.01);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .truck-card[draggable="true"] {
@@ -3512,7 +3512,7 @@ body.dark-mode #signatureCanvas, body.dark-mode #mapSignatureCanvas {
     display: flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .toggle-view-btn.active {
@@ -3696,7 +3696,7 @@ body.dark-mode #signatureCanvas, body.dark-mode #mapSignatureCanvas {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     font-size: 0.85rem;
 }
 
@@ -3749,7 +3749,7 @@ body.dark-mode .prod-card-stats {
     cursor: pointer;
     font-size: 0.85rem;
     font-weight: 600;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3822,7 +3822,7 @@ body.dark-mode .prod-card-stats {
     box-shadow: 0 8px 16px rgba(0,0,0,0.15);
     border: 3px solid var(--border-color);
     position: relative;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     background: rgba(255, 255, 255, 0.05);
 }
 
@@ -3876,7 +3876,7 @@ body.dark-mode .prod-card-stats {
     font-size: 1.5rem;
     cursor: pointer;
     border: 2px solid transparent;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     background: rgba(0, 0, 0, 0.05);
 }
 
@@ -3975,7 +3975,7 @@ body.dark-mode .prod-card-stats {
     border-radius: var(--radius-sm);
     padding: 12px;
     text-align: center;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .profile-stat-box:hover {
@@ -4030,7 +4030,7 @@ body.dark-mode .prod-card-stats {
     border-radius: var(--radius-sm);
     color: var(--text-main);
     font-size: 0.9rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .profile-input-wrapper input:focus {
@@ -4041,7 +4041,7 @@ body.dark-mode .prod-card-stats {
 .truck-card.drag-over-card {
     border-top: 3px solid var(--primary) !important;
     transform: translateY(4px);
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 /* ==========================================================================
@@ -4061,7 +4061,7 @@ body.dark-mode .prod-card-stats {
     font-size: 0.9rem;
     cursor: pointer;
     text-align: left;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     border-left: 3px solid transparent;
 }
 
@@ -4109,7 +4109,7 @@ body.dark-mode .admin-menu-btn.active {
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     user-select: none;
 }
 
@@ -4216,7 +4216,7 @@ body.dark-mode .matrix-table tr:hover td {
     font-weight: 600;
     cursor: pointer;
     font-size: 0.85rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .matrix-tab-btn:hover {
@@ -4333,7 +4333,7 @@ body.dark-mode .matrix-table tr:hover td {
     cursor: pointer;
     z-index: 4000;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: color 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), padding 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), margin 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     padding: 0;
     font-size: 0.8rem;
 }

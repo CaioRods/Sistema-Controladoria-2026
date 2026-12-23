@@ -165,7 +165,11 @@
         return !!p.canReleaseTruck;
     }
     function tvTrucks() {
-        return arr('patioData').filter(t => t.status !== 'SAIU' && (!tv.setor || t.local === tv.setor));
+        // Registros esquecidos sem saída (dias atrás) não entram no painel:
+        // só o que chegou nas últimas 48 h (um caminhão pode pernoitar no pátio)
+        const now = nowBR();
+        const recent = (t) => { const m = mins(t.chegada || t.entrada, now); return m == null || m <= 2880; };
+        return arr('patioData').filter(t => t.status !== 'SAIU' && recent(t) && (!tv.setor || t.local === tv.setor));
     }
     function tvLastCalled() {
         const list = arr('patioData').filter(t => (t.status === 'LIBERADO' || t.status === 'ENTROU') && (!tv.setor || t.local === tv.setor) && String(callTime(t) || '').slice(0, 10) === today());
@@ -583,7 +587,14 @@
     // =====================================================================
     // 3. INDICADORES DE RECEBIMENTO
     // =====================================================================
-    const ind = { de: null, ate: null, setor: '', forn: '', tol: 0.5, sort: 'score', dir: 1 };
+    // tol null = usa as regras da tela Tolerâncias de Peso (erp-mercado), quando existir
+    const ind = { de: null, ate: null, setor: '', forn: '', tol: null, sort: 'score', dir: 1 };
+    const tolRules = () => ind.tol == null && !!(window.AW && AW.mercado && typeof AW.mercado.tolCheck === 'function');
+    const tolTol = () => (ind.tol == null ? 0.5 : ind.tol);
+    function pesFora(m) {
+        if (tolRules()) { try { const c = AW.mercado.tolCheck(m.produto, m.empresa, m.liq, m.pesoNF); return !!(c.valido && c.fora); } catch (e) { /* cai no % fixo */ } }
+        return Math.abs(pesDif(m)) > tolTol();
+    }
 
     function indicadoresHtml() {
         return `
@@ -605,7 +616,7 @@
                             <label>Fornecedor</label>
                             <input id="inForn" class="sx-in">
                             <label>Tolerância de peso (%)</label>
-                            <input id="inTol" class="sx-in" type="number" step="0.1" min="0">
+                            <input id="inTol" class="sx-in" type="number" step="0.1" min="0" placeholder="regras de tolerância">
                         </div>
                     </aside>
                     <section class="sx-main">
@@ -647,7 +658,7 @@
         const body = $('inBody');
         if (!body) return;
         if (!ind.de) { ind.ate = today(); ind.de = addDays(ind.ate, -29); }
-        $('inDe').value = ind.de; $('inAte').value = ind.ate; $('inSetor').value = ind.setor; $('inForn').value = ind.forn; $('inTol').value = ind.tol;
+        $('inDe').value = ind.de; $('inAte').value = ind.ate; $('inSetor').value = ind.setor; $('inForn').value = ind.forn; $('inTol').value = ind.tol == null ? (tolRules() ? '' : 0.5) : ind.tol;
         $('inTitle').textContent = `${fmtDate(ind.de)} a ${fmtDate(ind.ate)}`;
         const D = indData();
         const espera = D.trucks.map(t => (t.entrada ? mins(t.chegada, t.entrada) : null)).filter(x => x != null && x >= 0);
@@ -655,7 +666,7 @@
         const perm = D.trucks.map(t => t.saida ? mins(t.chegada, t.saida) : null).filter(x => x != null && x >= 0);
         const fila = D.trucks.filter(t => t.status === 'FILA' || t.status === 'LIBERADO');
         const mapsDiv = D.maps.filter(mapDiv).length;
-        const pesFora = D.pes.filter(m => Math.abs(pesDif(m)) > ind.tol).length;
+        const pesForaN = D.pes.filter(pesFora).length;
         const ocAb = D.ocs.filter(o => o.status !== 'ENCERRADA').length;
         const ckRep = D.cks.filter(c => c.resultado === 'REPROVADO').length;
         const agSt = D.ags.map(agState);
@@ -670,7 +681,7 @@
             { l: 'Tempo médio na doca', v: fmtMin(avg(docaT)), s: `entrada até a saída · ${docaT.length} veíc.`, i: 'fa-truck-ramp-box' },
             { l: 'Permanência média', v: fmtMin(avg(perm)), s: 'chegada até a saída', i: 'fa-clock' },
             { l: 'Mapas com divergência', v: pct(mapsDiv, D.maps.length), s: `${mapsDiv} de ${D.maps.length} mapas`, i: 'fa-clipboard-check', tone: mapsDiv ? 'danger' : '' },
-            { l: 'Pesagens fora da tolerância', v: pct(pesFora, D.pes.length), s: `${pesFora} de ${D.pes.length} acima de ${String(ind.tol).replace('.', ',')}%`, i: 'fa-weight-hanging', tone: pesFora ? 'warn' : '' },
+            { l: 'Pesagens fora da tolerância', v: pct(pesForaN, D.pes.length), s: `${pesForaN} de ${D.pes.length} ${tolRules() ? 'fora das regras de tolerância' : 'acima de ' + String(tolTol()).replace('.', ',') + '%'}`, i: 'fa-weight-hanging', tone: pesForaN ? 'warn' : '' },
             { l: 'Ocorrências', v: D.ocs.length, s: `${ocAb} em aberto · ${ckRep} checklist(s) reprovado(s)`, i: 'fa-triangle-exclamation', tone: ocAb ? 'danger' : '' },
             { l: 'Pontualidade da agenda', v: pct(agPont, D.ags.length), s: `${agCheg.length} chegaram · ${agFalt} faltaram ou atrasados`, i: 'fa-calendar-check' }
         ];
@@ -698,7 +709,7 @@
         const get = (n) => { const k = String(n || 'SEM FORNECEDOR').toUpperCase().trim() || 'SEM FORNECEDOR'; return F[k] || (F[k] = { nome: k, ent: 0, esp: [], doc: [], maps: 0, mdiv: 0, pes: [], pfora: 0, oc: 0, ck: 0, ckrep: 0, ag: 0, atraso: 0 }); };
         D.trucks.forEach(t => { const f = get(supplierOf(t)); f.ent++; if (t.entrada) f.esp.push(mins(t.chegada, t.entrada)); if (t.entrada && t.saida) f.doc.push(mins(t.entrada, t.saida)); });
         D.maps.forEach(m => { const f = get(((m.rows || []).find(r => r.forn) || {}).forn); f.maps++; if (mapDiv(m)) f.mdiv++; });
-        D.pes.forEach(m => { const f = get(m.empresa); const d = pesDif(m); f.pes.push(Math.abs(d)); if (Math.abs(d) > ind.tol) f.pfora++; });
+        D.pes.forEach(m => { const f = get(m.empresa); const d = pesDif(m); f.pes.push(Math.abs(d)); if (pesFora(m)) f.pfora++; });
         D.ocs.forEach(o => { get(o.fornecedor).oc++; });
         D.cks.forEach(c => { const f = get(c.fornecedor); f.ck++; if (c.resultado === 'REPROVADO') f.ckrep++; });
         D.ags.forEach((a, i) => { const f = get(a.fornecedor); f.ag++; const s = agSt[i]; if (s.st === 'FALTOU' || s.st === 'ATRASADO' || (s.st === 'CHEGOU' && s.late > 15)) f.atraso++; });
@@ -738,13 +749,13 @@
             ind.de = $('inDe').value || addDays(today(), -29); ind.ate = $('inAte').value || today();
             if (ind.de > ind.ate) { const x = ind.de; ind.de = ind.ate; ind.ate = x; }
             ind.setor = $('inSetor').value; ind.forn = $('inForn').value.trim();
-            ind.tol = Math.max(0, parseFloat(String($('inTol').value).replace(',', '.')) || 0);
+            { const tv0 = String($('inTol').value).trim(); ind.tol = tv0 === '' ? null : Math.max(0, parseFloat(tv0.replace(',', '.')) || 0); }
             renderIndicadores();
         };
         $('inApply').onclick = apply;
         ['inDe', 'inAte', 'inSetor', 'inTol'].forEach(id => { $(id).onchange = apply; });
         $('inForn').onkeydown = (e) => { if (e.key === 'Enter') apply(); };
-        $('inClear').onclick = (e) => { e.preventDefault(); ind.de = null; ind.setor = ''; ind.forn = ''; ind.tol = 0.5; renderIndicadores(); };
+        $('inClear').onclick = (e) => { e.preventDefault(); ind.de = null; ind.setor = ''; ind.forn = ''; ind.tol = null; renderIndicadores(); };
         $('inRefresh').onclick = renderIndicadores;
         v.addEventListener('click', (e) => {
             const p = e.target.closest('[data-indays]');
@@ -1349,7 +1360,7 @@
         if (!box || !input || box.__awx) return;
         box.__awx = true;
         const paint = () => {
-            if (box.querySelector('.awx-sr')) return;
+            if (box.querySelector('.awx-sr, [data-awshell]')) return;
             const q = norm(input.value);
             const hits = Object.keys(EXTRA).filter(v => allowed(v)).filter(v => { const m = EXTRA[v]; return !q || norm(m.title).includes(q) || norm(m.group).includes(q) || norm(m.desc).includes(q) || norm(v).includes(q); });
             if (!hits.length) return;
@@ -1397,7 +1408,7 @@
         Object.keys(EXTRA).forEach(v => {
             let a = $('awxMenu-' + v);
             if (!a) {
-                const ref = MENU_AFTER[v].map(id => $(id)).find(Boolean);
+                const ref = (MENU_AFTER[v] || []).map(id => $(id)).find(Boolean);
                 if (!ref) return;
                 a = document.createElement('a');
                 a.className = 'menu-item awx-menu';
@@ -1506,7 +1517,27 @@
         if (xActive && EXTRA[xActive] && !EXTRA[xActive].action) {
             const v = xActive;
             // a última tela vista era uma das novas (ao abrir outra tela xActive é limpo)
-            setTimeout(() => openExtra(v), 0);
+            // Os dados e as permissões chegam depois (alguns segundos com o servidor
+            // real) e a casca/permissões podem trocar a tela ou mostrar o início.
+            // Enquanto a pessoa não mexer, volta para a tela em que ela estava.
+            let touched = false;
+            const mark = () => { touched = true; };
+            ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, mark, { capture: true, once: true }));
+            const t0 = Date.now();
+            const restore = () => {
+                if (touched || Date.now() - t0 > 20000 || !EXTRA[v]) return;
+                const sec = $('view-' + v);
+                if (sec && sec.classList.contains('active')) return;
+                if (allowed(v)) openExtra(v);
+            };
+            setTimeout(restore, 0);
+            [1500, 3500, 6000, 9000, 14000].forEach(ms => setTimeout(restore, ms));
+            if (typeof window.refreshCurrentView === 'function') {
+                const prevR = window.refreshCurrentView;
+                const wR = function () { const r = prevR.apply(this, arguments); setTimeout(restore, 50); return r; };
+                Object.keys(prevR).forEach(k => { try { wR[k] = prevR[k]; } catch (e) { /* só leitura */ } });
+                window.refreshCurrentView = wR;
+            }
         } else renderXTabs();
         // Indicadores e agenda se atualizam sozinhos (atrasos, fila)
         setInterval(() => { if (!document.hidden && (xActive === 'agenda' || xActive === 'indicadores')) rerender(); }, 60000);

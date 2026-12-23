@@ -1,0 +1,176 @@
+/* =========================================================================
+   CONTROLADORIA AW — Saúde do sistema, salvamento e avisos (prefixo fu-)
+   Desenvolvido por Caio Victor Rodrigues.
+   ========================================================================= */
+
+/* Indicador de salvamento na barra de status (fundo escuro nos dois temas) */
+.erp-statusbar .fu-ind {
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    padding: 0 7px;
+    height: 20px;
+    font: inherit;
+    font-size: 11.5px;
+    color: #a9b2c0;
+    cursor: pointer;
+    gap: 5px;
+}
+.erp-statusbar .fu-ind:hover { background: rgba(255, 255, 255, 0.07); }
+.erp-statusbar .fu-ind:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.4); }
+.erp-statusbar .fu-ind.ok i { color: #4ade80; opacity: 1; }
+.erp-statusbar .fu-ind.info i { color: #93c5fd; opacity: 1; }
+.erp-statusbar .fu-ind.warn { color: #fcd34d; }
+.erp-statusbar .fu-ind.danger { color: #fff; background: #b4403a; }
+.erp-statusbar .fu-ind.danger:hover { background: #c2413b; }
+.erp-statusbar .fu-ind .fu-ind-new {
+    font-size: 10px;
+    padding: 0 5px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+
+/* Faixas de aviso no topo da área de trabalho */
+.fu-banners {
+    position: fixed;
+    bottom: calc(var(--statusbar-height, 26px) + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9000;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+    width: min(720px, calc(100vw - 24px));
+    pointer-events: none;
+}
+.fu-banner {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 8px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--text-faint);
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+.fu-banner > i { font-size: 14px; color: var(--text-muted); }
+.fu-banner.danger { border-left-color: var(--soft-red, #c2413b); }
+.fu-banner.danger > i { color: var(--soft-red, #c2413b); }
+.fu-banner.warn { border-left-color: var(--warn); }
+.fu-banner.warn > i { color: var(--warn); }
+.fu-banner.info { border-left-color: var(--info); }
+.fu-banner.info > i { color: var(--info); }
+.fu-bn-tx { flex: 1; min-width: 0; }
+.fu-bn-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.fu-bn-act button {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.fu-bn-act button:first-child { background: var(--soft-red, #c2413b); border-color: var(--soft-red, #c2413b); color: #fff; }
+.fu-bn-act button:hover { filter: brightness(1.06); }
+.fu-bn-x {
+    border: 0;
+    background: transparent;
+    color: var(--text-faint);
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.fu-bn-x:hover { background: var(--bg-hover); color: var(--text-main); }
+
+/* Tela "Saúde do sistema" */
+.fu-seg { display: inline-flex; margin: 0 4px; }
+.fu-seg .sx-tbtxt { border-radius: 0; margin-left: -1px; }
+.fu-seg .sx-tbtxt:first-child { border-radius: 3px 0 0 3px; margin-left: 0; }
+.fu-seg .sx-tbtxt:last-child { border-radius: 0 3px 3px 0; }
+.fu-seg .sx-tbtxt.on { background: var(--soft-red, #c2413b); border-color: var(--soft-red, #c2413b); color: #fff; position: relative; z-index: 1; }
+
+.fu-layout .sx-grid td:last-child { white-space: normal; min-width: 220px; color: var(--text-muted); }
+.fu-layout .sx-foot { flex-wrap: wrap; row-gap: 2px; align-items: center; }
+.fu-layout .sx-foot > span { white-space: nowrap; }
+.fu-bad { color: var(--soft-red, #c2413b); font-weight: 600; }
+
+.fu-sum { display: flex; flex-direction: column; gap: 10px; }
+.fu-card {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--text-faint);
+    border-radius: 3px;
+    background: var(--bg-card);
+}
+.fu-card > i { font-size: 16px; margin-top: 1px; color: var(--text-muted); }
+.fu-card b { display: block; font-size: 13px; color: var(--text-main); }
+.fu-card small { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.35; margin-top: 2px; }
+.fu-card.ok { border-left-color: var(--tone-ok, #15803d); }
+.fu-card.ok > i { color: var(--tone-ok, #15803d); }
+.fu-card.info { border-left-color: var(--info); }
+.fu-card.info > i { color: var(--info); }
+.fu-card.warn { border-left-color: var(--warn); }
+.fu-card.warn > i { color: var(--warn); }
+.fu-card.danger { border-left-color: var(--soft-red, #c2413b); }
+.fu-card.danger > i { color: var(--soft-red, #c2413b); }
+
+.fu-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; font-size: 12px; }
+.fu-dl dt { color: var(--text-muted); }
+.fu-dl dd { margin: 0; text-align: right; color: var(--text-main); display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+
+.fu-meter {
+    display: inline-block;
+    width: 140px;
+    height: 7px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--border-color) 80%, transparent);
+    overflow: hidden;
+    vertical-align: middle;
+}
+.fu-meter.sm { width: 64px; }
+.fu-meter i { display: block; height: 100%; background: var(--tone-ok, #15803d); }
+.fu-meter.warn i { background: var(--warn); }
+.fu-meter.danger i { background: var(--soft-red, #c2413b); }
+
+.fu-note {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border: 1px dashed var(--border-color);
+    border-radius: 3px;
+}
+.fu-note.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); border-style: solid; }
+.fu-full { width: 100%; justify-content: center; }
+.fu-p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+
+body.dark-mode .fu-banner { background: #24201d; border-color: #3a342f; }
+body.dark-mode .fu-bn-act button { background: #2b2724; border-color: #463f39; color: #ece6df; }
+body.dark-mode .fu-bn-act button:first-child { background: var(--soft-red, #d9645d); border-color: var(--soft-red, #d9645d); color: #fff; }
+body.dark-mode .fu-card { background: #1d1a18; }
+
+@media (max-width: 900px) {
+    .erp-statusbar .fu-ind span:not(.fu-ind-new) { display: none; }
+    .erp-statusbar .fu-ind.danger span:not(.fu-ind-new) { display: inline; }
+    .fu-banner { flex-wrap: wrap; }
+    .fu-bn-tx { flex-basis: calc(100% - 60px); }
+    .fu-bn-act { width: 100%; padding-left: 24px; }
+    .fu-seg { width: 100%; margin: 2px 0; }
+    .fu-seg .sx-tbtxt { flex: 1; }
+    .fu-meter { width: 90px; }
+}
