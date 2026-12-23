@@ -9,6 +9,11 @@
 // MÓDULO DE ENTRADA INTELIGENTE (FUNIL / FILTER CHAIN)
 // =========================================================
 
+// Escapa texto vindo de cadastro/XML antes de ir para innerHTML
+const _h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Horários do sistema já estão no fuso de Brasília (getBrazilTime): formata o texto sem converter de novo
+const _dtBR = (iso) => { if (!iso) return '---'; const t = String(iso); const d = t.slice(0, 10).split('-').reverse().join('/'); return t.length > 10 ? d + ' ' + t.slice(11, 16) : d; };
+
 window.populateDatalist = function(listId, dataArr, displayField = 'nome') {
     const dl = document.getElementById(listId);
     if (!dl) return;
@@ -239,7 +244,7 @@ window.renderEditTmpList = function() {
     (window.editTmpItems || []).forEach((item, index) => {
         ul.innerHTML += `
             <li>
-                <span><b>${item.nf || 'S/N'}</b> - ${item.nome}</span>
+                <span><b>${_h(item.nf || 'S/N')}</b> - ${_h(item.nome)}</span>
                 <button class="btn-icon-remove" onclick="window.removeEditTmpItem(${index})"><i class="fas fa-trash"></i></button>
             </li>`;
     });
@@ -306,24 +311,31 @@ window.saveEditTruck = function() {
             truck.localSpec = newSec.n;
         }
 
-        if (window.editTmpItems && window.editTmpItems.length > 0) {
+        const oldProds = (truck.cargas && truck.cargas[0] && truck.cargas[0].produtos) || [];
+        const sameProds = JSON.stringify(oldProds.map(i => [i.nome, i.nf])) === JSON.stringify((window.editTmpItems || []).map(i => [i.nome, i.nf]));
+
+        // Placa e setor também valem para o mapa cego e a pesagem do mesmo caminhão
+        const mapRef = window.mapData.find(m => m.id === id);
+        if (mapRef) { mapRef.placa = placa; if (truck.status !== 'SAIU') mapRef.setor = truck.localSpec; }
+        const mpRef = window.mpData.find(m => m.id === id);
+        if (mpRef) { mpRef.placa = placa; if (truck.status !== 'SAIU') mpRef.local = truck.localSpec; }
+
+        if (window.editTmpItems && window.editTmpItems.length > 0 && !sameProds) {
             if (!truck.cargas || truck.cargas.length === 0) truck.cargas = [{}];
             truck.cargas[0].produtos = JSON.parse(JSON.stringify(window.editTmpItems));
 
             const mapIndex = window.mapData.findIndex(m => m.id === id);
             if (mapIndex > -1) {
                 const currentForn = window.mapData[mapIndex].rows[0]?.forn || truck.empresa || 'Diversos';
-                const newRows = window.editTmpItems.map((item, idx) => ({
-                    id: id + '_' + idx,
-                    desc: item.nome,
-                    qty: '',
-                    qty_nf: '',
-                    nf: item.nf,
-                    forn: currentForn,
-                    owners: {}
-                }));
+                // Reaproveita a linha que já existia (itens do XML, quantidade da NF e contagem)
+                const pool = window.mapData[mapIndex].rows.filter(r => r.desc);
+                const newRows = window.editTmpItems.map((item, idx) => {
+                    const k = pool.findIndex(r => String(r.desc).toUpperCase() === String(item.nome).toUpperCase() && String(r.nf || '') === String(item.nf || ''));
+                    if (k > -1) return pool.splice(k, 1)[0];
+                    return { id: id + '_' + idx + '_' + Date.now(), desc: item.nome, qty: '', qty_nf: '', nf: item.nf, forn: currentForn, owners: {} };
+                });
                 for (let i = newRows.length; i < 8; i++) {
-                    newRows.push({ id: id + '_x_' + i, desc: '', qty: '', qty_nf: '', nf: '', forn: '', owners: {} });
+                    newRows.push({ id: id + '_x_' + i + '_' + Date.now(), desc: '', qty: '', qty_nf: '', nf: '', forn: '', owners: {} });
                 }
                 window.mapData[mapIndex].rows = newRows;
             }
@@ -348,10 +360,20 @@ window.deleteTruck = function() {
         window.patioData = window.patioData.filter(x => x.id !== id);
         window.mapData = window.mapData.filter(x => x.id !== id);
         window.mpData = window.mpData.filter(x => x.id !== id);
+        if (typeof window.releaseNfeOfTruck === 'function') window.releaseNfeOfTruck(id);
         window.saveAll();
         window.renderPatio();
         document.getElementById('modalEditTruck').style.display = 'none';
     }
+};
+
+// Caminhão excluído de vez: as NF-e dele voltam a ficar pendentes no Portal de XML
+window.releaseNfeOfTruck = function(truckId) {
+    const st = window.AW && window.AW.store;
+    if (!st || typeof st.filter !== 'function') return;
+    st.filter('nfe', n => n.truckId === truckId).forEach(n => {
+        st.upsert('nfe', Object.assign(n, { status: n.status === 'SEM_XML' ? 'SEM_XML' : 'AGUARDANDO', truckId: null, mapId: null, chegadaEm: null, placa: null }));
+    });
 };
 
 window.confirmDeleteTruck = function(id) {
@@ -397,6 +419,7 @@ window.executeDeleteTruck = function() {
         window.patioData = window.patioData.filter(x => x.id !== id);
         window.mapData = window.mapData.filter(x => x.id !== id);
         window.mpData = window.mpData.filter(x => x.id !== id);
+        if (typeof window.releaseNfeOfTruck === 'function') window.releaseNfeOfTruck(id);
     }
 
     window.saveAll();
@@ -706,10 +729,10 @@ window.renderRequestsTable = function(term) {
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${new Date(r.timestamp).toLocaleString()}</td>
+            <td>${_dtBR(r.timestamp)}</td>
             <td>
-                <b>Cadastros Pendentes:</b> <span style="color:#d97706">${novos.join(', ')}</span>
-                <br><small>Solicitado por: ${r.user}</small>
+                <b>Cadastros Pendentes:</b> <span style="color:#d97706">${_h(novos.join(', '))}</span>
+                <br><small>Solicitado por: ${_h(r.user || r.requester || '')}</small>
             </td>
             <td style="text-align:right">
                 <button class="btn btn-save btn-small" onclick="window.openUnifiedApprovalModal('${r.id}')">
@@ -742,7 +765,7 @@ window.openUnifiedApprovalModal = function(reqId) {
                 <h4><i class="fas fa-building"></i> Dados do Fornecedor</h4>
                 <div class="form-full">
                     <label class="form-label">Razão Social</label>
-                    <input id="appSupName" class="form-input-styled highlight-req" value="${d.supplier.name}">
+                    <input id="appSupName" class="form-input-styled highlight-req" value="${_h(d.supplier.name)}">
                 </div>
                 <div class="form-grid" style="margin-top:10px;">
                     <div><label class="form-label">Nome Fantasia</label><input id="appSupNick" class="form-input-styled"></div>
@@ -758,7 +781,7 @@ window.openUnifiedApprovalModal = function(reqId) {
                 <h4><i class="fas fa-truck"></i> Dados da Transportadora</h4>
                 <div class="form-full">
                     <label class="form-label">Razão Social</label>
-                    <input id="appCarrName" class="form-input-styled highlight-req" value="${d.carrier.name}">
+                    <input id="appCarrName" class="form-input-styled highlight-req" value="${_h(d.carrier.name)}">
                 </div>
                 <div class="form-grid" style="margin-top:10px;">
                     <div><label class="form-label">Nome Fantasia</label><input id="appCarrNick" class="form-input-styled"></div>
@@ -773,7 +796,7 @@ window.openUnifiedApprovalModal = function(reqId) {
                 <div class="badge-new-tag">Novo Motorista</div>
                 <h4><i class="fas fa-user"></i> Dados do Motorista</h4>
                 <div class="form-grid">
-                    <div><label class="form-label">Nome Completo</label><input id="appDrivName" class="form-input-styled highlight-req" value="${d.driver.name}"></div>
+                    <div><label class="form-label">Nome Completo</label><input id="appDrivName" class="form-input-styled highlight-req" value="${_h(d.driver.name)}"></div>
                     <div><label class="form-label">CPF/CNH</label><input id="appDrivDoc" class="form-input-styled"></div>
                 </div>
             </div>`;
@@ -786,7 +809,7 @@ window.openUnifiedApprovalModal = function(reqId) {
                 <h4><i class="fas fa-id-card"></i> Dados do Veículo</h4>
                 <div class="form-full">
                     <label class="form-label">Número da Placa</label>
-                    <input id="appPlateNum" class="form-input-styled highlight-req" value="${d.plate.number}">
+                    <input id="appPlateNum" class="form-input-styled highlight-req" value="${_h(d.plate.number)}">
                 </div>
             </div>`;
     }
@@ -798,7 +821,7 @@ window.openUnifiedApprovalModal = function(reqId) {
                 <div class="approval-prod-item">
                     <div>
                         <label class="form-label">Nome do Produto</label>
-                        <input id="appProdName_${idx}" class="form-input-styled highlight-req" value="${prod}">
+                        <input id="appProdName_${idx}" class="form-input-styled highlight-req" value="${_h(prod)}">
                     </div>
                     <div>
                         <label class="form-label">Código (Obrigatório)</label>
@@ -847,7 +870,7 @@ window.confirmUnifiedApproval = function() {
         window.carriersData.push({ id: carId, nome: name.toUpperCase(), apelido: nick.toUpperCase(), cnpj: doc, supplierIds: supId ? [supId] : [] });
     } else if (carId && supId) {
         const c = window.carriersData.find(x => x.id === carId);
-        if (c && !c.supplierIds.includes(supId)) c.supplierIds.push(supId);
+        if (c) { c.supplierIds = c.supplierIds || []; if (!c.supplierIds.includes(supId)) c.supplierIds.push(supId); }
     }
 
     let drivId = d.driver.id;
@@ -858,7 +881,7 @@ window.confirmUnifiedApproval = function() {
         window.driversData.push({ id: drivId, nome: name.toUpperCase(), doc: doc, carrierIds: carId ? [carId] : [] });
     } else if (drivId && carId) {
         const dr = window.driversData.find(x => x.id === drivId);
-        if (dr && !dr.carrierIds.includes(carId)) dr.carrierIds.push(carId);
+        if (dr) { dr.carrierIds = dr.carrierIds || []; if (!dr.carrierIds.includes(carId)) dr.carrierIds.push(carId); }
     }
 
     let plateId = d.plate.id;
@@ -893,7 +916,12 @@ window.confirmUnifiedApproval = function() {
             truck.empresa = (appCarrNick && appCarrNick.value) || (appCarrName && appCarrName.value) || truck.empresa;
         }
         const appPlateNum = document.getElementById('appPlateNum');
-        if (!d.plate.id && appPlateNum) truck.placa = appPlateNum.value;
+        if (!d.plate.id && appPlateNum) truck.placa = appPlateNum.value.toUpperCase();
+        // Mapa cego e pesagem do mesmo caminhão acompanham a placa aprovada
+        const mapT = window.mapData.find(m => m.id === truck.id);
+        if (mapT) mapT.placa = truck.placa;
+        const mpT = window.mpData.find(m => m.id === truck.id);
+        if (mpT) { mpT.placa = truck.placa; mpT.notes = ''; }
     }
 
     const mpItem = window.mpData.find(m => m.linkedRequestId === reqId);
@@ -914,6 +942,7 @@ window.confirmUnifiedApproval = function() {
     req.status = 'APROVADO';
     window.saveAll();
     window.renderCadastros();
+    if (typeof window.renderPatio === 'function') window.renderPatio();
     document.getElementById('modalUnifiedApproval').style.display = 'none';
     alert("Tudo aprovado e cadastrado com sucesso!");
 };
@@ -1077,7 +1106,8 @@ window.openModalCarregamento = function() {
 window.addCarretaField = function() {
     const container = document.getElementById('carretaContainer');
     if (container) {
-        container.innerHTML += `<input type="text" class="carrCarretaInput form-input-styled" style="width:100%; margin-top:5px;" placeholder="Placa da carreta" list="dlPlacaCarrCarr" autocomplete="off">`;
+        // insertAdjacentHTML não apaga o que já foi digitado nas outras carretas (innerHTML += apagava)
+        container.insertAdjacentHTML('beforeend', `<input type="text" class="carrCarretaInput form-input-styled" style="width:100%; margin-top:5px;" placeholder="Placa da carreta" list="dlPlacaCarrCarr" autocomplete="off">`);
     }
 };
 
@@ -1273,6 +1303,7 @@ window.checkForNotifications = function() {
     const call = window.patioData.find(c =>
         c.status === 'LIBERADO' &&
         !c.recebimentoNotified &&
+        !window.notifiedEvents.has(c.id) &&
         (c.chegada || '').startsWith(todayStr)
     );
 
@@ -1309,9 +1340,9 @@ window.showNotificationPopup = function(type, data) {
     if (!modal || !p) return;
     modal.style.display = 'flex';
     if (type === 'release') {
-        p.innerHTML = `<h2 style="color:green">Liberado!</h2><p>${data.empresa} - ${data.placa}</p><button class="btn btn-save" onclick="window.confirmNotification('release','${data.id}')">OK</button>`;
+        p.innerHTML = `<h2 style="color:green">Liberado!</h2><p>${_h(data.empresa)} - ${_h(data.placa)}</p><button class="btn btn-save" onclick="window.confirmNotification('release','${data.id}')">OK</button>`;
     } else {
-        p.innerHTML = `<h2 style="color:red">Divergência</h2><p>${data.msg}</p><button class="btn btn-edit" onclick="window.confirmNotification('divergence','${data.id}')">Ver</button>`;
+        p.innerHTML = `<h2 style="color:red">Divergência</h2><p>${_h(data.msg)}</p><button class="btn btn-edit" onclick="window.confirmNotification('divergence','${data.id}')">Ver</button>`;
     }
 };
 
@@ -1368,7 +1399,7 @@ window.renderUserList = function() {
             : `<button class="btn btn-edit btn-small" onclick="window.removeUser('${u.username}')" style="color:red; border-color:red;">Remover</button>`;
         let secDisplay = u.sector || '';
         if (u.subType) secDisplay += ` (${u.subType})`;
-        tbody.innerHTML += `<tr><td><b>${u.username}</b></td><td>${u.role}</td><td>${secDisplay}</td><td>${btn}</td></tr>`;
+        tbody.innerHTML += `<tr><td><b>${_h(u.username)}</b></td><td>${_h(u.role)}</td><td>${_h(secDisplay)}</td><td>${btn}</td></tr>`;
     });
 };
 
@@ -1471,10 +1502,10 @@ window.openReportDetails = function(indexOrId, typeOverride) {
     if (type === 'mapas') {
         html = `
             <div class="detail-group">
-                <p><strong>ID do Mapa:</strong> #${item.id}</p>
-                <p><strong>Data:</strong> ${item.date.split('-').reverse().join('/')}</p>
-                <p><strong>Placa:</strong> <span class="badge-code">${item.placa}</span></p>
-                <p><strong>Setor:</strong> ${item.setor}</p>
+                <p><strong>ID do Mapa:</strong> #${_h(item.id)}</p>
+                <p><strong>Data:</strong> ${_dtBR(item.date)}</p>
+                <p><strong>Placa:</strong> <span class="badge-code">${_h(item.placa)}</span></p>
+                <p><strong>Setor:</strong> ${_h(item.setor)}</p>
                 <p><strong>Status:</strong> ${item.launched ? '<span style="color:green">Lançado</span>' : 'Rascunho'}</p>
                 <p><strong>Tipo de Assinatura:</strong> ${item.manualSignature ? '<span class="badge-code" style="background:rgba(30,58,138,0.1); color:#1e3a8a; font-weight:bold;">Manual (Canvas)</span>' : 'Digital (Texto)'}</p>
                 ${item.divergence ? `<p style="color:red; font-weight:bold;"><i class="fas fa-triangle-exclamation"></i> Contém Divergência Ativa</p>` : ''}
@@ -1486,7 +1517,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
         if (item.rows) {
             item.rows.forEach(r => {
                 if (r.desc) {
-                    html += `<div style="border-bottom:1px solid #e5e5e5; padding:5px 0; font-size:0.85rem;"><b>${r.desc}</b><br><span style="color:#666;">NF: ${r.nf || 'S/N'} | Qtd Conferida: ${r.qty || 0}</span></div>`;
+                    html += `<div style="border-bottom:1px solid #e5e5e5; padding:5px 0; font-size:0.85rem;"><b>${_h(r.desc)}</b><br><span style="color:#666;">NF: ${_h(r.nf || 'S/N')} | Qtd Conferida: ${_h(r.qty || 0)}</span></div>`;
                 }
             });
         }
@@ -1498,7 +1529,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             sigsHtml += `
                 <div style="flex: 1; text-align: center; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px; background: #fff;">
                     <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Assinatura Recebimento</span>
-                    ${item.signatures.receb.startsWith('data:image/') ? `<img src="${item.signatures.receb}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${item.signatures.receb}</b>`}
+                    ${item.signatures.receb.startsWith('data:image/') ? `<img src="${item.signatures.receb}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.receb)}</b>`}
                 </div>
             `;
         }
@@ -1506,7 +1537,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             sigsHtml += `
                 <div style="flex: 1; text-align: center; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px; background: #fff;">
                     <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Assinatura Conferência</span>
-                    ${item.signatures.conf.startsWith('data:image/') ? `<img src="${item.signatures.conf}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${item.signatures.conf}</b>`}
+                    ${item.signatures.conf.startsWith('data:image/') ? `<img src="${item.signatures.conf}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.conf)}</b>`}
                 </div>
             `;
         }
@@ -1530,10 +1561,10 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                     <small style="color:#666; text-transform:uppercase;">Diferença Consolidada</small>
                 </div>
                 <div class="form-grid">
-                    <div><strong>Produto:</strong><br>${item.prod}</div>
-                    <div><strong>Fornecedor:</strong><br>${item.forn}</div>
+                    <div><strong>Produto:</strong><br>${_h(item.prod)}</div>
+                    <div><strong>Fornecedor:</strong><br>${_h(item.forn)}</div>
                     <div><strong>Última Ocorrência:</strong><br>${item.date ? item.date.split('-').reverse().join('/') : '---'}</div>
-                    <div><strong>Notas Fiscais:</strong><br>${item.nf}</div>
+                    <div><strong>Notas Fiscais:</strong><br>${_h(item.nf)}</div>
                 </div>
                 <div style="background:#f1f5f9; padding:15px; border-radius:8px; margin-top:15px;">
                     <div style="display:flex; justify-content:space-between;"><span>Total na Nota (Fiscal):</span><strong>${item.qnf}</strong></div>
@@ -1548,6 +1579,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                     const associatedMap = window.mapData.find(m => m.id === gk.mapId);
                     if (associatedMap) {
                         const rowItem = associatedMap.rows[gk.rowIdx];
+                        if (!rowItem) return;
                         const diffVal = (parseFloat(rowItem.qty) || 0) - (parseFloat(rowItem.qty_nf) || 0);
                         const diffSignal = diffVal > 0 ? '+' : '';
                         const diffColorVal = diffVal > 0 ? 'green' : 'red';
@@ -1555,8 +1587,8 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                         html += `
                             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:6px; font-size:0.85rem; color:var(--text-main);">
                                 <div>
-                                    <b>Mapa: #${associatedMap.id}</b> (${associatedMap.date ? associatedMap.date.split('-').reverse().join('/') : '---'})<br>
-                                    <span style="color:var(--text-muted);">Placa: ${associatedMap.placa} | NF: ${rowItem.nf || 'S/N'}</span>
+                                    <b>Mapa: #${_h(associatedMap.id)}</b> (${associatedMap.date ? associatedMap.date.split('-').reverse().join('/') : '---'})<br>
+                                    <span style="color:var(--text-muted);">Placa: ${_h(associatedMap.placa)} | NF: ${_h(rowItem.nf || 'S/N')}</span>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="color:${diffColorVal}; font-weight:bold;">${diffSignal}${diffVal}</span>
@@ -1576,10 +1608,10 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                     <small style="color:#666; text-transform:uppercase;">Diferença Encontrada</small>
                 </div>
                 <div class="form-grid">
-                    <div><strong>Produto:</strong><br>${item.prod}</div>
-                    <div><strong>Fornecedor:</strong><br>${item.forn}</div>
-                    <div><strong>Data:</strong><br>${item.date.split('-').reverse().join('/')}</div>
-                    <div><strong>Nota Fiscal:</strong><br>${item.nf}</div>
+                    <div><strong>Produto:</strong><br>${_h(item.prod)}</div>
+                    <div><strong>Fornecedor:</strong><br>${_h(item.forn)}</div>
+                    <div><strong>Data:</strong><br>${_dtBR(item.date)}</div>
+                    <div><strong>Nota Fiscal:</strong><br>${_h(item.nf)}</div>
                 </div>
                 <div style="background:#f1f5f9; padding:15px; border-radius:8px; margin-top:15px;">
                     <div style="display:flex; justify-content:space-between;"><span>Quantidade na Nota (Fiscal):</span><strong>${item.qnf}</strong></div>
@@ -1592,11 +1624,11 @@ window.openReportDetails = function(indexOrId, typeOverride) {
         const difStyle = item.difKg !== 0 ? (item.difKg > 0 ? 'color:green' : 'color:red') : 'color:#666';
         html = `
             <div class="form-grid">
-                <div><strong>Placa:</strong> <span class="badge-code">${item.placa}</span></div>
-                <div><strong>Data:</strong> ${new Date(item.date).toLocaleDateString()}</div>
-                <div class="form-full"><strong>Empresa:</strong> ${item.empresa}</div>
-                <div class="form-full"><strong>Produto:</strong> ${item.produto}</div>
-                <div class="form-full"><strong>Nota Fiscal:</strong> ${item.nf || 'S/N'}</div>
+                <div><strong>Placa:</strong> <span class="badge-code">${_h(item.placa)}</span></div>
+                <div><strong>Data:</strong> ${_dtBR(item.date)}</div>
+                <div class="form-full"><strong>Empresa:</strong> ${_h(item.empresa)}</div>
+                <div class="form-full"><strong>Produto:</strong> ${_h(item.produto)}</div>
+                <div class="form-full"><strong>Nota Fiscal:</strong> ${_h(item.nf || 'S/N')}</div>
             </div>
             <hr style="margin:15px 0; border-color:#eee;">
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; background:#f8fafc; padding:15px; border-radius:8px;">
@@ -1608,7 +1640,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             <div style="text-align:center; margin-top:15px; font-weight:bold; ${difStyle}; font-size:1.1rem;">
                 Diferença: ${item.difKg} Kg (${item.difPerc}%)
             </div>
-            ${item.notes ? `<p style="margin-top:15px; background:#fffbeb; padding:10px; border:1px solid #fcd34d; border-radius:4px;"><i class="fas fa-sticky-note"></i> ${item.notes}</p>` : ''}
+            ${item.notes ? `<p style="margin-top:15px; background:#fffbeb; padding:10px; border:1px solid #fcd34d; border-radius:4px;"><i class="fas fa-sticky-note"></i> ${_h(item.notes)}</p>` : ''}
         `;
         buttons = `<button class="btn btn-save" onclick="window.goToWeightView('${item.date}')"><i class="fas fa-weight"></i> IR PARA PESAGEM</button>`;
     } else if (type === 'patio' || type === 'carregamento') {
@@ -1639,7 +1671,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             }
 
             customPatioHtml = `
-                <div><strong>Entrada:</strong><br> ${entradaTime ? entradaTime.toLocaleString() : '---'}</div>
+                <div><strong>Entrada:</strong><br> ${_dtBR(item.entrada)}</div>
                 <div><strong>Tempo Fila:</strong><br> ${filaDuration}</div>
                 <div><strong>Tempo Dentro:</strong><br> ${dentroDuration}</div>
                 <div><strong>Tempo Total:</strong><br> ${totalDuration}</div>
@@ -1648,18 +1680,18 @@ window.openReportDetails = function(indexOrId, typeOverride) {
 
         html = `
             <div class="form-grid">
-                <div><strong>Placa:</strong> <span class="badge-code">${item.placa || item.carretas}</span></div>
-                <div><strong>Status:</strong> ${item.status}</div>
-                <div class="form-full"><strong>Empresa/Mot:</strong> ${item.empresa || item.motorista}</div>
-                <div><strong>Chegada/Check-in:</strong><br> ${item.chegada || item.checkin ? new Date(item.chegada || item.checkin).toLocaleString() : '---'}</div>
-                <div><strong>Saída/Fim:</strong><br> ${item.saida || item.checkout ? new Date(item.saida || item.checkout).toLocaleString() : '-'}</div>
+                <div><strong>Placa:</strong> <span class="badge-code">${_h(item.placa || [item.cavalo].concat(item.carretas || []).filter(Boolean).join(', '))}</span></div>
+                <div><strong>Status:</strong> ${_h(item.status)}</div>
+                <div class="form-full"><strong>Empresa/Mot:</strong> ${_h(item.empresa || item.motorista)}</div>
+                <div><strong>Chegada/Check-in:</strong><br> ${_dtBR(item.chegada || item.checkin)}</div>
+                <div><strong>Saída/Fim:</strong><br> ${item.saida || item.checkout ? _dtBR(item.saida || item.checkout) : '-'}</div>
                 ${customPatioHtml}
             </div>
         `;
-        if (isPatio && item.cargas) {
+        if (isPatio && item.cargas && item.cargas[0] && Array.isArray(item.cargas[0].produtos)) {
             html += `<hr style="margin:15px 0;"><h5>Cargas:</h5><ul style="list-style:none; padding:0;">`;
             item.cargas[0].produtos.forEach(p => {
-                html += `<li style="padding:5px 0; border-bottom:1px dashed #eee;">${p.nome} (NF: ${p.nf})</li>`;
+                html += `<li style="padding:5px 0; border-bottom:1px dashed #eee;">${_h(p.nome)} (NF: ${_h(p.nf || 'S/N')})</li>`;
             });
             html += `</ul>`;
         }
@@ -2050,7 +2082,7 @@ window.loadAccountRequests = function() {
     }
     container.innerHTML = pending.map(r => `
         <div style="padding:8px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
-            <div><b>${r.user || r.requester || '---'}</b><br><small>${r.timestamp ? new Date(r.timestamp).toLocaleString() : '--'}</small></div>
+            <div><b>${_h(r.user || r.requester || '---')}</b><br><small>${r.timestamp ? _dtBR(r.timestamp) : '--'}</small></div>
             <button class="btn btn-save btn-small" onclick="window.openUnifiedApproval('${r.id}')">Analisar</button>
         </div>
     `).join('');
@@ -2185,8 +2217,9 @@ window.addToSlot = function(slotIndex, chartType) {
         const days = [];
         const counts = [];
         for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
+            // Dias no fuso de Brasília, igual às chegadas gravadas com getBrazilTime
+            const d = new Date(window.getBrazilTime());
+            d.setUTCDate(d.getUTCDate() - i);
             const ds = d.toISOString().split('T')[0];
             days.push(ds.slice(5).split('-').reverse().join('/'));
             counts.push(window.patioData.filter(t => (t.chegada || '').startsWith(ds)).length);

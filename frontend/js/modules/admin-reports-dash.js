@@ -502,6 +502,10 @@ window.switchRepTab = function(type) {
     window.generateAdvancedReport();
 };
 
+// Escape e data/hora para o relatório (os horários já estão no fuso de Brasília, gerados por getBrazilTime)
+const _rh = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const _rdt = (iso) => { if (!iso) return '---'; const t = String(iso); const d = t.slice(0, 10).split('-').reverse().join('/'); return t.length > 10 ? d + ' ' + t.slice(11, 16) : d; };
+
 window.generateAdvancedReport = function() {
     const t = document.getElementById('repType').value;
     const s = document.getElementById('repDateStart').value;
@@ -626,24 +630,24 @@ window.generateAdvancedReport = function() {
                 dentroDuration = window.formatDuration(limitDentro - entradaTime);
             }
 
-            const chegadaStr = chegadaTime ? chegadaTime.toLocaleString('pt-BR') : '---';
-            const entradaStr = entradaTime ? entradaTime.toLocaleString('pt-BR') : '---';
-            const saidaStr = saidaTime ? saidaTime.toLocaleString('pt-BR') : '---';
+            const chegadaStr = _rdt(i.chegada);
+            const entradaStr = _rdt(i.entrada);
+            const saidaStr = _rdt(i.saida);
 
-            html += `<td>${chegadaStr}</td><td>${entradaStr}</td><td>${saidaStr}</td><td>${filaDuration}</td><td>${dentroDuration}</td><td>${i.empresa}</td><td><span class="badge-code">${i.placa}</span></td><td><span style="background:${statusBg}; color:${statusColor}; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${i.status}</span></td>`;
+            html += `<td>${chegadaStr}</td><td>${entradaStr}</td><td>${saidaStr}</td><td>${filaDuration}</td><td>${dentroDuration}</td><td>${_rh(i.empresa)}</td><td><span class="badge-code">${_rh(i.placa)}</span></td><td><span style="background:${statusBg}; color:${statusColor}; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${_rh(i.status)}</span></td>`;
         } else if (t === 'mapas') {
             const isLaunched = i.launched;
             const statusBg = isLaunched ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)';
             const statusColor = isLaunched ? '#10b981' : '#f59e0b';
-            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span class="badge-code">${i.placa}</span></td><td>${i.rows?.[0]?.forn || '---'}</td><td><span style="background:${statusBg}; color:${statusColor}; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${isLaunched ? 'Lançado' : 'Rascunho'}</span></td>`;
+            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span class="badge-code">${_rh(i.placa)}</span></td><td>${_rh(i.rows?.[0]?.forn || '---')}</td><td><span style="background:${statusBg}; color:${statusColor}; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${isLaunched ? 'Lançado' : 'Rascunho'}</span></td>`;
         } else if (t === 'materia-prima') {
-            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span style="cursor:help; font-weight:600; color:var(--primary);" data-fullname="${i.produto}">${window.formatProductName(i.produto)}</span></td><td><span class="badge-code">${i.placa}</span></td><td><b style="color:var(--primary);">${(i.liq || 0).toLocaleString()} Kg</b></td>`;
+            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span style="cursor:help; font-weight:600; color:var(--primary);" data-fullname="${_rh(i.produto)}">${_rh(window.formatProductName(i.produto))}</span></td><td><span class="badge-code">${_rh(i.placa)}</span></td><td><b style="color:var(--primary);">${(i.liq || 0).toLocaleString()} Kg</b></td>`;
         } else if (t === 'divergencias') {
             const diffColor = i.diff > 0 ? '#10b981' : '#ef4444';
             const signal = i.diff > 0 ? '+' : '';
-            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span style="cursor:help; font-weight:600; color:var(--primary);" data-fullname="${i.prod}">${window.formatProductName(i.prod)}</span></td><td><b>NF: ${i.nf}</b></td><td><b style="color:${diffColor}; font-size:0.95rem;">${signal}${i.diff}</b></td>`;
+            html += `<td>${i.date ? i.date.split('-').reverse().join('/') : '---'}</td><td><span style="cursor:help; font-weight:600; color:var(--primary);" data-fullname="${_rh(i.prod)}">${_rh(window.formatProductName(i.prod))}</span></td><td><b>NF: ${_rh(i.nf)}</b></td><td><b style="color:${diffColor}; font-size:0.95rem;">${signal}${i.diff}</b></td>`;
         } else {
-            html += `<td>${new Date(i.checkin).toLocaleString('pt-BR')}</td><td>${i.motorista}</td><td><span style="background:rgba(0,0,0,0.05); padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${i.status}</span></td>`;
+            html += `<td>${_rdt(i.checkin)}</td><td>${_rh(i.motorista)}</td><td><span style="background:rgba(0,0,0,0.05); padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.75rem;">${_rh(i.status)}</span></td>`;
         }
         
         html += '</tr>';
@@ -1030,21 +1034,21 @@ window.renderCadastros = function() {
                     </h4>
                     <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:15px;">
                         ${filtered.map(r => {
-                            const dateStr = r.timestamp ? new Date(r.timestamp).toLocaleString('pt-BR') : 'Sem data';
+                            const dateStr = r.timestamp ? _rdt(r.timestamp) : 'Sem data';
                             const requester = r.requester || r.user || 'Desconhecido';
                             
                             let detailsHtml = '';
                             if (r.data) {
-                                const sup = r.data.supplier?.name || '---';
+                                const sup = _rh(r.data.supplier?.name || r.data.fornecedor?.nome || '---');
                                 const supNew = !r.data.supplier?.id ? '<span style="color:#d97706; font-size:0.75rem; font-weight:bold;">[NOVO]</span>' : '';
                                 
-                                const carr = r.data.carrier?.name || '---';
+                                const carr = _rh(r.data.carrier?.name || r.data.transportadora?.nome || '---');
                                 const carrNew = !r.data.carrier?.id && carr !== '---' ? '<span style="color:#d97706; font-size:0.75rem; font-weight:bold;">[NOVO]</span>' : '';
                                 
-                                const mot = r.data.driver?.name || '---';
+                                const mot = _rh(r.data.driver?.name || r.data.motorista?.nome || '---');
                                 const motNew = !r.data.driver?.id ? '<span style="color:#d97706; font-size:0.75rem; font-weight:bold;">[NOVO]</span>' : '';
                                 
-                                const plate = r.data.plate?.number || '---';
+                                const plate = _rh(r.data.plate?.number || r.data.placa?.numero || '---');
                                 const plateNew = !r.data.plate?.id ? '<span style="color:#d97706; font-size:0.75rem; font-weight:bold;">[NOVO]</span>' : '';
 
                                 detailsHtml = `
@@ -1067,7 +1071,7 @@ window.renderCadastros = function() {
                                             <span style="font-size:0.75rem; color:var(--text-muted);">${dateStr}</span>
                                         </div>
                                         <div style="font-size:0.9rem; color:var(--text-main);">
-                                            Solicitante: <b>${requester}</b>
+                                            Solicitante: <b>${_rh(requester)}</b>
                                         </div>
                                         ${detailsHtml}
                                     </div>
@@ -1117,16 +1121,16 @@ window.renderCadastros = function() {
     body.innerHTML = filtered.map(item => {
         let cols = '';
         if (type === 'fornecedor') {
-            cols = `<td>${item.nome || '---'}</td><td>${item.apelido || '---'}</td><td>${item.cnpj || '---'}</td>`;
+            cols = `<td>${_rh(item.nome || '---')}</td><td>${_rh(item.apelido || '---')}</td><td>${_rh(item.cnpj || '---')}</td>`;
         } else if (type === 'transportadora') {
-            cols = `<td>${item.nome || '---'}</td><td>${item.apelido || '---'}</td><td>${item.cnpj || '---'}</td>`;
+            cols = `<td>${_rh(item.nome || '---')}</td><td>${_rh(item.apelido || '---')}</td><td>${_rh(item.cnpj || '---')}</td>`;
         } else if (type === 'motorista') {
-            cols = `<td>${item.nome || '---'}</td><td>${item.doc || '---'}</td>`;
+            cols = `<td>${_rh(item.nome || '---')}</td><td>${_rh(item.doc || '---')}</td>`;
         } else if (type === 'placa') {
             const driver = window.driversData.find(d => d.id === item.driverId);
-            cols = `<td>${item.numero || '---'}</td><td>${driver ? driver.nome : '---'}</td>`;
+            cols = `<td>${_rh(item.numero || '---')}</td><td>${_rh(driver ? driver.nome : '---')}</td>`;
         } else if (type === 'produto') {
-            cols = `<td><b style="color:var(--primary)">${item.codigo || '---'}</b></td><td>${item.nome || '---'}</td>`;
+            cols = `<td><b style="color:var(--primary)">${_rh(item.codigo || item.CODPROD || '---')}</b></td><td>${_rh(item.nome || '---')}</td>`;
         }
         return `
             <tr>
@@ -1248,10 +1252,10 @@ window.renderProductsView = function() {
     // Render Table View
     body.innerHTML = paginated.map(p => `
         <tr>
-            <td><b style="color:var(--primary); font-family:monospace;">${p.codigo || '---'}</b></td>
-            <td><span style="font-weight:600; color:var(--text-main);" title="${p.nome}">${p.nome}</span></td>
+            <td><b style="color:var(--primary); font-family:monospace;">${_rh(p.codigo || '---')}</b></td>
+            <td><span style="font-weight:600; color:var(--text-main);" title="${_rh(p.nome)}">${_rh(p.nome)}</span></td>
             <td><b>${p.cargasCount || 0}</b></td>
-            <td>${p.lastSupplier || '---'}</td>
+            <td>${_rh(p.lastSupplier || '---')}</td>
             <td>
                 <button class="btn-icon-edit" onclick="window.openCadModal('produto','${p.id}')" title="Editar"><i class="fas fa-pen"></i></button>
                 <button class="btn-icon-remove" onclick="window.deleteCad('produto', '${p.id}')"><i class="fas fa-trash"></i></button>
@@ -1264,10 +1268,10 @@ window.renderProductsView = function() {
         grid.innerHTML = paginated.map(p => `
             <div class="prod-card">
                 <div class="prod-card-header">
-                    <span class="prod-sku-badge">SKU: ${p.codigo || 'S/C'}</span>
+                    <span class="prod-sku-badge">SKU: ${_rh(p.codigo || 'S/C')}</span>
                 </div>
                 <div class="prod-card-body">
-                    <h4 class="prod-card-title" style="cursor:help;" data-fullname="${p.nome}">${window.formatProductName(p.nome)}</h4>
+                    <h4 class="prod-card-title" style="cursor:help;" data-fullname="${_rh(p.nome)}">${_rh(window.formatProductName(p.nome))}</h4>
                     <div class="prod-card-stats">
                         <div class="prod-card-stat-row">
                             <span class="prod-card-stat-label">Cargas Recebidas:</span>
@@ -1275,7 +1279,7 @@ window.renderProductsView = function() {
                         </div>
                         <div class="prod-card-stat-row">
                             <span class="prod-card-stat-label">Último Fornecedor:</span>
-                            <span class="prod-card-stat-val">${p.lastSupplier || '---'}</span>
+                            <span class="prod-card-stat-val">${_rh(p.lastSupplier || '---')}</span>
                         </div>
                     </div>
                     <div class="prod-card-actions">
@@ -1352,9 +1356,9 @@ window.renderRequests = function() {
             let detailsHtml = '';
             if (req.type === 'edit') {
                 const mapObj = window.mapData ? window.mapData.find(x => x.id === req.mapId) : null;
-                const placaInfo = mapObj ? ` (Placa: ${mapObj.placa})` : '';
+                const placaInfo = mapObj ? ` (Placa: ${_rh(mapObj.placa)})` : '';
                 const partLabel = req.editPart === 'nf' ? 'Quantidade da NF' : 'Quantidade Contada';
-                detailsHtml = `Solicitação de liberação de edição para Mapa Cego${placaInfo}.<br>Parte a alterar: <strong>${partLabel}</strong>.<br>Justificativa: <em>"${req.justification || 'Sem justificativa'}"</em>`;
+                detailsHtml = `Solicitação de liberação de edição para Mapa Cego${placaInfo}.<br>Parte a alterar: <strong>${partLabel}</strong>.<br>Justificativa: <em>"${_rh(req.justification || 'Sem justificativa')}"</em>`;
             } else if (req.data) {
                 const parts = [];
                 // Suporte aos formatos antigo e novo de dados
@@ -1382,7 +1386,7 @@ window.renderRequests = function() {
                          <small style="color:#888; font-weight:500;"><i class="far fa-clock"></i> ${req.timestamp ? req.timestamp.slice(11, 16) + ' ' + req.timestamp.slice(8, 10) + '/' + req.timestamp.slice(5, 7) : '--:--'}</small>
                      </div>
                      <div style="font-size:0.9rem; color:var(--text-main); margin-top:2px;">
-                         Solicitado por: <b>${req.requester || req.user || '---'}</b>
+                         Solicitado por: <b>${_rh(req.requester || req.user || '---')}</b>
                      </div>
                      <p style="margin:0; font-size:0.85rem; color:var(--text-muted); line-height:1.4;">${detailsHtml}</p>
                      <button class="btn btn-save btn-small" style="width:100%; font-weight:700; margin-top:5px; border-radius:8px;" onclick="window.openUnifiedApproval('${req.id}')">
@@ -1437,7 +1441,7 @@ window.renderRequests = function() {
                             <span style="font-size:0.75rem; background:rgba(0,0,0,0.04); color:var(--text-muted); padding:2px 6px; border-radius:10px; font-weight:bold;">${statusLabel}</span>
                         </div>
                         <p style="margin:2px 0; font-size:0.85rem; color:var(--text-muted);">${detailsText}</p>
-                        <small style="color:#888; font-size:0.75rem;"><i class="far fa-clock"></i> Solicitante: <b>${req.requester || req.user || '---'}</b></small>
+                        <small style="color:#888; font-size:0.75rem;"><i class="far fa-clock"></i> Solicitante: <b>${_rh(req.requester || req.user || '---')}</b></small>
                     </div>
                 `;
             }).join('');
@@ -1472,11 +1476,15 @@ window.openUnifiedApproval = function(id) {
 
     // Suporte a ambos os formatos de requisição (novo e antigo)
     if (req.type === 'entrada_veiculo' && req.data && req.data.fornecedor) {
+        // Cadastros que já existiam entram com o id real (para os vínculos e para o pátio)
+        const up = (v) => String(v || '').toUpperCase().trim();
+        const idBy = (list, field, val) => ((list || []).find(x => up(x[field]) === up(val)) || {}).id || null;
+        const dt = req.data;
         req.data = {
-            supplier: { name: req.data.fornecedor.nome, id: req.data.fornecedor.isNew ? null : 'exists' },
-            carrier: { name: req.data.transportadora?.nome || '', id: req.data.transportadora?.isNew ? null : (req.data.transportadora?.active ? 'exists' : null) },
-            driver: { name: req.data.motorista.nome, id: req.data.motorista.isNew ? null : 'exists' },
-            plate: { number: req.data.placa.numero, id: req.data.placa.isNew ? null : 'exists' },
+            supplier: { name: dt.fornecedor.nome, id: dt.fornecedor.isNew ? null : idBy(window.suppliersData, 'nome', dt.fornecedor.nome) },
+            carrier: { name: dt.transportadora?.nome || '', id: dt.transportadora?.isNew || !dt.transportadora?.active ? null : (idBy(window.carriersData, 'nome', dt.transportadora.nome) || idBy(window.carriersData, 'apelido', dt.transportadora.nome)) },
+            driver: { name: dt.motorista?.nome || '', id: dt.motorista?.isNew ? null : idBy(window.driversData, 'nome', dt.motorista?.nome) },
+            plate: { number: dt.placa?.numero || '', id: dt.placa?.isNew ? null : idBy(window.platesData, 'numero', dt.placa?.numero) },
             newProducts: req.data.produtosNovos || []
         };
         req.type = 'complex_entry';

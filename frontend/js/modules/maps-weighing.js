@@ -5,6 +5,9 @@
 /**
  * Determina se o usuário logado tem permissão para acessar um determinado setor
  */
+// Escapa texto vindo de cadastro/XML antes de ir para innerHTML
+const _h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 window.hasSectorAccess = function(sector) {
     if (window.isAdmin || window.isEncarregado || window.isRecebimento) return true;
     if (!window.isConferente) return false;
@@ -67,7 +70,7 @@ window.updateMapState = function() {
  * Renderiza a lista lateral de mapas para a data selecionada
  */
 window.renderMapList = function() {
-    const fd = document.getElementById('mapListDateFilter').value;
+    const fd = document.getElementById('mapListDateFilter').value || window.getBrazilTime().split('T')[0];
     const l = document.getElementById('mapList');
     if(!l) return;
     l.innerHTML = '';
@@ -129,8 +132,8 @@ window.renderMapList = function() {
         }
 
         el.innerHTML = `
-            <div><b>${m.rows[0]?.forn || 'Diversos'}</b></div>
-            <small>${m.placa} • ${m.setor}</small>
+            <div><b>${_h(m.rows[0]?.forn || 'Diversos')}</b></div>
+            <small>${_h(m.placa)} • ${_h(m.setor)}</small>
             <div style="display:flex; align-items:center; gap:2px; margin-top:5px; flex-wrap:wrap;">
                 ${m.launched ? '<span style="color:#10b981; font-weight:bold; font-size:0.75rem;">Lançado</span>' : '<span style="color:#64748b; font-size:0.75rem;">Rascunho</span>'}
                 ${divBadge}
@@ -250,7 +253,7 @@ window.loadMap = function(id) {
     const banner = document.getElementById('divBanner');
     if (m.divergence) { 
         banner.style.display = 'block'; 
-        document.getElementById('divBannerText').innerHTML = `De: ${m.divergence.reporter}<br>"${m.divergence.reason}"`; 
+        document.getElementById('divBannerText').innerHTML = `De: ${_h(m.divergence.reporter)}<br>"${_h(m.divergence.reason)}"`; 
         document.getElementById('divResolveBtn').innerHTML = window.isRecebimento ? `<button class="btn btn-save" onclick="window.resolveDivergence('${m.id}')">Resolver</button>` : ''; 
     } else {
         banner.style.display = 'none';
@@ -361,7 +364,7 @@ window.renderRows = function(m) {
                 if (role === 'receb' && !window.isRecebimento) ro = true;
             }
             
-            let val = r[f] !== undefined ? r[f] : '';
+            let val = _h(r[f] !== undefined && r[f] !== null ? r[f] : '');
             if (window.isConferente && f === 'qty_nf' && !window.isAdmin && !window.isRecebimento) {
                 val = '---';
                 ro = true;
@@ -508,7 +511,7 @@ window.renderMateriaPrima = function() {
     const tb = document.getElementById('mpBody');
     if(!tb) return;
     tb.innerHTML = '';
-    const d = document.getElementById('mpDateFilter').value;
+    const d = document.getElementById('mpDateFilter').value || window.getBrazilTime().split('T')[0];
 
     window.mpData.filter(m => m.date === d).forEach(m => {
         const tr = document.createElement('tr');
@@ -539,8 +542,8 @@ window.renderMateriaPrima = function() {
 
         tr.innerHTML = `
         <td>${m.date ? m.date.split('-').reverse().join('/') : '---'}</td>
-        <td><b style="cursor:help; color:var(--primary);" data-fullname="${m.produto}">${window.formatProductName(m.produto)}</b><br><small style="color:var(--text-muted);">${m.empresa}</small></td>
-        <td><span class="badge-code">${m.placa}</span></td>
+        <td><b style="cursor:help; color:var(--primary);" data-fullname="${_h(m.produto)}">${_h(window.formatProductName(m.produto))}</b><br><small style="color:var(--text-muted);">${_h(m.empresa)}</small></td>
+        <td><span class="badge-code">${_h(m.placa)}</span></td>
         <td>${localBadge}</td>
         <td><b style="color:var(--text-muted);">${m.chegada ? m.chegada.slice(11, 16) : '-'}</b></td>
         <td><b style="color:var(--text-muted);">${m.entrada ? m.entrada.slice(11, 16) : '-'}</b></td>
@@ -551,7 +554,7 @@ window.renderMateriaPrima = function() {
         <td style="color:${m.difKg < 0 ? '#ef4444' : '#10b981'}; font-weight:bold; font-size:0.9rem;">${m.difKg > 0 ? '+' : ''}${parseFloat(diffFormatted).toLocaleString()} Kg</td>
         <td><b style="color:${m.difKg < 0 ? '#ef4444' : '#10b981'};">${m.difPerc}%</b>${alertBadge}</td>
         <td><b style="color:var(--text-muted);">${m.saida ? m.saida.slice(11, 16) : '-'}</b></td>
-        <td><b>NF: ${m.nf || 'S/N'}</b></td>`;
+        <td><b>NF: ${_h(m.nf || 'S/N')}</b></td>`;
         tb.appendChild(tr);
     });
 };
@@ -574,7 +577,7 @@ window.renderCarregamento = function() {
     const tb = document.getElementById('carrBody'); 
     if(!tb) return;
     tb.innerHTML = '';
-    const d = document.getElementById('carrDateFilter').value;
+    const d = document.getElementById('carrDateFilter').value || window.getBrazilTime().split('T')[0];
     
     window.carregamentoData.filter(c => c.status !== 'SAIU' || c.date === d).forEach(c => {
         const tr = document.createElement('tr');
@@ -602,9 +605,9 @@ window.renderCarregamento = function() {
 
         tr.innerHTML = `
             <td>${statusBadge}</td>
-            <td><b>${c.motorista}</b></td>
-            <td><span class="badge-code">${c.cavalo}</span></td>
-            <td>${(c.carretas || []).map(plat => `<span class="badge-code" style="background:rgba(0,0,0,0.03); color:var(--text-main); margin-right:4px;">${plat}</span>`).join('')}</td>
+            <td><b>${_h(c.motorista)}</b></td>
+            <td><span class="badge-code">${_h(c.cavalo)}</span></td>
+            <td>${(c.carretas || []).map(plat => `<span class="badge-code" style="background:rgba(0,0,0,0.03); color:var(--text-main); margin-right:4px;">${_h(plat)}</span>`).join('')}</td>
             <td><input type="number" style="${inputStyle}" value="${c.tara || 0}" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border-color)'" onchange="window.updateCarrWeight('${c.id}','tara',this.value)"></td>
             <td><input type="number" style="${inputStyle}" value="${c.bruto || 0}" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border-color)'" onchange="window.updateCarrWeight('${c.id}','bruto',this.value)"></td>
             <td><b style="color:var(--primary); font-size:0.9rem;">${(c.liq || 0).toLocaleString()} Kg</b></td>
@@ -659,10 +662,10 @@ window.showMapChangeHistory = function() {
     let html = `
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:15px; margin-bottom:15px;">
             <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                <strong>Placa:</strong> <span>${m.placa || 'Sem Placa'}</span>
+                <strong>Placa:</strong> <span>${_h(m.placa || 'Sem Placa')}</span>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                <strong>Setor:</strong> <span>${m.setor || 'Sem Setor'}</span>
+                <strong>Setor:</strong> <span>${_h(m.setor || 'Sem Setor')}</span>
             </div>
             <div style="display:flex; justify-content:space-between;">
                 <strong>Total de Edições:</strong> <span class="badge-code" style="background:rgba(6,182,212,0.1); color:#0891b2; font-weight:bold;">${m.changeCount || 0}x</span>
@@ -674,7 +677,7 @@ window.showMapChangeHistory = function() {
     m.changeHistory.forEach((h, hIdx) => {
         const dateFormatted = h.timestamp ? h.timestamp.slice(11, 16) + ' ' + h.timestamp.slice(8, 10) + '/' + h.timestamp.slice(5, 7) + '/' + h.timestamp.slice(0, 4) : 'Data Indisponível';
         
-        let changesList = (h.changes || []).map(c => `<li style="margin-left:20px; font-size:0.88rem; color:#475569; list-style-type:disc;">${c}</li>`).join('');
+        let changesList = (h.changes || []).map(c => `<li style="margin-left:20px; font-size:0.88rem; color:#475569; list-style-type:disc;">${_h(c)}</li>`).join('');
         if (!changesList) {
             changesList = '<li style="margin-left:20px; font-size:0.88rem; color:#94a3b8; list-style-type:disc;">Alterações gerais</li>';
         }
@@ -682,7 +685,7 @@ window.showMapChangeHistory = function() {
         html += `
             <div style="border-left:3px solid #06b6d4; padding-left:12px; margin-bottom:5px; background:rgba(6, 182, 212, 0.02); padding:10px 12px; border-radius:4px; border:1px solid #e2e8f0; border-left-width:3px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <span style="font-weight:bold; color:#0e7490;"><i class="fas fa-user-edit"></i> ${h.user || 'Usuário'}</span>
+                    <span style="font-weight:bold; color:#0e7490;"><i class="fas fa-user-edit"></i> ${_h(h.user || 'Usuário')}</span>
                     <span style="font-size:0.75rem; color:#64748b;"><i class="far fa-clock"></i> ${dateFormatted}</span>
                 </div>
                 <ul style="margin:0; padding:0;">

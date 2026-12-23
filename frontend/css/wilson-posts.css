@@ -1,6 +1,8 @@
 /* ==========================================================================
    CONTROLADORIA AW — FUNDOS COM AS CAMPANHAS DA ALIMENTOS WILSON
    Usado por js/wilson-posts.js (login e página inicial).
+   Regra das animações: só transform. Nada começa com opacity 0, assim, se o
+   navegador pausar a animação, a imagem continua aparecendo.
    ========================================================================== */
 
 .wpost {
@@ -8,12 +10,27 @@
     inset: 0;
     overflow: hidden;
     background-color: rgb(var(--wp-tint, 20, 20, 24));
-    background-size: cover;
-    background-position: center 28%;
-    background-repeat: no-repeat;
     pointer-events: none;
     user-select: none;
+    contain: paint;
 }
+/* Cada campanha é uma camada; a nova entra por cima da anterior */
+.wpost-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: rgb(var(--wp-tint, 20, 20, 24));
+}
+.wpost-layer.wpost-enter {
+    animation: wpEnter 1.6s cubic-bezier(0.65, 0, 0.25, 1) both;
+    box-shadow: -30px 0 60px rgba(0, 0, 0, 0.35);
+    z-index: 1;
+}
+@keyframes wpEnter {
+    from { transform: translate3d(100%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+}
+
 /* Fundo com zoom lento */
 .wpost-bg {
     position: absolute;
@@ -37,6 +54,7 @@
     filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
     animation: wpBob 6s ease-in-out infinite;
     transform-origin: center;
+    z-index: 3;
 }
 @keyframes wpBob {
     0%, 100% { transform: translateY(0) rotate(-1deg); }
@@ -61,7 +79,7 @@
 .wpost-side { height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.3)); animation: wpBob 9s ease-in-out infinite; }
 .wpost-splash { width: auto; opacity: 0.9; }
 
-/* Produtos em leque */
+/* Produtos em leque (sobem ao entrar: só deslocamento, sem sumir) */
 .wpost-packs {
     position: absolute;
     display: flex;
@@ -79,13 +97,13 @@
 }
 .wpost-packs .wpost-pack:nth-child(even) { animation-duration: 0.9s, 7s; animation-direction: normal, reverse; }
 @keyframes wpSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
-.wpost-packs .wpost-pack:nth-child(2) { animation-delay: 0.08s; }
-.wpost-packs .wpost-pack:nth-child(3) { animation-delay: 0.16s; }
-.wpost-packs .wpost-pack:nth-child(4) { animation-delay: 0.24s; }
-.wpost-packs .wpost-pack:nth-child(5) { animation-delay: 0.32s; }
-@keyframes wpRise { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+.wpost-packs .wpost-pack:nth-child(2) { animation-delay: 0.08s, 1s; }
+.wpost-packs .wpost-pack:nth-child(3) { animation-delay: 0.16s, 1s; }
+.wpost-packs .wpost-pack:nth-child(4) { animation-delay: 0.24s, 1s; }
+.wpost-packs .wpost-pack:nth-child(5) { animation-delay: 0.32s, 1s; }
+@keyframes wpRise { from { transform: translateY(30px); } to { transform: none; } }
 
-.wpost-shade { position: absolute; inset: 0; }
+.wpost-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 
 /* ---------- Página inicial (tela larga) ---------- */
 .wpost-home .wpost-logo { right: 8%; top: 5%; width: 13%; max-width: 230px; }
@@ -93,16 +111,41 @@
 .wpost-home .wpost-packs { right: 3%; bottom: -1%; height: min(54%, 24vw); width: 44%; }
 .wpost-home .wpost-side { right: 34%; bottom: 3%; width: 20%; max-width: 380px; }
 .wpost-home .wpost-splash { right: 10%; bottom: 14%; height: 58%; }
+/* Sombreado à esquerda: deixa o texto da página inicial legível sobre a foto */
 .wpost-home .wpost-shade {
     background:
-        linear-gradient(90deg, rgba(var(--wp-tint), 0.94) 0%, rgba(var(--wp-tint), 0.82) 34%, rgba(var(--wp-tint), 0.25) 58%, rgba(var(--wp-tint), 0) 72%),
-        linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0) 30%);
+        linear-gradient(90deg, rgba(var(--wp-tint), 0.95) 0%, rgba(var(--wp-tint), 0.86) 30%, rgba(var(--wp-tint), 0.55) 46%, rgba(var(--wp-tint), 0.12) 60%, rgba(var(--wp-tint), 0) 70%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 30%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 18%);
 }
-.wpost-home.wpost-oriental .wpost-packs { height: 60%; }
-.wpost-home.wpost-refresco .wpost-packs { height: min(36%, 10vw); width: 50%; }
+.wpost-home .wpost-oriental .wpost-packs { height: 60%; }
+.wpost-home .wpost-refresco .wpost-packs { height: min(36%, 10vw); width: 50%; }
+
+/* Telas médias: o texto ocupa mais espaço; o título da campanha sai e a arte vai para a direita */
+@media (max-width: 1200px) {
+    .wpost-home .wpost-title,
+    .wpost-home .wpost-side,
+    .wpost-home .wpost-splash { display: none; }
+    .wpost-home .wpost-logo { right: 4%; top: 4%; width: 15%; max-width: 170px; }
+    .wpost-home .wpost-layer .wpost-packs { right: -4%; width: 46%; height: min(42%, 30vw); }
+    .wpost-home .wpost-shade {
+        background:
+            linear-gradient(90deg, rgba(var(--wp-tint), 0.95) 0%, rgba(var(--wp-tint), 0.88) 45%, rgba(var(--wp-tint), 0.45) 70%, rgba(var(--wp-tint), 0.1) 88%),
+            linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 30%);
+    }
+}
+/* Celular: só o fundo, o logo e os produtos discretos atrás dos atalhos */
+@media (max-width: 700px) {
+    .wpost-home .wpost-float { display: none; }
+    .wpost-home .wpost-logo { width: 26%; max-width: 120px; top: 2.5%; right: 5%; }
+    .wpost-home .wpost-layer .wpost-packs { right: -10%; width: 80%; height: 30%; bottom: -2%; }
+    .wpost-home .wpost-shade {
+        background:
+            linear-gradient(180deg, rgba(var(--wp-tint), 0.55) 0%, rgba(var(--wp-tint), 0.9) 30%, rgba(var(--wp-tint), 0.92) 80%, rgba(var(--wp-tint), 0.6) 100%);
+    }
+}
 
 /* ---------- Login (painel da marca) ---------- */
-.wpost-login { background-position: center 20%; }
 .wpost-login .wpost-logo { right: 6%; top: 4%; width: 24%; max-width: 190px; }
 .wpost-login .wpost-title { left: 8%; top: 17%; width: 64%; max-width: 480px; }
 .wpost-login .wpost-packs { left: 4%; right: 4%; bottom: 23%; height: min(40%, 21vw); }
@@ -113,11 +156,12 @@
         rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 14%,
         rgba(0, 0, 0, 0) 56%, rgba(var(--wp-tint), 0.86) 78%, rgba(var(--wp-tint), 0.97) 100%);
 }
-.wpost-login.wpost-refresco .wpost-packs { height: min(30%, 10.5vw); }
-.wpost-login.wpost-refresco .wpost-pack:nth-child(5) { display: none; }
-.wpost-login.wpost-refresco .wpost-side { left: auto; right: 0; bottom: 44%; width: 30%; }
+.wpost-login .wpost-refresco .wpost-packs { height: min(30%, 10.5vw); }
+.wpost-login .wpost-refresco .wpost-pack:nth-child(5) { display: none; }
+.wpost-login .wpost-refresco .wpost-side { left: auto; right: 0; bottom: 44%; width: 30%; }
 .wpost-login .wpost-float:nth-child(n+4) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .wpost-bg, .wpost-logo, .wpost-title, .wpost-side, .wpost-float, .wpost-packs .wpost-pack { animation: none; }
+    .wpost-bg, .wpost-logo, .wpost-title, .wpost-side, .wpost-float, .wpost-packs .wpost-pack, .wpost-layer.wpost-enter { animation: none; }
 }
+body.fast-mode .wpost-bg, body.fast-mode .wpost-float, body.fast-mode .wpost-packs .wpost-pack { animation: none; }

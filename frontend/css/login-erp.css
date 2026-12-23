@@ -4,9 +4,9 @@
    ========================================================================== */
 
 :root {
-    --a-primary: #b91c1c;
-    --a-primary-hover: #991b1b;
-    --a-ring: rgba(185, 28, 28, 0.18);
+    --a-primary: #c2413b;
+    --a-primary-hover: #a8352f;
+    --a-ring: rgba(194, 65, 59, 0.18);
     --a-nav: #1f1c1a;
     --a-text: #1e293b;
     --a-muted: #64748b;
@@ -76,7 +76,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
 .auth-features i {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 3px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -150,7 +150,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     margin: 0;
     padding: 0 12px;
     border: 1px solid var(--a-border);
-    border-radius: 8px;
+    border-radius: 3px;
     background: #fff;
     color: var(--a-text);
     font: inherit;
@@ -175,7 +175,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     width: 32px;
     height: 32px;
     border: none;
-    border-radius: 6px;
+    border-radius: 3px;
     background: transparent;
     color: #94a3b8;
     cursor: pointer;
@@ -191,7 +191,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     height: 44px;
     margin: 8px 0 0;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--a-primary);
     color: #fff;
     font: inherit;
@@ -228,7 +228,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     width: 440px;
     max-width: calc(100vw - 32px);
     padding: 26px 28px;
-    border-radius: 12px;
+    border-radius: 4px;
     background: #fff;
     border: 1px solid #e2e8f0;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
@@ -246,7 +246,7 @@ body.electron .auth-shell { height: calc(100vh - 38px); }
     height: 40px;
     padding: 0 16px;
     border: 1px solid var(--a-border);
-    border-radius: 8px;
+    border-radius: 3px;
     background: #fff;
     color: var(--a-text);
     font: inherit;
@@ -297,7 +297,7 @@ html body { display: block !important; width: 100% !important; }
 .auth-brand-top {
     align-self: flex-start;
     padding: 8px 14px 8px 8px;
-    border-radius: 12px;
+    border-radius: 4px;
     background: rgba(31, 28, 26, 0.6);
     backdrop-filter: blur(6px);
     border: 1px solid rgba(255, 255, 255, 0.12);

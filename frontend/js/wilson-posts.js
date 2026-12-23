@@ -2,15 +2,21 @@
 // CONTROLADORIA AW — FUNDOS COM AS CAMPANHAS DA ALIMENTOS WILSON
 // Monta um "post" com as imagens da home do site alimentoswilson.com.br
 // (fundo, título, produtos e ingredientes flutuantes). Como no site,
-// a cada carregamento uma das três campanhas é sorteada.
+// a cada carregamento uma das três campanhas é sorteada e, depois, elas
+// se revezam sozinhas (a nova campanha desliza por cima da anterior).
 //
 // Uso: <div data-wilson-post="login"></div> ou data-wilson-post="home".
 // As imagens ficam em frontend/public/Imgs/wilson (servidas em /Imgs/wilson).
+//
+// Animações só com transform: se o navegador pausar a animação (aba em
+// segundo plano, modo econômico), a campanha anterior continua visível
+// por baixo e a tela nunca fica apagada.
 // =========================================================================
 (function () {
     'use strict';
 
     const BASE = '/Imgs/wilson/';
+    const ROTATE_MS = 24000; // tempo de cada campanha na tela
 
     const THEMES = [
         {
@@ -57,12 +63,15 @@
         { l: 66, t: 42, w: 5, r: 40, d: 1.7 }
     ];
 
-    function pickTheme(force) {
+    const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function pickTheme(force, exceptId) {
         if (force) {
             const t = THEMES.find(x => x.id === force);
             if (t) return t;
         }
-        return THEMES[Math.floor(Math.random() * THEMES.length)];
+        const pool = exceptId ? THEMES.filter(x => x.id !== exceptId) : THEMES;
+        return pool[Math.floor(Math.random() * pool.length)];
     }
 
     function img(file, cls, style) {
@@ -76,22 +85,17 @@
         return el;
     }
 
-    function render(host, opts) {
-        if (!host) return null;
-        opts = opts || {};
-        const theme = pickTheme(opts.theme);
-        const variant = opts.variant || host.dataset.wilsonPost || 'home';
-
-        host.innerHTML = '';
-        host.classList.add('wpost', 'wpost-' + variant, 'wpost-' + theme.id);
-        host.style.setProperty('--wp-tint', theme.tint);
-        host.style.backgroundImage = '';
-        host.setAttribute('aria-hidden', 'true');
+    // Uma camada completa (fundo + peças + sombreado) de uma campanha
+    function buildLayer(theme) {
+        const layer = document.createElement('div');
+        layer.className = 'wpost-layer wpost-' + theme.id;
+        layer.style.setProperty('--wp-tint', theme.tint);
+        layer.dataset.theme = theme.id;
 
         const bg = document.createElement('div');
         bg.className = 'wpost-bg';
         bg.style.backgroundImage = `url("${BASE + theme.bg}")`;
-        host.appendChild(bg);
+        layer.appendChild(bg);
 
         const stage = document.createElement('div');
         stage.className = 'wpost-stage';
@@ -119,9 +123,80 @@
         const shade = document.createElement('div');
         shade.className = 'wpost-shade';
 
-        host.appendChild(stage);
-        host.appendChild(shade);
+        layer.appendChild(stage);
+        layer.appendChild(shade);
+        return layer;
+    }
+
+    // Pré-carrega o fundo da próxima campanha para a troca não piscar
+    function preload(theme) {
+        return new Promise(resolve => {
+            const im = new Image();
+            im.onload = im.onerror = () => resolve();
+            im.src = BASE + theme.bg;
+        });
+    }
+
+    function setHostTheme(host, theme) {
+        THEMES.forEach(t => host.classList.remove('wpost-' + t.id));
+        host.classList.add('wpost-' + theme.id);
+        host.style.setProperty('--wp-tint', theme.tint);
         host.dataset.wilsonTheme = theme.id;
+    }
+
+    // Troca para outra campanha: a nova camada entra por cima deslizando;
+    // a antiga só é removida quando a entrada termina.
+    function next(host, force) {
+        if (!host || !host.classList.contains('wpost')) return null;
+        const current = host.querySelector('.wpost-layer:last-of-type');
+        const theme = pickTheme(force, host.dataset.wilsonTheme);
+        return preload(theme).then(() => {
+            const layer = buildLayer(theme);
+            const old = [...host.querySelectorAll('.wpost-layer')];
+            const finish = () => {
+                old.forEach(o => o.remove());
+                layer.classList.remove('wpost-enter');
+            };
+            if (current && !reduceMotion()) {
+                layer.classList.add('wpost-enter');
+                layer.addEventListener('animationend', e => { if (e.target === layer) finish(); });
+                // garantia: se o evento não vier (aba oculta), limpa depois
+                setTimeout(() => { if (layer.isConnected && !document.hidden) finish(); }, 4000);
+            }
+            host.appendChild(layer);
+            setHostTheme(host, theme);
+            if (!current || reduceMotion()) finish();
+            return theme;
+        });
+    }
+
+    function startRotation(host) {
+        stopRotation(host);
+        if (THEMES.length < 2) return;
+        host._wpTimer = setInterval(() => {
+            // não troca com a aba escondida nem com a página inicial oculta
+            if (document.hidden || !host.isConnected || host.offsetParent === null) return;
+            next(host);
+        }, ROTATE_MS);
+    }
+
+    function stopRotation(host) {
+        if (host && host._wpTimer) { clearInterval(host._wpTimer); host._wpTimer = null; }
+    }
+
+    function render(host, opts) {
+        if (!host) return null;
+        opts = opts || {};
+        const theme = pickTheme(opts.theme);
+        const variant = opts.variant || host.dataset.wilsonPost || 'home';
+
+        host.innerHTML = '';
+        host.classList.add('wpost', 'wpost-' + variant);
+        host.style.backgroundImage = '';
+        host.setAttribute('aria-hidden', 'true');
+        host.appendChild(buildLayer(theme));
+        setHostTheme(host, theme);
+        if (opts.rotate !== false) startRotation(host);
         return theme;
     }
 
@@ -131,7 +206,7 @@
         });
     }
 
-    window.WilsonPosts = { THEMES, render, autoRender };
+    window.WilsonPosts = { THEMES, render, autoRender, next, startRotation, stopRotation };
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', autoRender);

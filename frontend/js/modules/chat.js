@@ -2,6 +2,9 @@
 // MÓDULO DE CHAT EM TEMPO REAL - WILSON SYSTEM
 // ==========================================================================
 
+// Escapa nomes e textos de mensagens antes de ir para innerHTML
+const _ch = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 // Estado interno do Chat
 window.activeChatId = 'global'; // Chat Geral por padrão
 window.chatUnreadCounts = {};
@@ -801,11 +804,11 @@ window.renderChatSidebar = function() {
     let globalPreview = 'Canal Público da Empresa';
     if (lastGlobalMsg) {
         const prefix = lastGlobalMsg.sender === loggedInUser ? 'Você: ' : `${lastGlobalMsg.sender}: `;
-        globalPreview = lastGlobalMsg.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastGlobalMsg.text}`;
+        globalPreview = _ch(lastGlobalMsg.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastGlobalMsg.text || ''}`);
     }
     
     const isGlobalPinned = pinnedList.includes('global');
-    const displayGlobalName = nicknames['global'] || 'Chat Geral (Todos)';
+    const displayGlobalName = _ch(nicknames['global'] || 'Chat Geral (Todos)');
     
     html += `
         <div class="chat-user-item ${isGlobalActive ? 'active' : ''}" onclick="window.openChat('global')" oncontextmenu="window.onChatUserContextMenu(event, 'global', 'global'); return false;">
@@ -879,7 +882,7 @@ window.renderChatSidebar = function() {
             let previewText = `${g.members.length} membros`;
             if (lastMsg) {
                 const prefix = lastMsg.sender === loggedInUser ? 'Você: ' : `${lastMsg.sender}: `;
-                previewText = lastMsg.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastMsg.text}`;
+                previewText = _ch(lastMsg.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastMsg.text || ''}`);
             }
             
             // Avatar do grupo
@@ -891,7 +894,7 @@ window.renderChatSidebar = function() {
             }
             
             const groupStyle = hasChatted ? '' : 'opacity: 0.55; filter: grayscale(35%); transition: all 0.2s ease;';
-            const displayName = nicknames[g.id] || g.name;
+            const displayName = _ch(nicknames[g.id] || g.name);
             const isPinned = pinnedList.includes(g.id);
             
             html += `
@@ -977,7 +980,7 @@ window.renderChatSidebar = function() {
             let DmPreview = u.role ? `${u.role.toUpperCase()} - ${(u.sector || 'Geral').toUpperCase()}` : 'Sem cargo';
             if (lastDm) {
                 const prefix = lastDm.sender === loggedInUser ? 'Você: ' : '';
-                DmPreview = lastDm.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastDm.text}`;
+                DmPreview = _ch(lastDm.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastDm.text || ''}`);
             }
             
             // Renderização do avatar (imagem ou padrão)
@@ -998,7 +1001,7 @@ window.renderChatSidebar = function() {
             
             // Caso nunca tenha conversado com a pessoa ela fica levemente mais acinzedada e translúcida
             const contactStyle = hasChatted ? '' : 'opacity: 0.55; filter: grayscale(35%); transition: all 0.2s ease;';
-            const displayName = nicknames[u.username] || u.fullname || u.username;
+            const displayName = _ch(nicknames[u.username] || u.fullname || u.username);
             const isPinned = pinnedList.includes(u.username);
             
             html += `
@@ -1173,7 +1176,7 @@ window.renderChatWindow = function() {
                 messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; background-color: ${color}; border: 1px solid var(--border-color); margin-top: auto;">${emoji}</div>`;
             }
             
-            senderNameHtml = `<span style="font-weight:700; font-size:0.75rem; color:var(--primary); display:block; margin-bottom:3px;">${senderUser?.fullname || m.sender}</span>`;
+            senderNameHtml = `<span style="font-weight:700; font-size:0.75rem; color:var(--primary); display:block; margin-bottom:3px;">${_ch(senderUser?.fullname || m.sender)}</span>`;
         }
         
         // Ações da mensagem (editar/excluir) baseadas na autoria e estado de exclusão global
@@ -1268,7 +1271,7 @@ window.renderChatWindow = function() {
                         ${headerAvatar}
                     </div>
                     <div class="chat-header-details">
-                        <span class="chat-header-name">${title}</span>
+                        <span class="chat-header-name">${_ch(title)}</span>
                         <span class="chat-header-status">${statusText}</span>
                     </div>
                 </div>
@@ -1616,7 +1619,7 @@ window.openCreateGroupModal = function() {
                 <label class="group-user-checkbox-label" style="margin-bottom: 4px;">
                     <input type="checkbox" name="createGroupUsers" value="${u.username}">
                     ${avatarHtml}
-                    <span>${u.fullname || u.username}</span>
+                    <span>${_ch(u.fullname || u.username)}</span>
                 </label>
             `;
         });
@@ -1778,7 +1781,7 @@ window.openGroupInfoModal = function(groupId) {
                     <div style="display: flex; align-items: center; gap: 10px;">
                         ${memberAvatar}
                         <div style="display: flex; flex-direction: column;">
-                            <span style="font-weight: 600; font-size: 0.82rem; color: var(--text-main);">${mName}</span>
+                            <span style="font-weight: 600; font-size: 0.82rem; color: var(--text-main);">${_ch(mName)}</span>
                             <span style="font-size: 0.7rem; color: var(--text-muted);">${u ? (u.role || 'Membro') : 'Membro'}</span>
                         </div>
                         ${badgeHtml}
@@ -1999,7 +2002,7 @@ window.openAddMembersModal = function() {
                 <label class="group-user-checkbox-label" style="margin-bottom: 6px;">
                     <input type="checkbox" name="addMembersUsers" value="${u.username}">
                     ${avatarHtml}
-                    <span>${u.fullname || u.username}</span>
+                    <span>${_ch(u.fullname || u.username)}</span>
                 </label>
             `;
         });

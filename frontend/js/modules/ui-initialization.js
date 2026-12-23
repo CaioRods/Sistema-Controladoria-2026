@@ -163,6 +163,8 @@ window.initRoleBasedUI = function() {
     const brazilDate = window.getBrazilTime().split('T')[0];
     dateFields.forEach(id => {
         const el = domCache.get(id);
+        // Relatórios: o período já vem do atalho escolhido (Mês por padrão); não sobrescreve
+        if (el && /^repDate/.test(id) && el.value) return;
         if (el) el.value = brazilDate;
     });
 

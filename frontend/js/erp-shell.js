@@ -207,7 +207,8 @@ window.awInitials = function (u, fallback) {
 
         const kp = $('erpHomeKpis');
         if (kp) {
-            const today = new Date().toISOString().slice(0, 10);
+            // Mesmo fuso das chegadas (getBrazilTime); toISOString puro vira o dia às 21h
+            const today = (typeof window.getBrazilTime === 'function' ? window.getBrazilTime() : new Date().toISOString()).slice(0, 10);
             const patio = Array.isArray(window.patioData) ? window.patioData : [];
             const maps = Array.isArray(window.mapData) ? window.mapData : [];
             const kpis = [

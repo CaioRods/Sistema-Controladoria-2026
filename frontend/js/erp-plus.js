@@ -519,7 +519,7 @@
     function renderMapListPlus() {
         const l = $('mapList');
         if (!l) return;
-        const fd = ($('mapListDateFilter') || {}).value;
+        const fd = ($('mapListDateFilter') || {}).value || today();
         const all = $('mcAllDates') && $('mcAllDates').checked;
         const maps = (window.mapData || []).filter(m => (all || mapFilter.q ? true : m.date === fd) && window.hasSectorAccess(m.setor) && mapMatches(m))
             .slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id))).slice(0, 300);

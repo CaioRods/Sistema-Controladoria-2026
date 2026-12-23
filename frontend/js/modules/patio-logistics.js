@@ -5,9 +5,12 @@
 /**
  * Renderiza a visualização do pátio, organizando os caminhões por colunas de setor.
  */
+// Escapa texto vindo de cadastro/XML antes de ir para innerHTML
+const _h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 window.renderPatio = function() {
     const filterEl = document.getElementById('patioDateFilter');
-    const fd = filterEl ? filterEl.value : window.getBrazilTime().split('T')[0];
+    const fd = (filterEl && filterEl.value) || window.getBrazilTime().split('T')[0];
     const todayStr = window.getBrazilTime().split('T')[0];
     const isToday = (fd === todayStr);
 
@@ -175,15 +178,15 @@ window.renderPatio = function() {
             ${alertHtml}
             <div class="card-basic">
                 <div>
-                    <div class="card-company">${displayName} <span style="font-weight:normal; font-size:0.8em; color:#666;">#${c.sequencia || ''}</span> ${c.isProvisory ? '<span style="font-size:0.6rem; background:orange; color:white; padding:2px">REQ</span>' : ''}</div>
-                    <small>${c.placa} • ${c.chegada.slice(11, 16)}</small>
-                    <div class="sector-tag">${c.localSpec}</div>
+                    <div class="card-company">${_h(displayName)} <span style="font-weight:normal; font-size:0.8em; color:#666;">#${_h(c.sequencia || '')}</span> ${c.isProvisory ? '<span style="font-size:0.6rem; background:orange; color:white; padding:2px">REQ</span>' : ''}</div>
+                    <small>${_h(c.placa)} • ${(c.chegada || '').slice(11, 16)}</small>
+                    <div class="sector-tag">${_h(c.localSpec)}</div>
                     ${laudoHtml}
                 </div>
             </div>
             <div class="status-badge st-${c.status === 'FILA' ? 'wait' : (c.status === 'LIBERADO' ? 'called' : (c.status === 'ENTROU' ? 'ok' : 'out'))}">${c.status}</div>
             <div class="card-expanded-content" style="display:none">
-                ${(c.cargas && c.cargas[0] && c.cargas[0].produtos ? c.cargas[0].produtos.map(p => `<div>${p.nome}</div>`).join('') : '')}
+                ${(c.cargas && c.cargas[0] && c.cargas[0].produtos ? c.cargas[0].produtos.map(p => `<div>${_h(p.nome)}</div>`).join('') : '')}
                 ${btn}
             </div>
         `;
@@ -288,6 +291,8 @@ window.modalTruckOpen = function() {
     document.getElementById('inTransp').value = '';
     document.getElementById('chkUseCarrier').checked = false;
     window.toggleCarrierInput();
+    ['tmpNF', 'tmpProd'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['chkBalan', 'chkLaudo'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
     document.getElementById('entryWarningBox').style.display = 'none';
     document.getElementById('btnSaveTruck').style.display = 'inline-block';
     document.getElementById('btnReqTruck').style.display = 'none';
@@ -325,16 +330,18 @@ window.addTmpItem = function() {
     const nfVal = document.getElementById('tmpNF').value.trim();
     const prodVal = document.getElementById('tmpProd').value.toUpperCase().trim();
 
-    if (!nfVal) return alert("ERRO: Não é permitido adicionar um produto sem o número da Nota Fiscal (NF).");
     if (!prodVal) return alert("ERRO: O nome do produto é obrigatório.");
+    // "Entrada sem nota" (serviço, visita, devolução): permite seguir sem NF, marcando S/N
+    if (!nfVal && !confirm("Este produto está sem número de NF. Adicionar como S/N (sem nota)?")) return;
+    const nf = nfVal || 'S/N';
 
     const exists = window.productsData.find(p => p.nome === prodVal);
     const isNew = !exists;
     
-    window.tmpItems.push({ nf: nfVal, prod: prodVal, isNew: isNew });
-    
+    window.tmpItems.push({ nf: nf, prod: prodVal, isNew: isNew });
+
     const newBadge = isNew ? '<span style="background:#f59e0b; color:white; font-size:0.7rem; padding:1px 4px; border-radius:4px; margin-left:5px;">NOVO</span>' : '';
-    document.getElementById('tmpList').innerHTML += `<li><b>NF: ${nfVal}</b> - ${prodVal} ${newBadge}</li>`;
+    document.getElementById('tmpList').insertAdjacentHTML('beforeend', `<li><b>NF: ${_h(nf)}</b> - ${_h(prodVal)} ${newBadge}</li>`);
     
     document.getElementById('tmpProd').value = '';
     document.getElementById('tmpNF').value = '';
@@ -423,7 +430,8 @@ window.submitComplexRequest = function() {
     const truckId = 'PROV' + Date.now();
     const todayStr = window.getBrazilTime().split('T')[0];
     const balan = document.getElementById('chkBalan').checked;
-    const laudo = document.getElementById('chkLaudo').checked;
+    // A caixa da tela se chama "Sem Laudo": marcada = caminhão SEM laudo
+    const laudo = !document.getElementById('chkLaudo').checked;
     const seq = window.patioData.filter(t => (t.chegada || '').startsWith(todayStr)).length + 1;
 
     // Cria o veículo provisório no pátio com setor correto
@@ -504,7 +512,8 @@ window.saveTruckAndMap = function() {
     const dest = document.getElementById('addDestino').value;
     const useCarrier = document.getElementById('chkUseCarrier').checked;
     const transpVal = useCarrier ? document.getElementById('inTransp').value.toUpperCase() : '';
-    const laudo = document.getElementById('chkLaudo').checked;
+    // A caixa da tela se chama "Sem Laudo": marcada = caminhão SEM laudo
+    const laudo = !document.getElementById('chkLaudo').checked;
     const balan = document.getElementById('chkBalan').checked;
 
     const secMap = { 'DOCA': { n: 'DOCA (ALM)', c: 'ALM' }, 'GAVA': { n: 'GAVA', c: 'GAVA' }, 'MANUTENCAO': { n: 'MANUTENÇÃO', c: 'OUT' }, 'INFRA': { n: 'INFRAESTRUTURA', c: 'OUT' }, 'PESAGEM': { n: 'SALA DE PESAGEM', c: 'OUT' }, 'LAB': { n: 'LABORATÓRIO', c: 'OUT' }, 'SST': { n: 'SST', c: 'OUT' }, 'CD': { n: 'CD', c: 'OUT' }, 'OUT': { n: 'OUTROS', c: 'OUT' }, 'COMPRAS': { n: 'COMPRAS', c: 'OUT' } };
@@ -521,7 +530,8 @@ window.saveTruckAndMap = function() {
         id, empresa: displayCompany, placa: placaVal, local: sec.c, localSpec: sec.n, status: 'FILA',
         sequencia: seq, recebimentoNotified: false, saidaNotified: false,
         comLaudo: laudo, releasedBy: null, chegada: window.getBrazilTime(), saida: null,
-        isProvisory: false, cargas: [{ numero: '1', produtos: window.tmpItems.map(i => ({ nome: i.prod, qtd: '-', nf: i.nf })) }]
+        isProvisory: false, cargas: [{ numero: '1', produtos: window.tmpItems.map(i => ({ nome: i.prod, qtd: '-', nf: i.nf })) }],
+        motorista: (document.getElementById('inMot').value || '').toUpperCase().trim() || null, transportadora: transpVal || null
     });
 
     // Cria o Mapa Cego associado
@@ -697,11 +707,13 @@ window.reorderTruck = function(draggedId, targetId) {
     }
 
     const filterEl = document.getElementById('patioDateFilter');
-    const fd = filterEl ? filterEl.value : window.getBrazilTime().split('T')[0];
+    const fd = (filterEl && filterEl.value) || window.getBrazilTime().split('T')[0];
     
+    // Mesmo critério do renderPatio: hoje mostra todos os ativos, inclusive os que chegaram em dias anteriores
+    const isToday = fd === window.getBrazilTime().split('T')[0];
     let filteredTrucks = window.patioData.filter(c => {
         if (c.status === 'SAIU') return (c.saida || '').startsWith(fd);
-        return (c.chegada || '').split('T')[0] === fd;
+        return isToday || (c.chegada || '').split('T')[0] === fd;
     });
 
     filteredTrucks.sort((a, b) => {
