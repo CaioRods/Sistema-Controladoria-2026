@@ -11,4 +11,4 @@ import './modules/admin-reports-dash.js';
 import './modules/chat.js';
 import './modules/missing-functions.js';
 
-console.log("Wilson System: Módulos carregados com sucesso.");
+console.log("Controladoria: módulos carregados.");

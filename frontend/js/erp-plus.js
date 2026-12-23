@@ -474,6 +474,12 @@
         const extraRows = folha ? Array.from({ length: Math.max(0, 3) }, (_, i) => `<tr><td class="c">${rows.length + i + 1}</td><td></td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box wide"></td></tr>`).join('') : '';
         const sig = m.signatures || {};
         const resumo = folha ? '' : `<div class="resumo"><span><b>${st.counted}</b> de <b>${st.total}</b> itens contados</span>${showNf ? `<span><b>${st.ok}</b> iguais</span>${st.tol ? `<span><b>${st.tol}</b> na tolerância</span>` : ''}<span class="falta"><b>${st.falta}</b> com falta</span><span class="sobra"><b>${st.sobra}</b> com sobra</span>` : ''}${st.avaria ? `<span><b>${st.avaria}</b> com avaria</span>` : ''}<span>Situação: <b>${m.launched ? 'Lançado em ' + esc(fmtDH(m.lancadoEm || '')) + (m.lancadoPor ? ' por ' + esc(m.lancadoPor) : '') : 'Em conferência'}</b></span>${showNf && m.divergence ? `<span class="falta">Divergência: <b>${esc(m.divergence.status || 'PENDENTE')}</b></span>` : ''}</div>`;
+        // Marca da empresa (erp-marca.js): logo, nome e rodapé. A Wilson mantém o logo dela.
+        const MK = (window.AW && window.AW.marca) || null;
+        const mkAtual = MK && typeof MK.atual === 'function' ? MK.atual() : {};
+        const logoImp = MK ? ((MK.ehWilson() && !mkAtual.logoProprio) ? location.origin + '/Imgs/wilson/logo-wilson.png' : MK.logoUrl('escuro')) : '';
+        const empresaImp = MK ? MK.nome() : '';
+        const rodapeImp = MK ? MK.rodapeImpressao() : '';
         const w = window.open('', '_blank', 'width=1000,height=760');
         if (!w) { toast('O navegador bloqueou a janela de impressão.', 'warn'); return; }
         w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${folha ? 'Folha de contagem' : 'Comprovante do mapa cego'} ${esc(m.NUNICO || '')}</title>
@@ -495,7 +501,7 @@
             footer{margin-top:16px;font-size:9.5px;color:#777;text-align:right}
             @media print{body{margin:8mm} @page{size:A4 ${folha ? 'landscape' : 'portrait'};margin:8mm}}
         </style></head><body>
-        <header><img src="${location.origin}/Imgs/wilson/logo-wilson.png" onerror="this.remove()" alt=""><div><h1>${folha ? 'Folha de contagem · mapa cego' : 'Comprovante de conferência'}</h1><small>${folha ? 'Conte a carga e anote. A quantidade da nota não aparece nesta folha.' : 'Conferência de recebimento'}</small></div><div class="num">Nº único<b>${esc(m.NUNICO || '---')}</b></div></header>
+        <header>${logoImp ? `<img src="${esc(logoImp)}" onerror="this.remove()" alt="">` : ''}<div>${empresaImp ? `<small style="display:block;font-weight:700;color:#111">${esc(empresaImp)}</small>` : ''}<h1>${folha ? 'Folha de contagem · mapa cego' : 'Comprovante de conferência'}</h1><small>${folha ? 'Conte a carga e anote. A quantidade da nota não aparece nesta folha.' : 'Conferência de recebimento'}</small></div><div class="num">Nº único<b>${esc(m.NUNICO || '---')}</b></div></header>
         <div class="meta">
             <div><span>Data</span>${fmtDate(m.date)}</div><div><span>Placa</span>${esc(m.placa || '')}</div><div><span>Doca</span>${esc(doca || '')}</div><div><span>Setor</span>${esc(m.setor || '')}</div>
             <div><span>Fornecedor</span>${esc(forns.join(' / '))}</div><div><span>Nota(s)</span>${esc(nfs.join(', '))}</div><div><span>Motorista</span>${esc(m.motorista || (truck && truck.motorista) || '')}</div><div><span>Conferente</span>${esc(m.conferente || '')}</div>
@@ -504,7 +510,7 @@
         <table><thead><tr>${head}</tr></thead><tbody>${body}${extraRows}</tbody></table>
         ${folha ? '<div class="horas">Início da contagem: <span></span> Fim: <span></span></div>' : ''}
         <div class="sigs"><div>${folha ? '' : sigImg(sig.conf)}Conferente</div><div>${folha ? '' : sigImg(sig.receb)}Recebimento</div></div>
-        <footer>Impresso em ${esc(new Date().toLocaleString('pt-BR'))}${window.loggedUser && window.loggedUser.username ? ' por ' + esc(window.loggedUser.username) : ''}</footer>
+        <footer>${rodapeImp ? esc(rodapeImp) + ' · ' : ''}Impresso em ${esc(new Date().toLocaleString('pt-BR'))}${window.loggedUser && window.loggedUser.username ? ' por ' + esc(window.loggedUser.username) : ''}</footer>
         <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
         </body></html>`);
         w.document.close();

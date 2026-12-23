@@ -30,6 +30,8 @@
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Marca da empresa (erp-marca.js); sem ela, texto neutro
+    const MARCA = () => (window.AW && window.AW.marca) || null;
     const nowBR = () => (typeof window.getBrazilTime === 'function' ? window.getBrazilTime() : new Date().toISOString());
     const today = () => nowBR().slice(0, 10);
     const fmtDate = (s) => { if (!s) return '---'; const d = String(s).slice(0, 10).split('-'); return d.length === 3 ? esc(`${d[2]}/${d[1]}/${d[0]}`) : esc(s); }; // vai para innerHTML
@@ -110,7 +112,7 @@
             table{width:100%;border-collapse:collapse;margin-top:6px} td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}
             th{background:#f1f1f1} .num{text-align:right} .sign{display:flex;gap:30px;margin-top:46px} .sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
             .foot{margin-top:24px;color:#777;font-size:10px}
-        </style></head><body>${inner}<div class="foot">Controladoria AW · Alimentos Wilson · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
+        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Controladoria')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
         d.close();
         setTimeout(() => {
             try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Não foi possível imprimir.', 'danger'); }
@@ -813,10 +815,10 @@
         list.forEach(x => { (byF[x.fornecedor || 'SEM FORNECEDOR'] = byF[x.fornecedor || 'SEM FORNECEDOR'] || []).push(x); });
         const html = Object.keys(byF).map((f, i) => `${i ? '<div style="page-break-before:always"></div>' : ''}
             <h1>Aviso de divergência no recebimento</h1>
-            <div class="sub">Alimentos Wilson · Recebimento · ${fmtDate(today())}<br>Fornecedor: <b>${esc(f)}</b></div>
+            <div class="sub">${esc(MARCA() ? MARCA().nome() : '')} · Recebimento · ${fmtDate(today())}<br>Fornecedor: <b>${esc(f)}</b></div>
             <p>Na conferência dos itens abaixo encontramos diferença entre a nota fiscal e o que foi recebido. Pedimos a regularização conforme a decisão indicada.</p>
             <table><thead><tr><th>Data</th><th>NF</th><th>Produto</th><th class="num">Nota</th><th class="num">Recebido</th><th class="num">Diferença</th><th>Decisão</th><th>Obs.</th></tr></thead><tbody>${byF[f].map(x => `<tr><td>${fmtDate(x.data)}</td><td>${esc(x.nf || 'S/N')}</td><td>${esc(x.produto)}</td><td class="num">${fmtN(x.esperado)}${x.un === 'kg' ? ' kg' : ''}</td><td class="num">${fmtN(x.recebido)}${x.un === 'kg' ? ' kg' : ''}</td><td class="num">${x.dif > 0 ? '+' : ''}${fmtN(x.dif)}${x.un === 'kg' ? ' kg' : ''}</td><td>${esc(x.trat ? DEC[x.trat.decisao].t : 'Em análise')}</td><td>${esc((x.trat && x.trat.obs) || '')}</td></tr>`).join('')}</tbody></table>
-            <div class="sign"><div>Recebimento · Alimentos Wilson</div><div>Ciente do fornecedor / transportador</div></div>`).join('');
+            <div class="sign"><div>Recebimento · ${esc(MARCA() ? MARCA().nome() : '')}</div><div>Ciente do fornecedor / transportador</div></div>`).join('');
         printHtml('Aviso de divergência', html);
     }
     function bindDiv(v) {
@@ -867,6 +869,8 @@
     };
     function allowed(view) {
         const m = VIEWS[view];
+        const P = window.AW && window.AW.perm;
+        if (m && P && typeof P.telaNoPlano === 'function' && P.telaNoPlano(view) === false) return false;
         const f = window.isViewAllowed;
         if (!m || typeof f !== 'function') return true;
         return m.base.some(b => { try { return f.call(window, b); } catch (e) { return true; } });

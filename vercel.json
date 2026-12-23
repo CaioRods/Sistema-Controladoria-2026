@@ -140,6 +140,15 @@
       ]
     },
     {
+      "source": "/(superadmin|conta|cadastro|fila|pages/superadmin.html|pages/conta.html|pages/cadastro.html|pages/fila.html)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/(.*)\\.html",
       "headers": [
         {

@@ -2833,4 +2833,4 @@ window.removeLinkRelation = function(type, idA, idB) {
     return true;
 };
 
-console.log("Wilson Core: Módulo de funções complementares carregado com melhorias premium.");
+console.log("Controladoria: funções complementares carregadas.");

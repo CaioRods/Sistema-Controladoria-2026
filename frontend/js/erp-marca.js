@@ -15,11 +15,12 @@
 (function () {
     'use strict';
 
+    // Fonte única: js/erp-produto.js (carregado antes). Isto é só a reserva.
     window.AW_PRODUTO = window.AW_PRODUTO || {
         nome: 'Controladoria',
         site: '',
         suporte: '',
-        versao: '4.0',
+        versao: window.AW_VERSAO || '4.1.0',
         // Domínio próprio -> empresa (o login já abre com a marca dela)
         dominiosEmpresa: { 'controladoria-seven.vercel.app': 'wilson' }
     };
@@ -456,6 +457,12 @@
         const t = window.AWTenant;
         if (t && typeof t.podeGravar === 'function' && !t.podeGravar()) throw new Error('A empresa está em modo somente leitura.');
         const reg = Object.assign({}, dados, { slug: atual.slug, atualizadoEm: new Date().toISOString(), por: (window.loggedUser && window.loggedUser.username) || '' });
+        // Modo demonstração: só nesta tela, nada vai ao servidor
+        if (window.AWDemo && window.AWDemo.active) {
+            salvoNoServidor = reg;
+            aplicar();
+            return 'demo';
+        }
         // 1) Função do agente PLATAFORMA (grava em tenants.marca)
         if (t && typeof t.salvarMarca === 'function') {
             await t.salvarMarca(dados);
@@ -608,7 +615,7 @@
             try {
                 const onde = await salvarMarca(rascunho());
                 msg.className = 'awm-msg ok';
-                msg.textContent = onde === 'local' ? 'Aplicada neste computador. Sem conexão com o servidor: salve de novo quando voltar.' : 'Marca salva.';
+                msg.textContent = onde === 'demo' ? 'Modo demonstração: aplicada só nesta tela, nada foi gravado no servidor.' : (onde === 'local' ? 'Aplicada neste computador. Sem conexão com o servidor: salve de novo quando voltar.' : 'Marca salva.');
                 if (typeof window.showNotification === 'function') window.showNotification('Marca da empresa salva.', 'success');
             } catch (e) {
                 msg.className = 'awm-msg erro';

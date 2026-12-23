@@ -949,6 +949,7 @@
                             <button class="sx-tb" id="fuExport" title="Exportar a grade (CSV)"><i class="fas fa-file-export"></i></button>
                             <button class="sx-tb" id="fuClean" title="Remover a chave selecionada do armazenamento do navegador"><i class="fas fa-broom"></i></button>
                             <button class="sx-tb" id="fuRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
+                            ${window.AWObserva ? '<button class="sx-tb" id="fuErros" title="Erros do navegador"><i class="fas fa-bug"></i></button>' : ''}
                             <span class="sx-count" id="fuCount">0</span>
                             <span class="sx-grow"></span>
                             <div class="sx-search"><i class="fas fa-magnifying-glass"></i><input id="fuBusca" placeholder="Pesquisar na grade"></div>
@@ -1077,6 +1078,7 @@
             else if (id === 'fuExport') exportCsv();
             else if (id === 'fuClean') cleanSelected();
             else if (id === 'fuRefresh') { checkVersion(); renderView(); }
+            else if (id === 'fuErros' && window.AWObserva) window.AWObserva.abrir();
         });
         const inp = sec.querySelector('#fuBusca');
         if (inp) inp.addEventListener('input', () => { ui.q = inp.value; renderView(); });

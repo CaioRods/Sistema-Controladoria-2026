@@ -344,7 +344,7 @@ window.navTo = function(view, el) {
     if (pt) pt.textContent = title;
 
     const appTitle = document.querySelector('.app-title');
-    if (appTitle) appTitle.innerText = `CONTROLADORIA AW - ${title.toUpperCase()}`;
+    if (appTitle) appTitle.innerText = `${((window.AW && window.AW.marca && window.AW.marca.sistema()) || 'Controladoria').toUpperCase()} - ${title.toUpperCase()}`;
 
     // Limpar cache da view para forçar renderização completa na navegação manual
     if (window.lastRenderedData) {

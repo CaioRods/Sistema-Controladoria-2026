@@ -93,6 +93,67 @@
         return { usuario: u, empresa: e };
     }
 
+    // Pede o código de 6 dígitos numa janela simples (texto só por textContent).
+    // Pode ser trocada por window.AWAuthPedirCodigo = async () => 'codigo'.
+    function pedirCodigo(msgErro) {
+        if (typeof window.AWAuthPedirCodigo === 'function') return Promise.resolve(window.AWAuthPedirCodigo(msgErro));
+        return new Promise((resolve) => {
+            const ov = document.createElement('div');
+            ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+            const box = document.createElement('div');
+            box.style.cssText = 'background:var(--bg-card,#fff);color:var(--text-main,#111);border:1px solid var(--border-color,#ccc);border-radius:6px;padding:18px;width:100%;max-width:340px;font-family:Inter,Arial,sans-serif';
+            const t = document.createElement('div'); t.style.cssText = 'font-weight:700;font-size:15px;margin-bottom:6px'; t.textContent = 'Verificação em duas etapas';
+            const p = document.createElement('div'); p.style.cssText = 'font-size:13px;margin-bottom:10px;color:var(--text-muted,#555)'; p.textContent = 'Digite o código de 6 dígitos do aplicativo autenticador.';
+            const er = document.createElement('div'); er.style.cssText = 'font-size:12.5px;color:#b42318;margin-bottom:8px'; er.textContent = msgErro || '';
+            const inp = document.createElement('input');
+            inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'one-time-code'; inp.maxLength = 6;
+            inp.style.cssText = 'width:100%;box-sizing:border-box;font-size:18px;letter-spacing:4px;padding:8px;border:1px solid var(--border-color,#bbb);border-radius:4px;background:var(--bg-input,#fff);color:inherit;text-align:center';
+            const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+            const estiloBtn = 'padding:8px 14px;border-radius:4px;font:600 13px Inter,Arial,sans-serif;cursor:pointer;';
+            const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = 'Cancelar';
+            bc.style.cssText = estiloBtn + 'background:transparent;color:inherit;border:1px solid var(--border-color,#bbb)';
+            const bo = document.createElement('button'); bo.type = 'button'; bo.textContent = 'Confirmar';
+            bo.style.cssText = estiloBtn + 'background:var(--primary,#c2413b);color:#fff;border:1px solid var(--primary,#c2413b)';
+            const fim = (v) => { ov.remove(); resolve(v); };
+            bc.onclick = () => fim(null);
+            bo.onclick = () => fim(inp.value.replace(/\D/g, ''));
+            inp.onkeydown = (e) => { if (e.key === 'Enter') bo.onclick(); if (e.key === 'Escape') bc.onclick(); };
+            bar.append(bc, bo); box.append(t, p, er, inp, bar); ov.appendChild(box);
+            (document.body || document.documentElement).appendChild(ov);
+            setTimeout(() => inp.focus(), 30);
+        });
+    }
+
+    async function segundoFator() {
+        const m = client().auth && client().auth.mfa;
+        if (!m || typeof m.getAuthenticatorAssuranceLevel !== 'function') return;
+        let nivel;
+        try { nivel = await m.getAuthenticatorAssuranceLevel(); } catch (e) { return; }
+        const d = nivel && nivel.data;
+        if (!d || d.nextLevel !== 'aal2' || d.currentLevel === 'aal2') return;
+        let fator = null;
+        try {
+            const f = await m.listFactors();
+            const lista = (f && f.data && (f.data.totp || f.data.all)) || [];
+            fator = lista.find(x => x.status === 'verified') || null;
+        } catch (e) { fator = null; }
+        if (!fator) return;
+        let erro = '';
+        for (let tentativa = 0; tentativa < 5; tentativa++) {
+            const codigo = await pedirCodigo(erro);
+            if (codigo == null) {
+                try { await client().auth.signOut(); } catch (e) { /* segue */ }
+                throw new Error('Entrada cancelada: falta o código da verificação em duas etapas.');
+            }
+            if (!/^\d{6}$/.test(codigo)) { erro = 'O código tem 6 dígitos.'; continue; }
+            const r = await m.challengeAndVerify({ factorId: fator.id, code: codigo });
+            if (!r || !r.error) return;
+            erro = 'Código incorreto ou vencido. Tente de novo.';
+        }
+        try { await client().auth.signOut(); } catch (e) { /* segue */ }
+        throw new Error('Muitas tentativas com código errado. Entre de novo.');
+    }
+
     // Entra e devolve o usuário da sessão (ou lança erro com mensagem amigável).
     // empresa: código da empresa (opcional; vazio = empresa padrão).
     async function signIn(username, password, empresa) {
@@ -111,6 +172,10 @@
             password
         });
         if (error) throw new Error(friendlyError(error));
+
+        // Verificação em duas etapas: quem ativou o aplicativo autenticador
+        // confirma o código ANTES de baixar os dados (o banco só libera com aal2).
+        await segundoFator();
 
         const profile = await fetchProfile(data.user.id);
         if (!profile || !profile.active) {

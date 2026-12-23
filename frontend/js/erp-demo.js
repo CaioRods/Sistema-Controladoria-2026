@@ -316,7 +316,7 @@
                 id: chave, chave, numero: String(numero), serie: '1', modelo: '55', naturezaOperacao: 'VENDA DE MERCADORIA',
                 emissao: at(dayStr(Math.max(0, daysBack(day) + 1)), 16, 30), tipo: 'SAIDA',
                 emitente: { cnpj: f.cnpj, nome: f.nome, fantasia: f.fant, ie: '', municipio: f.mun, uf: f.uf },
-                destinatario: { cnpj: '', nome: 'ALIMENTOS WILSON (DEMONSTRACAO)' },
+                destinatario: { cnpj: '', nome: 'EMPRESA DEMONSTRACAO LTDA' },
                 transporte: { modFrete: '0', cnpj: '', nome: transp || '', placa: placa || '', ufPlaca: 'ES', volumes: itens.length * 10, pesoLiquido: Math.round(peso), pesoBruto: Math.round(peso * 1.04) },
                 totais: { produtos: total, nota: total }, protocolo: '1322600000' + pad(numero, 5), situacao: '100', infoComplementar: 'NOTA FICTICIA - MODO DEMONSTRACAO',
                 pedidos: ped ? [ped.numero] : [], itens,

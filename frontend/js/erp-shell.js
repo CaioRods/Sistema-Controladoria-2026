@@ -44,6 +44,8 @@ window.awInitials = function (u, fallback) {
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Marca da empresa (erp-marca.js); sem ela, texto neutro
+    const MARCA = () => (window.AW && window.AW.marca) || null;
 
     function currentView() {
         const sec = document.querySelector('.view-section.active');
@@ -247,7 +249,7 @@ window.awInitials = function (u, fallback) {
         renderHome();
         if ($('bcModule')) $('bcModule').textContent = 'Início';
         if ($('pageTitle')) $('pageTitle').textContent = 'Página inicial';
-        document.title = 'Início · Controladoria AW';
+        document.title = `Início · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
         saveTabs();
         renderTabs();
     }
@@ -267,7 +269,7 @@ window.awInitials = function (u, fallback) {
         if (mod) mod.textContent = m ? m.group : 'Início';
         const pt = $('pageTitle');
         if (pt && m) pt.textContent = m.title;
-        if (m) document.title = `${m.title} · Controladoria AW`;
+        if (m) document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
     }
 
     // ---------------- Navegação ----------------

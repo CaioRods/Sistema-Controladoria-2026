@@ -22,6 +22,8 @@
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Marca da empresa (erp-marca.js); sem ela, texto neutro
+    const MARCA = () => (window.AW && window.AW.marca) || null;
     const nowBR = () => (typeof window.getBrazilTime === 'function' ? window.getBrazilTime() : new Date().toISOString());
     const today = () => nowBR().slice(0, 10);
     const fmtDate = (s) => { if (!s) return '---'; const d = String(s).slice(0, 10).split('-'); return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : s; };
@@ -147,7 +149,7 @@
             .sign{display:flex;gap:30px;margin-top:40px} .sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
             .ok{color:#15803d;font-weight:700} .bad{color:#b91c1c;font-weight:700} img{max-width:48%;margin:4px;border:1px solid #ccc}
             .foot{margin-top:24px;color:#777;font-size:10px}
-        </style></head><body>${inner}<div class="foot">Controladoria AW · Alimentos Wilson · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
+        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Controladoria')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
         d.close();
         setTimeout(() => {
             try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Não foi possível imprimir.', 'danger'); }
@@ -184,7 +186,7 @@
         el.hidden = true;
         el.innerHTML = `
             <header class="awx-tv-head">
-                <div class="awx-tv-brand"><b>Alimentos Wilson</b><span>Recebimento · Painel do pátio</span></div>
+                <div class="awx-tv-brand"><b>${esc(MARCA() ? MARCA().nome() : '')}</b><span>Recebimento · Painel do pátio</span></div>
                 <div class="awx-tv-clock"><b id="awxTvClock">--:--</b><span id="awxTvDate"></span></div>
                 <div class="awx-tv-act">
                     <select id="awxTvSetor" class="sx-in" title="Setor mostrado no painel">
@@ -1132,7 +1134,7 @@
         const pes = arr('mpData').find(m => m.id === id);
         const row = (k, v) => `<tr><th>${k}</th><td>${v || '---'}</td></tr>`;
         printHtml('Comprovante de entrada ' + (t.placa || ''), `<h1>Comprovante de entrada de veículo</h1>
-            <div class="sub">Alimentos Wilson · Recebimento</div>
+            <div class="sub">${esc(MARCA() ? MARCA().nome() : '')} · Recebimento</div>
             <div class="box"><div>Senha</div><div class="big">${esc(t.sequencia || '-')}</div></div>
             <div class="box"><div>Placa</div><div class="big">${esc(t.placa || '-')}</div></div>
             <table>${row('Fornecedor', esc(supplierOf(t)))}${row('Transportadora / empresa', esc(t.empresa))}${row('Destino', esc(t.localSpec || t.local))}
@@ -1196,6 +1198,9 @@
     function allowed(view) {
         const m = EXTRA[view];
         if (!m) return true;
+        // Plano da empresa (AWTenant.modulos); sem erp-permissoes/empresa = liberado
+        const P = window.AW && window.AW.perm;
+        if (P && typeof P.telaNoPlano === 'function' && P.telaNoPlano(view) === false) return false;
         const f = origAllowed || window.isViewAllowed;
         if (typeof f !== 'function') return true;
         return m.base.some(b => { try { return f.call(window, b); } catch (e) { return true; } });
@@ -1280,7 +1285,7 @@
         renderXTabs();
         if ($('bcModule')) $('bcModule').textContent = m.group;
         if ($('pageTitle')) $('pageTitle').textContent = m.title;
-        document.title = `${m.title} · Controladoria AW`;
+        document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
         try { m.render(); } catch (e) { console.error('[Extras] tela ' + view, e); }
     }
 

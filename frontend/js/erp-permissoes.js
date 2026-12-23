@@ -137,8 +137,16 @@
     const VIEW_PLANO = {
         patio: 'patio', mapas: 'mapas', 'materia-prima': 'pesagem', carregamento: 'carregamento', relatorios: 'relatorios',
         dashboard: 'dashboard', cadastros: 'cadastros', produtos: 'produtos', notificacoes: 'notificacoes', chat: 'chat',
-        'portal-xml': 'portal-xml', pedidos: 'pedidos', admin: 'admin'
+        'portal-xml': 'portal-xml', pedidos: 'pedidos', admin: 'admin',
+        // telas extras (erp-extras / erp-mercado): mesmos ids da tabela planos (006)
+        agenda: 'agenda', qualidade: 'qualidade', indicadores: 'indicadores', 'mk-docas': 'docas', 'mk-divergencias': 'divergencias'
     };
+    // false = a tela não está no plano da empresa; true = está (ou não há plano)
+    function telaNoPlano(view) {
+        const t = tenant();
+        if (!t || !VIEW_PLANO[view]) return true;
+        try { return t.temModulo(VIEW_PLANO[view]) !== false; } catch (e) { return true; }
+    }
     // Módulo de permissão -> módulos do plano que o liberam (sem entrada = sempre liberado)
     const MODULO_PLANO = {
         patio: ['patio'], mapas: ['mapas'], pesagem: ['pesagem'], carregamento: ['carregamento'],
@@ -693,7 +701,7 @@
                 const srv = NO_SERVIDOR.includes(perm);
                 return `<label class="pm-ac${on ? ' on' : ''}" title="${esc(perm)}${srv ? ' (conferido também no servidor)' : ''}"><input type="checkbox" data-pmperm="${esc(perm)}"${on ? ' checked' : ''}${travado ? ' disabled' : ''}> ${esc(ACOES_NOME[a] || a)}${srv ? ' <i class="fas fa-server pm-srv"></i>' : ''}</label>`;
             }).join('');
-            return `<tr><td><b>${esc(m.nome)}</b><div class="pm-sub mono">${esc(m.id)}</div></td><td>${esc(m.grupo)}</td><td class="pm-acoes">${acoes}</td>
+            return `<tr><td><b>${esc(m.nome)}</b><div class="pm-sub mono">${esc(m.id)}</div></td><td>${esc(m.grupo)}</td><td class="pm-acoes-td"><div class="pm-acoes">${acoes}</div></td>
                 <td>${noPlano ? '<span class="sk-chip ok">Contratado</span>' : '<span class="sk-chip muted">Fora do plano</span>'}</td></tr>`;
         });
     }
@@ -766,8 +774,10 @@
     }
 
     function render() {
+        const area0 = $('pmArea');
+        if (!area0) return;
+        if (ui.modo !== 'seguranca' && !$('pmGrid')) area0.innerHTML = '<table class="sx-grid" id="pmGrid"><thead></thead><tbody></tbody></table>';
         const g = $('pmGrid');
-        if (!g) return;
         if (!listaPerfis().some(p => p.id === ui.perfil)) ui.perfil = 'conferente';
         D.querySelectorAll('[data-pmmodo]').forEach(b => b.classList.toggle('on', b.dataset.pmmodo === ui.modo));
         renderPerfis();
@@ -788,7 +798,6 @@
             const f = $('pmFoot'); if (f) f.innerHTML = 'Regras gravadas na lista <b>aw_seguranca</b> da empresa.';
             return;
         }
-        if (area && !area.querySelector('#pmGrid')) { area.innerHTML = '<table class="sx-grid" id="pmGrid"><thead></thead><tbody></tbody></table>'; return render(); }
         if (ui.modo === 'permissoes') {
             head = ['Módulo', 'Grupo', 'Ações permitidas', 'Plano da empresa'];
             rows = linhasPermissoes();
@@ -950,6 +959,7 @@
 .pm-pc { font-size: 10.5px; color: var(--text-faint, var(--text-muted)); }
 .pm-mini { min-width: 0; height: 20px; padding: 0 6px; font-size: 11px; }
 .pm-acoes { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.pm-acoes-td { min-width: 300px; white-space: normal !important; }
 .pm-ac { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--border-color); border-radius: 3px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; cursor: pointer; }
 .pm-ac.on { color: var(--text-main); border-color: color-mix(in srgb, var(--soft-red, #c2413b) 45%, var(--border-color)); background: color-mix(in srgb, var(--soft-red, #c2413b) 8%, transparent); }
 .pm-ac input { margin: 0; accent-color: var(--soft-red, #c2413b); }
@@ -988,6 +998,7 @@
 @media (max-width: 900px) {
   .pm-sel { min-width: 0; width: 100%; }
   .pm-acoes { gap: 4px; }
+  .pm-acoes-td { min-width: 220px; }
   .pm-form { padding: 10px; }
 }`;
         (D.head || D.documentElement).appendChild(s);
@@ -998,7 +1009,7 @@
     // -----------------------------------------------------------------
     AW.perm = {
         __aw: true,
-        pode, podeVer, registrar, catalogo, flagsLegadas, perfilDe, perfilExplicito, perfilDerivado, nomePerfil, listaPerfis,
+        pode, podeVer, telaNoPlano, registrar, catalogo, flagsLegadas, perfilDe, perfilExplicito, perfilDerivado, nomePerfil, listaPerfis,
         permsDoPerfil, concede, concedeAcao, cfg, isAdmin: isAdminUser, reaplicar, aplicarMenu, conferirServidor,
         servidorAtivo: () => versaoServidor >= 7,
         mfa: Object.assign({}, mfa, { cartao: cartaoMfa, portao, abrirAtivacao }),

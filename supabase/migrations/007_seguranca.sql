@@ -92,7 +92,7 @@ $$;
 -- Matriz padrão (perfil -> lista de permissões "modulo.acao").
 -- "*" = tudo; "patio.*" = todas as ações do pátio; "*.ver" = ver tudo.
 -- É a MESMA matriz de PERFIS_PADRAO em frontend/js/erp-permissoes.js
--- (o teste tests/seguranca/perfis.test.mjs confere que as duas são iguais).
+-- (o teste tests/permissoes.test.js confere que as duas são iguais).
 create or replace function public.aw_perfis_padrao()
 returns jsonb
 language sql
@@ -446,14 +446,14 @@ create policy "chat: participantes leem" on public.chat_mensagens
            or remetente_id = auth.uid()
            or lower(remetente) = (select public.aw_eu())
            or (tipo = 'privada' and lower(destino) = (select public.aw_eu()))
-           or (tipo = 'grupo' and destino = any ((select public.chat_meus_grupos())))));
+           or (tipo = 'grupo' and destino = any (coalesce((select public.chat_meus_grupos()), '{}'::text[])))));
 
 drop policy if exists "chat: envia em nome próprio" on public.chat_mensagens;
 create policy "chat: envia em nome próprio" on public.chat_mensagens
     for insert to authenticated
     with check (tenant_id = public.current_tenant() and public.is_active_user() and public.tenant_liberado()
                 and lower(remetente) = (select public.aw_eu())
-                and (destino not like 'group\_%' or destino = any ((select public.chat_meus_grupos()))));
+                and (destino not like 'group\_%' or destino = any (coalesce((select public.chat_meus_grupos()), '{}'::text[]))));
 
 drop policy if exists "chat: remetente edita" on public.chat_mensagens;
 create policy "chat: remetente edita" on public.chat_mensagens
@@ -622,6 +622,19 @@ begin
     end if;
 
     if tg_op = 'UPDATE' and new.value is not distinct from old.value then
+        return new;
+    end if;
+
+    -- Configuração dos setores (SLA, alçadas de compra, portaria): só quem
+    -- tem "configurar" em algum desses módulos (padrão: só o administrador).
+    -- A lista vazia (pré-carga do navegador) passa.
+    if new.key = 'aw_setores_cfg' then
+        if coalesce(new.value, '[]'::jsonb) <> '[]'::jsonb
+           and not (public.aw_pode('chamados.configurar', new.tenant_id)
+                 or public.aw_pode('requisicoes.configurar', new.tenant_id)
+                 or public.aw_pode('portaria.configurar', new.tenant_id)) then
+            raise exception 'Acesso negado: só quem configura os setores altera prazos e alçadas.';
+        end if;
         return new;
     end if;
 

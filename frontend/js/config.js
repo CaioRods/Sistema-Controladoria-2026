@@ -26,6 +26,11 @@
 // Vazio = sem subdomínio (o código da empresa vai no login ou em ?empresa=).
 window.AW_DOMINIO_BASE = window.AW_DOMINIO_BASE || "";
 
+// Monitoramento de erros (Sentry, opcional). Vazio = os erros ficam só na tela
+// "Erros do navegador". Ex.: 'https://<chave>@oXXXX.ingest.us.sentry.io/<id>'
+// (o DSN do Sentry é público por natureza; não é chave secreta).
+window.AW_SENTRY_DSN = window.AW_SENTRY_DSN || "";
+
 const supabaseUrl = window.VITE_SUPABASE_URL;
 const supabaseKey = window.VITE_SUPABASE_ANON_KEY;
 
@@ -83,7 +88,7 @@ window.alert = function(message) {
             <div class="custom-alert-box">
                 <div class="custom-alert-header">
                     <img src="../Imgs/logo-sf.png" class="custom-alert-logo" alt="Logo">
-                    <span class="custom-alert-title">${String((window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria AW').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
+                    <span class="custom-alert-title">${String((window.AW && window.AW.marca && window.AW.marca.sistema()) || (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
                     <button class="custom-alert-close" onclick="window.closeCustomAlert()"><i class="fas fa-times"></i></button>
                 </div>
                 <div class="custom-alert-body">

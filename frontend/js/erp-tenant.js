@@ -30,7 +30,7 @@
     const PADRAO = Object.freeze({
         id: null, slug: 'wilson', nome: 'Alimentos Wilson', status: 'ativo', plano: 'corporativo',
         modulos: ['*'], limites: { usuarios: null, docas: null, unidades: null },
-        marca: { nome: 'Alimentos Wilson', logoUrl: '../Imgs/logo-sf.png', cor: '#c2413b', rodape: 'Alimentos Wilson' },
+        marca: { nome: 'Alimentos Wilson', logoUrl: '../Imgs/logo-sf.png', cor: '#c2413b', rodape: 'Controladoria AW · Alimentos Wilson' },
         isSuperAdmin: false, padrao: true, podeGravarServidor: true, fuso: 'America/Sao_Paulo', testeAte: null
     });
 
@@ -160,7 +160,7 @@
     function publicar() {
         Object.assign(api, { id: st.id, slug: st.slug, nome: st.nome, cnpj: st.cnpj, status: st.status, plano: st.plano,
             modulos: st.modulos.slice(), limites: Object.assign({}, st.limites), marca: Object.assign({}, st.marca),
-            isSuperAdmin: st.isSuperAdmin, padrao: st.padrao, fuso: st.fuso, testeAte: st.testeAte, migrado });
+            isSuperAdmin: st.isSuperAdmin, padrao: st.padrao, fuso: st.fuso, testeAte: st.testeAte, teste_ate: st.testeAte, migrado });
         try { if (document.body) document.body.classList.toggle('aw-somente-leitura', !podeGravar()); } catch (e) { /* sem corpo */ }
     }
     function emitir() {

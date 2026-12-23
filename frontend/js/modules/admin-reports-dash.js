@@ -20,11 +20,19 @@ window.renderProfileArea = function() {
     }
 
     const hasPermission = function(perm) {
+        // Com perfil escolhido (Perfis e permissões), a lista mostra o que o perfil libera
+        const P = window.AW && window.AW.perm;
+        if (P && typeof P.perfilExplicito === 'function' && P.perfilExplicito(window.loggedUser)) {
+            const mapa = { patio: ['patio', 'ver'], drag_truck: ['patio', 'mover'], register_truck: ['patio', 'criar'], sign_notes: ['mapas', 'assinar'],
+                weighing: ['pesagem', 'ver'], user_management: ['usuarios', 'editar'], staff_creation: ['usuarios', 'criar'],
+                reports_dash: ['relatorios', 'ver'], approve_requests: ['notificacoes', 'aprovar'] };
+            if (mapa[perm]) return P.pode(mapa[perm][0], mapa[perm][1]);
+        }
         const role = (window.loggedUser.role || '').toLowerCase();
         const sector = (window.loggedUser.sector || '').toLowerCase();
         const isAdm = role.includes('admin') || role.includes('administrador');
         const isReceb = sector === 'recebimento' || isAdm;
-        const isConf = sector === 'conferente' || isAdm;
+        const isConf = sector === 'conferente' || sector === 'conferencia' || isAdm;
         const isEnc = role.includes('encarreg');
 
         switch(perm) {
@@ -273,11 +281,19 @@ window.renderProfileArea = function() {
             </div>
 
             <!-- COLUNA DIREITA -->
-            <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; flex-direction: column; gap: 20px;" id="profileRightColumn">
                 ${rightColumnContent}
             </div>
         </div>
     `;
+
+    // Verificação em duas etapas (aplicativo autenticador)
+    try {
+        const P = window.AW && window.AW.perm;
+        if (P && P.mfa && typeof P.mfa.cartao === 'function' && P.mfa.disponivel()) {
+            P.mfa.cartao(document.getElementById('profileRightColumn') || container);
+        }
+    } catch (e) { console.warn('[Perfil] verificação em duas etapas', e); }
 };
 
 window.toggleAvatarSelector = function() {
@@ -1655,6 +1671,14 @@ window.renderAdminDashboard = function() {
                                     <select id="userSectorSelect" class="form-input-styled" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);">
                                         <option value="conferente">Conferente</option>
                                         <option value="recebimento">Recebimento</option>
+                                        <option value="portaria">Portaria</option>
+                                        <option value="balanca">Balança</option>
+                                        <option value="qualidade">Qualidade</option>
+                                        <option value="compras">Compras</option>
+                                        <option value="expedicao">Expedição</option>
+                                        <option value="manutencao">Manutenção</option>
+                                        <option value="financeiro">Financeiro</option>
+                                        <option value="diretoria">Diretoria</option>
                                     </select>
                                 </div>
                             </div>
@@ -1749,6 +1773,14 @@ window.renderAdminDashboard = function() {
                                 <select id="groupSectorSelect" class="form-input-styled" style="width: 100%; padding: 8px; border-radius: 6px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color);">
                                     <option value="conferente">Conferente</option>
                                     <option value="recebimento">Recebimento</option>
+                                    <option value="portaria">Portaria</option>
+                                    <option value="balanca">Balança</option>
+                                    <option value="qualidade">Qualidade</option>
+                                    <option value="compras">Compras</option>
+                                    <option value="expedicao">Expedição</option>
+                                    <option value="manutencao">Manutenção</option>
+                                    <option value="financeiro">Financeiro</option>
+                                    <option value="diretoria">Diretoria</option>
                                 </select>
                             </div>
                         </div>

@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../css/chat.css?v=4.7.0">
     <link rel="stylesheet" href="../css/wilson-posts.css?v=4.7.0">
     <link rel="stylesheet" href="../css/erp.css?v=4.7.0">
-    <link rel="stylesheet" href="../css/erp-modules.css?v=4.7.0">
+    <link rel="stylesheet" href="../css/erp-modules.css?v=4.8.0">
     <link rel="stylesheet" href="../css/erp-extras.css?v=1.1.0">
     <link rel="stylesheet" href="../css/erp-mercado.css?v=1.1.0">
     <link rel="stylesheet" href="../css/erp-apple.css?v=1.1.0">
@@ -28,9 +28,10 @@
     <meta name="theme-color" content="#c2413b">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <script src="../js/erp-observa.js?v=4.1.0"></script>
+    <script src="../js/erp-produto.js?v=1.0.0"></script>
     <link rel="icon" id="awFavicon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
     <!-- Marca da empresa (white-label): cor da empresa antes de desenhar a tela -->
-    <script src="../js/erp-marca.js?v=1.0.0"></script>
+    <script src="../js/erp-marca.js?v=1.1.0"></script>
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
     
@@ -95,7 +96,7 @@
         const userRoleRaw = (safeUser.role || '').toString().toLowerCase();
         const userSubType = safeUser.subType;
         const isRecebimento = userSector === 'recebimento' || userRoleRaw.includes('admin') || userRoleRaw.includes('administrador');
-        const isConferente = userSector === 'conferente';
+        const isConferente = userSector === 'conferente' || userSector === 'conferencia';
         const isAdmin = userRoleRaw.includes('admin') || userRoleRaw.includes('administrador');
         const isEncarregado = userRoleRaw.includes('encarreg');
 
@@ -153,11 +154,11 @@
         </button>
         <div class="user-footer" onclick="window.navTo('perfil', this)" title="Meu Perfil">
             <div id="sidebarUserAvatar" class="user-avatar">
-                <script>document.write(safeUser.username[0])</script>
+                <script>document.getElementById('sidebarUserAvatar').textContent = String(safeUser.username || '?')[0];</script>
             </div>
             <div class="user-footer-text">
-                <div class="user-footer-name"><script>document.write(safeUser.username)</script></div>
-                <div class="user-footer-role"><script>document.write(safeUser.label || safeUser.sector)</script></div>
+                <div class="user-footer-name" id="ufName"></div><script>document.getElementById('ufName').textContent = String(safeUser.username || '');</script>
+                <div class="user-footer-role" id="ufRole"></div><script>document.getElementById('ufRole').textContent = String(safeUser.label || safeUser.sector || '');</script>
             </div>
         </div>
     </nav>
@@ -1216,7 +1217,7 @@
     <div id="modalEasterEggMeme" class="modal-overlay" style="z-index: 10001; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.95);">
         <div style="position: relative; max-width: 90%; max-height: 90%; text-align: center;">
             <button onclick="window.closeEasterEggMeme()" style="position: absolute; top: -40px; right: 0; background: none; border: none; color: white; font-size: 2.5rem; cursor: pointer; padding: 0; line-height: 1;" title="Fechar">&times;</button>
-            <img src="/Imgs/meme.jpeg" alt="Meme Presente" style="max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <img alt="Presente" style="max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
         </div>
     </div>
 
@@ -1680,10 +1681,10 @@
     </div>
 
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=4.1.0"></script>
-    <script src="../js/erp-tenant.js?v=1.0.0"></script>
-    <script src="../js/erp-demo.js?v=1.2.0"></script>
-    <script src="../js/auth.js?v=4.1.0"></script>
+    <script src="../js/config.js?v=4.2.0"></script>
+    <script src="../js/erp-tenant.js?v=1.1.0"></script>
+    <script src="../js/erp-demo.js?v=1.3.0"></script>
+    <script src="../js/auth.js?v=4.2.0"></script>
     <script>
         // Confere no Supabase se a sessão é real e se o papel não foi alterado no navegador.
         (async () => {
@@ -1702,14 +1703,15 @@
     <script src="../js/services/sankhya.js?v=4.2.0"></script>
     <script src="../js/services/sankhya-api.js?v=4.3.0"></script>
     <script src="../js/wilson-posts.js?v=4.8.0"></script>
-    <script src="../js/erp-shell.js?v=4.7.0"></script>
+    <script src="../js/erp-shell.js?v=4.8.0"></script>
     <script src="../js/erp-recebimento.js?v=4.3.1"></script>
-    <script src="../js/erp-plus.js?v=4.6.0"></script>
-    <script src="../js/erp-extras.js?v=1.2.0"></script>
-    <script src="../js/erp-mercado.js?v=1.1.0"></script>
+    <script src="../js/erp-plus.js?v=4.7.0"></script>
+    <script src="../js/erp-extras.js?v=1.3.0"></script>
+    <script src="../js/erp-mercado.js?v=1.2.0"></script>
     <script src="../js/erp-apple.js?v=1.1.0"></script>
-    <script src="../js/erp-futuro.js?v=1.3.0"></script>
+    <script src="../js/erp-futuro.js?v=1.4.0"></script>
     <script src="../js/erp-servidor.js?v=1.1.0"></script>
+    <script src="../js/erp-permissoes.js?v=1.0.1"></script>
     <script src="../js/erp-conta.js?v=1.0.0"></script>
     <script src="../js/erp-setores.js?v=1.0.0"></script>
     <script src="../js/erp-chamados.js?v=1.0.0"></script>

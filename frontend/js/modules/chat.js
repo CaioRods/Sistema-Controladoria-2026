@@ -552,7 +552,7 @@ window.markActiveChatAsRead = function() {
 };
 
 (function initChatModule() {
-    console.log("Wilson Chat: Módulo inicializado.");
+    console.log("Chat: módulo inicializado.");
     
     // Inscreve no monitoramento de novas mensagens de forma reativa
     if (window.appState) {
@@ -599,11 +599,13 @@ window.markActiveChatAsRead = function() {
                     // Easter Egg Present Check
                     const eggValue = m.easterEgg || (m.text ? m.text.trim() : '');
                     const textClean = typeof eggValue === 'string' ? eggValue.trim() : '';
-                    const easterEggs = {
+                    // Presentes prontos (imagens internas) só para a Wilson; os personalizados valem para todas
+                    const ehWilsonChat = !(window.AW && window.AW.marca && typeof window.AW.marca.ehWilson === 'function') || window.AW.marca.ehWilson();
+                    const easterEggs = ehWilsonChat ? {
                         '--gueguel--': 'meme',
                         '--bulldog--': 'dog',
                         '--converseiro--': 'converceiro'
-                    };
+                    } : {};
                     
                     let targetEggType = null;
                     if (easterEggs[textClean]) {
@@ -1060,7 +1062,7 @@ window.renderChatWindow = function() {
         chatWindowEl.innerHTML = `
             <div class="chat-empty-state">
                 <i class="fas fa-comments chat-empty-icon"></i>
-                <h3>Wilson Chat</h3>
+                <h3>Chat</h3>
                 <p>Selecione um contato ou o Chat Geral na barra lateral para começar a conversar.</p>
             </div>
         `;
