@@ -174,3 +174,11 @@ body.dark-mode .fu-card { background: #1d1a18; }
     .fu-seg .sx-tbtxt { flex: 1; }
     .fu-meter { width: 90px; }
 }
+
+/* Cópias do servidor (erp-servidor.js) */
+.sv-label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin: 2px 0 4px; }
+.sv-sum { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.sv-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.sv-line b { font-weight: 600; color: var(--text-main); text-align: right; }
+.sv-note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--text-faint); }
+#svGrid tbody tr { cursor: pointer; }

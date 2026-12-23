@@ -915,7 +915,7 @@
     const OC_ITEM_MAX = 300 * 1024;          // uma ocorrência (texto + fotos)
     const OC_TOTAL_MAX = 2.5 * 1024 * 1024;  // a coleção inteira
     // Só aceita imagem gerada pelo próprio sistema (evita HTML injetado por dado adulterado)
-    const safeImg = (s) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(s || '')) ? s : '');
+    const safeImg = (s) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(s || '')) || (AW.anexos && AW.anexos.isStorageUrl(s)) ? s : '');
 
     function readPhoto(file) {
         return new Promise((resolve, reject) => {

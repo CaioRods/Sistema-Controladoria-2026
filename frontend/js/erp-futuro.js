@@ -110,6 +110,9 @@
     // coluna updated_at (sem ela, acrescentar select('key,updated_at') no upsert
     // faria a gravação falhar). null = ainda não sabemos.
     let hasUpdatedAt = null;
+    // Função app_data_save no banco (003): grava só se ninguém gravou no meio.
+    // null = ainda não testada; false = não existe (grava como antes).
+    let rpcSave = null;
     const resolving = {};           // key -> mescla em andamento (outras gravações da chave esperam)
     // Modo demonstração: nada de conferência/mescla/reenvio contra o servidor real
     const isDemo = () => !!(window.AWDemo && window.AWDemo.active);
@@ -330,8 +333,14 @@
         if (typeof qb.upsert === 'function') {
             const up = qb.upsert;
             qb.upsert = function (values) {
-                let fb = up.apply(this, arguments);
                 const rows = Array.isArray(values) ? values : [values];
+                // Gravação com versão: uma lista por vez, com a versão que este computador conhece
+                if (rpcSave !== false && hasUpdatedAt === true && !isDemo() && rows.length === 1 && rows[0] && rows[0].key
+                    && hookedClient && typeof hookedClient.rpc === 'function') {
+                    const self = this, args = arguments;
+                    return saveWithVersion(rows[0], () => up.apply(self, args));
+                }
+                let fb = up.apply(this, arguments);
                 const keys = rows.map(r => r && r.key).filter(Boolean);
                 const sent = {};
                 rows.forEach(r => { if (r && r.key) sent[r.key] = r.value; });
@@ -352,6 +361,44 @@
                 return fb;
             };
         }
+    }
+    function saveWithVersion(row, fallback) {
+        const k = row.key;
+        const sent = {}; sent[k] = row.value;
+        markSaving(k); writing[k] = Date.now();
+        const p = Promise.resolve().then(() => hookedClient.rpc('app_data_save', { p_key: k, p_value: row.value, p_expected: knownAt[k] || null }))
+            .then((res) => {
+                const err = res && res.error;
+                if (err) {
+                    const msg = String(err.message || err.details || err.code || '');
+                    // função ainda não criada no banco: volta para o jeito antigo
+                    if (err.code === 'PGRST202' || err.code === '42883' || /app_data_save/i.test(msg)) {
+                        rpcSave = false;
+                        delete writing[k];
+                        let fb = fallback();
+                        try { if (fb && typeof fb.select === 'function') fb = fb.select('key,updated_at'); } catch (e) { /* sem retorno */ }
+                        return Promise.resolve(fb).then((r) => { onWriteResult([k], sent, r || {}); return r || {}; },
+                            (e) => { onWriteResult([k], sent, { error: e }); throw e; });
+                    }
+                    onWriteResult([k], sent, { error: err });
+                    return { data: null, error: err };
+                }
+                rpcSave = true;
+                const r0 = Array.isArray(res.data) ? res.data[0] : res.data;
+                if (r0 && r0.ok === false) {
+                    // outra pessoa gravou antes: junta as duas versões e grava de novo
+                    delete writing[k];
+                    resolving[k] = Date.now();
+                    let json = null; try { json = JSON.stringify(row.value); } catch (e) { json = null; }
+                    resolveConflict(k, { data: row.value, json, base: serverBase[k] || null }, r0.updated_at)
+                        .catch((e) => { console.warn('[Futuro] mescla falhou', e); delete resolving[k]; })
+                        .finally(() => { delete resolving[k]; });
+                    return { data: null, error: null, conflict: true };
+                }
+                onWriteResult([k], sent, { data: [{ key: k, updated_at: r0 && r0.updated_at }], error: null });
+                return { data: [{ key: k, updated_at: r0 && r0.updated_at }], error: null };
+            }, (e) => { onWriteResult([k], sent, { error: e }); throw e; });
+        return p;
     }
     function observe(fb, cb) {
         if (!fb || typeof fb.then !== 'function') return;
@@ -538,6 +585,8 @@
         // esperam (senão uma gravação sem a parte do outro usuário passaria na frente)
         keys.forEach(k => { batch[k] = pending[k]; delete pending[k]; resolving[k] = Date.now(); });
         const done = (k) => { const b = latestFor(k, batch[k]); delete resolving[k]; return b; };
+        // Com a função do banco, a própria gravação confere a versão
+        if (rpcSave === true) { keys.forEach(k => callOrig(k, done(k).data)); return; }
         let rows = null;
         try {
             const r = await withTimeout(origFrom('app_data').select('key,updated_at').in('key', keys), 6000);
@@ -1087,6 +1136,7 @@
         open: openView,
         checkVersion: () => { lastVersionCheck = 0; return checkVersion(); },
         merge3,
+        label, versionedSave: () => rpcSave,
         diff,
         rehook: hookAll
     };
