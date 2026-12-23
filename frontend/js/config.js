@@ -1,6 +1,30 @@
-// --- CONFIGURAÇÃO DO SUPABASE ---
-window.VITE_SUPABASE_URL = "https://cfcfeognjtceuhapvuvx.supabase.co";
-window.VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmY2Zlb2duanRjZXVoYXB2dXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzI2ODMsImV4cCI6MjExMzUwODY4M30.nFX-7Yj5K-FwowfdoRiSYFlgpzogb8Q_rIITaFLV72w";
+// --- CONFIGURAÇÃO DO SUPABASE (por ambiente) ---
+// Só a chave PÚBLICA (anon) fica aqui; ela é feita para o navegador e as
+// regras de acesso (RLS) do banco é que protegem os dados.
+// Homologação: preencha "homologacao" com outro projeto Supabase; ela é usada
+// nos endereços de prévia/homologação (ex.: *-git-*.vercel.app, staging.*).
+// Também dá para forçar antes deste arquivo: window.AW_SUPABASE = { url, anon }.
+(function () {
+    const AMBIENTES = {
+        producao: {
+            url: "https://cfcfeognjtceuhapvuvx.supabase.co",
+            anon: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmY2Zlb2duanRjZXVoYXB2dXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzI2ODMsImV4cCI6MjExMzUwODY4M30.nFX-7Yj5K-FwowfdoRiSYFlgpzogb8Q_rIITaFLV72w"
+        },
+        homologacao: { url: "", anon: "" }
+    };
+    const host = (location && location.hostname) || '';
+    const ehHomologacao = /(^|[.-])(staging|homolog|homologacao|hml)[.-]/i.test(host + '.') || /-git-/.test(host);
+    const forcado = window.AW_SUPABASE && window.AW_SUPABASE.url && window.AW_SUPABASE.anon ? window.AW_SUPABASE : null;
+    const amb = forcado || (ehHomologacao && AMBIENTES.homologacao.url ? AMBIENTES.homologacao : AMBIENTES.producao);
+    window.AW_AMBIENTE = forcado ? 'personalizado' : (amb === AMBIENTES.homologacao ? 'homologacao' : 'producao');
+    window.VITE_SUPABASE_URL = amb.url;
+    window.VITE_SUPABASE_ANON_KEY = amb.anon;
+})();
+
+// Domínio base para entrar pelo subdomínio da empresa (ex.: "seuproduto.com.br"
+// faz "acme.seuproduto.com.br" já abrir o login da empresa "acme").
+// Vazio = sem subdomínio (o código da empresa vai no login ou em ?empresa=).
+window.AW_DOMINIO_BASE = window.AW_DOMINIO_BASE || "";
 
 const supabaseUrl = window.VITE_SUPABASE_URL;
 const supabaseKey = window.VITE_SUPABASE_ANON_KEY;
@@ -59,7 +83,7 @@ window.alert = function(message) {
             <div class="custom-alert-box">
                 <div class="custom-alert-header">
                     <img src="../Imgs/logo-sf.png" class="custom-alert-logo" alt="Logo">
-                    <span class="custom-alert-title">Controladoria AW</span>
+                    <span class="custom-alert-title">${String((window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria AW').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
                     <button class="custom-alert-close" onclick="window.closeCustomAlert()"><i class="fas fa-times"></i></button>
                 </div>
                 <div class="custom-alert-body">

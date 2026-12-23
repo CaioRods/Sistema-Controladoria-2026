@@ -7,6 +7,12 @@
 //  baixo, o Supabase usa um e-mail interno ("balanca@controladoria-aw.local").
 //  A mesma regra está em supabase/migrations/001_auth_perfis.sql
 //  (função username_to_email). Se mudar uma, mude a outra.
+//
+//  Várias empresas (migração 004): cada empresa tem o seu domínio interno
+//  ("balanca@acme.controladoria-aw.local"). A empresa vem do código digitado
+//  na tela de login, do endereço (?empresa= ou subdomínio) ou da lembrada
+//  neste computador (ver js/erp-tenant.js). Sem código = empresa padrão
+//  (Wilson), com o domínio de sempre: ninguém da Wilson precisa mudar nada.
 // =====================================================================
 
 (function () {
@@ -18,15 +24,17 @@
         return window.supabaseClient;
     }
 
-    function usernameToEmail(username) {
+    function usernameToEmail(username, dominio) {
         const base = (username || '')
             .trim()
             .toLowerCase()
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .replace(/[^a-z0-9._-]/g, '_');
-        return `${base}@${EMAIL_DOMAIN}`;
+        return `${base}@${dominio || EMAIL_DOMAIN}`;
     }
+
+    const tenant = () => window.AWTenant || null;
 
     // Une o perfil oficial (papel/setor vêm do banco, não do navegador)
     // com os dados visuais salvos na lista de usuários (avatar, apelido...).
@@ -72,13 +80,34 @@
         if (/password should be at least/i.test(msg)) return `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`;
         if (/same.*password|should be different/i.test(msg)) return 'A nova senha precisa ser diferente da atual.';
         if (/failed to fetch|network/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet.';
+        if (/somente leitura/i.test(msg)) return 'Esta empresa está em modo somente leitura (assinatura pendente). Fale com o responsável pela assinatura.';
         return msg;
     }
 
+    // "Balanca@acme" também escolhe a empresa (útil sem subdomínio).
+    function separarEmpresa(username, empresa) {
+        let u = String(username || '').trim();
+        let e = String(empresa || '').trim().toLowerCase();
+        const m = /^(.+)@([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/i.exec(u);
+        if (m && !e) { u = m[1]; e = m[2].toLowerCase(); }
+        return { usuario: u, empresa: e };
+    }
+
     // Entra e devolve o usuário da sessão (ou lança erro com mensagem amigável).
-    async function signIn(username, password) {
+    // empresa: código da empresa (opcional; vazio = empresa padrão).
+    async function signIn(username, password, empresa) {
+        const sep = separarEmpresa(username, empresa);
+        const T = tenant();
+        let dominio = EMAIL_DOMAIN;
+        if (T && typeof T.resolverLogin === 'function') {
+            const info = await T.resolverLogin(sep.empresa);
+            dominio = info.dominio || EMAIL_DOMAIN;
+        } else if (sep.empresa && sep.empresa !== 'wilson') {
+            throw new Error('Este endereço ainda não aceita código de empresa.');
+        }
+
         const { data, error } = await client().auth.signInWithPassword({
-            email: usernameToEmail(username),
+            email: usernameToEmail(sep.usuario, dominio),
             password
         });
         if (error) throw new Error(friendlyError(error));
@@ -87,6 +116,16 @@
         if (!profile || !profile.active) {
             await client().auth.signOut();
             throw new Error('Conta desativada ou sem perfil. Fale com o administrador.');
+        }
+
+        // Empresa da sessão (e limpeza de dados de outra empresa neste navegador)
+        if (T && typeof T.aposLogin === 'function') {
+            await T.aposLogin(sep.empresa);
+            if (T.status === 'suspenso' && profile.role !== 'admin' && !T.isSuperAdmin) {
+                await client().auth.signOut();
+                T.aoSair();
+                throw new Error('O acesso desta empresa está suspenso. Fale com o responsável pela assinatura.');
+            }
         }
 
         const user = buildSessionUser(profile, await fetchUsersBlob());
@@ -104,6 +143,13 @@
 
             const profile = await fetchProfile(session.user.id);
             if (!profile || !profile.active) throw new Error('perfil inativo');
+            const T = tenant();
+            if (T && T.ready) await T.ready;
+            if (T && T.status === 'suspenso' && profile.role !== 'admin' && !T.isSuperAdmin) {
+                try { await client().auth.signOut(); } catch (e) { /* segue */ }
+                if (typeof T.aoSair === 'function') T.aoSair();
+                throw new Error('empresa suspensa');
+            }
 
             // Corrige papel/setor caso alguém tenha mexido no sessionStorage.
             const stored = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
@@ -123,10 +169,13 @@
         }
     }
 
+    // Sai e tira do navegador os dados da empresa (computador compartilhado).
+    // Alterações ainda não enviadas ficam guardadas para a próxima entrada.
     async function signOut() {
         try { await client().auth.signOut(); } catch (e) { /* segue mesmo offline */ }
         sessionStorage.removeItem('loggedInUser');
         sessionStorage.removeItem('aw_token');
+        try { const T = tenant(); if (T && typeof T.aoSair === 'function') T.aoSair(); } catch (e) { /* segue */ }
     }
 
     // Troca a própria senha. Se currentPassword vier, confere antes.
@@ -182,14 +231,22 @@
         return data || [];
     }
 
-    async function requestAccess({ fullName, displayName, username, roleRequested, sectorRequested }) {
-        const { error } = await client().rpc('request_access', {
+    // empresa: código da empresa (vazio = empresa padrão). Sem a migração 004
+    // o banco só conhece os 5 campos antigos: manda sem a empresa.
+    async function requestAccess({ fullName, displayName, username, roleRequested, sectorRequested, empresa }) {
+        const args = {
             p_full_name: fullName,
             p_display_name: displayName || null,
             p_username: username,
             p_role_requested: roleRequested || null,
             p_sector_requested: sectorRequested || null
-        });
+        };
+        const slug = String(empresa || '').trim().toLowerCase();
+        let { error } = await client().rpc('request_access', slug ? Object.assign({ p_tenant_slug: slug }, args) : args);
+        if (error && slug && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) {
+            if (slug !== 'wilson') throw new Error('Empresa não encontrada. Confira o código da empresa.');
+            ({ error } = await client().rpc('request_access', args));
+        }
         if (error) throw new Error(friendlyError(error));
     }
 
@@ -214,6 +271,7 @@
     window.AWAuth = {
         MIN_PASSWORD,
         usernameToEmail,
+        separarEmpresa,
         signIn,
         signOut,
         requireSession,

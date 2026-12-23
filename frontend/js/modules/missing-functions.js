@@ -11,6 +11,8 @@
 
 // Escapa texto vindo de cadastro/XML antes de ir para innerHTML
 const _h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valor dentro de onclick="fn(...)": vira texto JS e depois HTML (aspas e barras não quebram o atributo)
+const _ja = (v) => _h(JSON.stringify(String(v == null ? '' : v)));
 // Horários do sistema já estão no fuso de Brasília (getBrazilTime): formata o texto sem converter de novo
 const _dtBR = (iso) => { if (!iso) return '---'; const t = String(iso); const d = t.slice(0, 10).split('-').reverse().join('/'); return t.length > 10 ? d + ' ' + t.slice(11, 16) : d; };
 
@@ -356,6 +358,10 @@ window.deleteTruck = function() {
         return;
     }
     const id = document.getElementById('editTruckId').value;
+    if (!window.awPodeApagarMapa(id)) {
+        alert("Este veículo tem mapa cego LANÇADO. Só o administrador pode excluir o registro completo.");
+        return;
+    }
     if (confirm('ATENÇÃO: Isso apaga o registro do pátio, mapa cego e pesagem. Confirmar?')) {
         window.patioData = window.patioData.filter(x => x.id !== id);
         window.mapData = window.mapData.filter(x => x.id !== id);
@@ -374,6 +380,17 @@ window.releaseNfeOfTruck = function(truckId) {
     st.filter('nfe', n => n.truckId === truckId).forEach(n => {
         st.upsert('nfe', Object.assign(n, { status: n.status === 'SEM_XML' ? 'SEM_XML' : 'AGUARDANDO', truckId: null, mapId: null, chegadaEm: null, placa: null }));
     });
+};
+
+// Pode apagar o mapa cego deste veículo? Lançado = só administrador; com perfil = "Excluir" em Mapa cego
+window.awPodeApagarMapa = function(id) {
+    const m = (window.mapData || []).find(x => x && x.id === id);
+    if (!m) return true;
+    const P = window.AW && window.AW.perm;
+    const adm = P && typeof P.isAdmin === 'function' ? P.isAdmin(window.loggedUser) : !!window.isAdmin;
+    if (m.launched && !adm) return false;
+    if (P && typeof P.pode === 'function' && P.perfilExplicito(window.loggedUser) && !P.pode('mapas', 'excluir')) return false;
+    return true;
 };
 
 window.confirmDeleteTruck = function(id) {
@@ -412,6 +429,12 @@ window.executeDeleteTruck = function() {
     }
     const id = window.contextTruckId;
     if (!id) return;
+
+    // Mapa cego já lançado: só o administrador apaga (o servidor confere a mesma regra)
+    if (window.deleteOptionSelected === 'general' && !window.awPodeApagarMapa(id)) {
+        alert("Este veículo tem mapa cego LANÇADO. Só o administrador pode excluir o registro completo.\n\nUse \"Tirar só da fila\" ou peça ao administrador.");
+        return;
+    }
 
     if (window.deleteOptionSelected === 'queue') {
         window.patioData = window.patioData.filter(x => x.id !== id);
@@ -707,8 +730,8 @@ window.openCtxMenuCad = function(x, y, id, type) {
     const menu = document.getElementById('ctxMenuCad');
     if (!menu) return;
     menu.innerHTML = `
-        <div class="ctx-item" onclick="window.openCadModal('${type}', '${id}')"><i class="fas fa-edit"></i> Editar</div>
-        <div class="ctx-item" style="color:red" onclick="window.deleteCadastro('${type}', '${id}')"><i class="fas fa-trash"></i> Excluir</div>
+        <div class="ctx-item" onclick="window.openCadModal(${_ja(type)}, ${_ja(id)})"><i class="fas fa-edit"></i> Editar</div>
+        <div class="ctx-item" style="color:red" onclick="window.deleteCadastro(${_ja(type)}, ${_ja(id)})"><i class="fas fa-trash"></i> Excluir</div>
     `;
     menu.style.left = x + 'px';
     menu.style.top = y + 'px';
@@ -735,7 +758,7 @@ window.renderRequestsTable = function(term) {
                 <br><small>Solicitado por: ${_h(r.user || r.requester || '')}</small>
             </td>
             <td style="text-align:right">
-                <button class="btn btn-save btn-small" onclick="window.openUnifiedApprovalModal('${r.id}')">
+                <button class="btn btn-save btn-small" onclick="window.openUnifiedApprovalModal(${_ja(r.id)})">
                     <i class="fas fa-search"></i> Analisar
                 </button>
             </td>
@@ -1340,9 +1363,9 @@ window.showNotificationPopup = function(type, data) {
     if (!modal || !p) return;
     modal.style.display = 'flex';
     if (type === 'release') {
-        p.innerHTML = `<h2 style="color:green">Liberado!</h2><p>${_h(data.empresa)} - ${_h(data.placa)}</p><button class="btn btn-save" onclick="window.confirmNotification('release','${data.id}')">OK</button>`;
+        p.innerHTML = `<h2 style="color:green">Liberado!</h2><p>${_h(data.empresa)} - ${_h(data.placa)}</p><button class="btn btn-save" onclick="window.confirmNotification('release',${_ja(data.id)})">OK</button>`;
     } else {
-        p.innerHTML = `<h2 style="color:red">Divergência</h2><p>${_h(data.msg)}</p><button class="btn btn-edit" onclick="window.confirmNotification('divergence','${data.id}')">Ver</button>`;
+        p.innerHTML = `<h2 style="color:red">Divergência</h2><p>${_h(data.msg)}</p><button class="btn btn-edit" onclick="window.confirmNotification('divergence',${_ja(data.id)})">Ver</button>`;
     }
 };
 
@@ -1368,6 +1391,14 @@ window.resolveRequest = function(id, st) {
     if (i > -1) {
         window.requests[i].status = st;
         if (st === 'approved' && window.requests[i].type === 'edit') {
+            // Liberar edição de mapa lançado: com a 007 aplicada (ou perfil escolhido) vale a
+            // permissão "Liberar edição" do Mapa cego (padrão: só administrador)
+            const P = window.AW && window.AW.perm;
+            if (P && typeof P.pode === 'function' && (P.servidorAtivo() || P.perfilExplicito(window.loggedUser)) && !P.pode('mapas', 'desbloquear')) {
+                window.requests[i].status = 'pending';
+                alert('Acesso negado: só o administrador (ou quem tem "Liberar edição" no perfil) aprova a edição de mapa cego.');
+                return;
+            }
             const m = window.mapData.find(x => x.id === window.requests[i].mapId);
             if (m) {
                 m.forceUnlock = true;
@@ -1396,7 +1427,7 @@ window.renderUserList = function() {
         const isMe = u.username === window.loggedUser.username;
         const btn = isMe
             ? '<span style="color:#999; font-size:0.8rem;">(Você)</span>'
-            : `<button class="btn btn-edit btn-small" onclick="window.removeUser('${u.username}')" style="color:red; border-color:red;">Remover</button>`;
+            : `<button class="btn btn-edit btn-small" onclick="window.removeUser(${_ja(u.username)})" style="color:red; border-color:red;">Remover</button>`;
         let secDisplay = u.sector || '';
         if (u.subType) secDisplay += ` (${u.subType})`;
         tbody.innerHTML += `<tr><td><b>${_h(u.username)}</b></td><td>${_h(u.role)}</td><td>${_h(secDisplay)}</td><td>${btn}</td></tr>`;
@@ -1529,7 +1560,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             sigsHtml += `
                 <div style="flex: 1; text-align: center; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px; background: #fff;">
                     <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Assinatura Recebimento</span>
-                    ${item.signatures.receb.startsWith('data:image/') ? `<img src="${item.signatures.receb}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.receb)}</b>`}
+                    ${/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(item.signatures.receb) ? `<img src="${_h(item.signatures.receb)}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.receb)}</b>`}
                 </div>
             `;
         }
@@ -1537,7 +1568,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             sigsHtml += `
                 <div style="flex: 1; text-align: center; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 10px; background: #fff;">
                     <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Assinatura Conferência</span>
-                    ${item.signatures.conf.startsWith('data:image/') ? `<img src="${item.signatures.conf}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.conf)}</b>`}
+                    ${/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(item.signatures.conf) ? `<img src="${_h(item.signatures.conf)}" style="max-height: 60px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;" />` : `<b style="font-size: 0.9rem; color: #1e293b;">${_h(item.signatures.conf)}</b>`}
                 </div>
             `;
         }
@@ -1549,7 +1580,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
             `;
         }
 
-        buttons = `<button class="btn btn-save" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap('${item.id}')"><i class="fas fa-map"></i> ABRIR MAPA CEGO</button>`;
+        buttons = `<button class="btn btn-save" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap(${_ja(item.id)})"><i class="fas fa-map"></i> ABRIR MAPA CEGO</button>`;
     } else if (type === 'divergencias') {
         const diffColor = item.diff > 0 ? 'green' : 'red';
         const signal = item.diff > 0 ? '+' : '';
@@ -1567,7 +1598,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                     <div><strong>Notas Fiscais:</strong><br>${_h(item.nf)}</div>
                 </div>
                 <div style="background:#f1f5f9; padding:15px; border-radius:8px; margin-top:15px;">
-                    <div style="display:flex; justify-content:space-between;"><span>Total na Nota (Fiscal):</span><strong>${item.qnf}</strong></div>
+                    <div style="display:flex; justify-content:space-between;"><span>Total na Nota (Fiscal):</span><strong>${_h(item.qnf)}</strong></div>
                     <div style="display:flex; justify-content:space-between; margin-top:5px;"><span>Total Contado (Físico):</span><strong>${item.qc}</strong></div>
                 </div>
                 <hr style="margin:15px 0; border-color:#cbd5e1;">
@@ -1592,7 +1623,7 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                                 </div>
                                 <div style="display:flex; align-items:center; gap:8px;">
                                     <span style="color:${diffColorVal}; font-weight:bold;">${diffSignal}${diffVal}</span>
-                                    <button class="btn btn-save btn-small" style="padding:4px 8px; font-size:0.75rem;" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap('${associatedMap.id}')">Abrir</button>
+                                    <button class="btn btn-save btn-small" style="padding:4px 8px; font-size:0.75rem;" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap(${_ja(associatedMap.id)})">Abrir</button>
                                 </div>
                             </div>
                         `;
@@ -1614,11 +1645,11 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                     <div><strong>Nota Fiscal:</strong><br>${_h(item.nf)}</div>
                 </div>
                 <div style="background:#f1f5f9; padding:15px; border-radius:8px; margin-top:15px;">
-                    <div style="display:flex; justify-content:space-between;"><span>Quantidade na Nota (Fiscal):</span><strong>${item.qnf}</strong></div>
+                    <div style="display:flex; justify-content:space-between;"><span>Quantidade na Nota (Fiscal):</span><strong>${_h(item.qnf)}</strong></div>
                     <div style="display:flex; justify-content:space-between; margin-top:5px;"><span>Quantidade Contada (Físico):</span><strong>${item.qc}</strong></div>
                 </div>
             `;
-            buttons = `<button class="btn btn-save" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap('${item.mapId}')"><i class="fas fa-search-location"></i> VER NO MAPA</button>`;
+            buttons = `<button class="btn btn-save" onclick="document.getElementById('modalReportDetail').style.display='none'; window.navTo('mapas'); window.loadMap(${_ja(item.mapId)})"><i class="fas fa-search-location"></i> VER NO MAPA</button>`;
         }
     } else if (type === 'materia-prima') {
         const difStyle = item.difKg !== 0 ? (item.difKg > 0 ? 'color:green' : 'color:red') : 'color:#666';
@@ -1635,14 +1666,14 @@ window.openReportDetails = function(indexOrId, typeOverride) {
                 <div>Tara: <b>${item.tara} Kg</b></div>
                 <div>Bruto: <b>${item.bruto} Kg</b></div>
                 <div style="font-size:1.1rem; color:var(--primary);">Líquido: <b>${item.liq} Kg</b></div>
-                <div>Peso NF: <b>${item.pesoNF} Kg</b></div>
+                <div>Peso NF: <b>${_h(item.pesoNF)} Kg</b></div>
             </div>
             <div style="text-align:center; margin-top:15px; font-weight:bold; ${difStyle}; font-size:1.1rem;">
                 Diferença: ${item.difKg} Kg (${item.difPerc}%)
             </div>
             ${item.notes ? `<p style="margin-top:15px; background:#fffbeb; padding:10px; border:1px solid #fcd34d; border-radius:4px;"><i class="fas fa-sticky-note"></i> ${_h(item.notes)}</p>` : ''}
         `;
-        buttons = `<button class="btn btn-save" onclick="window.goToWeightView('${item.date}')"><i class="fas fa-weight"></i> IR PARA PESAGEM</button>`;
+        buttons = `<button class="btn btn-save" onclick="window.goToWeightView(${_ja(item.date)})"><i class="fas fa-weight"></i> IR PARA PESAGEM</button>`;
     } else if (type === 'patio' || type === 'carregamento') {
         const isPatio = type === 'patio';
         let customPatioHtml = '';
@@ -2035,9 +2066,9 @@ window.updatePermissionStatus = function() {
     const el = document.getElementById('permStatus');
     if (el) {
         el.innerHTML = `
-            <p><b>Usuário:</b> ${typeof loggedUser !== 'undefined' ? loggedUser.username : '---'}</p>
-            <p><b>Setor:</b> ${typeof loggedUser !== 'undefined' ? loggedUser.sector : '---'}</p>
-            <p><b>Função:</b> ${typeof loggedUser !== 'undefined' ? loggedUser.role : '---'}</p>
+            <p><b>Usuário:</b> ${_h(typeof loggedUser !== 'undefined' ? loggedUser.username : '---')}</p>
+            <p><b>Setor:</b> ${_h(typeof loggedUser !== 'undefined' ? loggedUser.sector : '---')}</p>
+            <p><b>Função:</b> ${_h(typeof loggedUser !== 'undefined' ? loggedUser.role : '---')}</p>
         `;
     }
     
@@ -2083,7 +2114,7 @@ window.loadAccountRequests = function() {
     container.innerHTML = pending.map(r => `
         <div style="padding:8px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
             <div><b>${_h(r.user || r.requester || '---')}</b><br><small>${r.timestamp ? _dtBR(r.timestamp) : '--'}</small></div>
-            <button class="btn btn-save btn-small" onclick="window.openUnifiedApproval('${r.id}')">Analisar</button>
+            <button class="btn btn-save btn-small" onclick="window.openUnifiedApproval(${_ja(r.id)})">Analisar</button>
         </div>
     `).join('');
 };

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Controladoria AW</title>
+    <title>Controladoria</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -20,11 +20,21 @@
     <link rel="stylesheet" href="../css/erp-mercado.css?v=1.1.0">
     <link rel="stylesheet" href="../css/erp-apple.css?v=1.1.0">
     <link rel="stylesheet" href="../css/erp-futuro.css?v=1.2.0">
-    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+    <link rel="stylesheet" href="../css/erp-mapa.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-marca.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-setores.css?v=1.0.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#c2413b">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <script src="../js/erp-observa.js?v=4.1.0"></script>
+    <link rel="icon" id="awFavicon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
+    <!-- Marca da empresa (white-label): cor da empresa antes de desenhar a tela -->
+    <script src="../js/erp-marca.js?v=1.0.0"></script>
     
     <!-- Socket.IO carregado no final do body para evitar duplicação -->
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 
 <body onclick="window.closeContextMenu()">
@@ -47,13 +57,13 @@
                     <path d="M0,10 L10,0 M1,1 L9,9" />
                 </svg></div>
         </div>
-        <div class="app-title">CONTROLADORIA AW - HOME PAGE</div>
+        <div class="app-title"><span data-marca="sistema-maiusc">CONTROLADORIA</span> - HOME PAGE</div>
     </header>
     <div class="mobile-header-bar">
         <button class="mobile-menu-btn" onclick="window.toggleMobileMenu()">
             <i class="fas fa-bars"></i>
         </button>
-        <div style="font-weight:bold;">CONTROLADORIA AW</div>
+        <div style="font-weight:bold;" data-marca="sistema-maiusc">CONTROLADORIA</div>
 
         <button class="mobile-menu-btn" onclick="window.logout()" title="Sair">
             <i class="fas fa-power-off"></i>
@@ -100,10 +110,10 @@
 
     <nav class="main-sidebar">
         <div class="logo-area">
-            <img src="../Imgs/logo-sf.png" alt="Alimentos Wilson" class="brand-logo">
+            <img src="/Imgs/produto/icone.svg" alt="" class="brand-logo" data-marca-logo="claro">
             <div class="brand-text">
-                <span class="brand-name">Controladoria</span>
-                <span class="brand-sub">Alimentos Wilson</span>
+                <span class="brand-name" data-marca="sistema-curto">Controladoria</span>
+                <span class="brand-sub" data-marca="nome"></span>
             </div>
         </div>
         <div class="menu-items">
@@ -156,8 +166,8 @@
         <header class="top-header">
             <div class="th-left">
                 <button type="button" class="th-brand" onclick="window.erpShowHome && window.erpShowHome()" title="Página inicial">
-                    <img src="../Imgs/logo-sf.png" alt="">
-                    <span><b>Controladoria</b><small>Alimentos Wilson</small></span>
+                    <img src="/Imgs/produto/icone.svg" alt="" data-marca-logo="claro">
+                    <span><b data-marca="sistema-curto">Controladoria</b><small data-marca="nome"></small></span>
                 </button>
                 <nav class="erp-breadcrumb" aria-label="Caminho da tela">
                     <i class="fas fa-house"></i>
@@ -216,7 +226,7 @@
             <div class="erp-home-inner">
                 <div class="erp-home-hero">
                     <div class="erp-home-greet" id="erpHomeGreet">Bem-vindo</div>
-                    <h1 id="erpHomeName">Controladoria AW</h1>
+                    <h1 id="erpHomeName">Bem-vindo</h1>
                     <div class="erp-home-date" id="erpHomeDate"></div>
                 </div>
                 <div class="erp-home-kpis" id="erpHomeKpis"></div>
@@ -260,106 +270,70 @@
             <div id="fabAddTruck" class="fab" onclick="window.modalTruckOpen()">+</div>
         </div>
 
-        <div id="view-mapas" class="view-section">
-            <div class="mc-layout">
-                <!-- Sidebar de Mapas -->
-                <div class="mc-sidebar-list" id="mobileMapList">
-                    <div class="mc-sidebar-header">
-                        <div class="mc-sidebar-title">
-                            <i class="fas fa-clipboard-list"></i>
-                            <span>Mapas Cegos</span>
+        <div id="view-mapas" class="view-section sk-view">
+            <div class="sx-screen">
+                <div class="sx-layout mcx-layout" id="mcxLayout">
+                    <!-- Lista de mapas (filtro lateral no padrão sx) -->
+                    <aside class="sx-filter mcx-side" id="mobileMapList">
+                        <div class="sx-filter-top">
+                            <button class="sx-fbtn" id="mcxListHide" type="button" title="Esconder a lista"><i class="fas fa-filter"></i> Filtro</button>
+                            <button class="sx-fbtn apply" type="button" onclick="window.modalTruckOpen()" title="Registrar uma chegada sem nota ou criar um mapa manual"><i class="fas fa-plus"></i> Novo mapa</button>
                         </div>
-                        <div class="mc-filter-wrap">
-                            <i class="fas fa-calendar-alt"></i>
-                            <input type="date" id="mapListDateFilter" onchange="window.renderMapList()" class="mc-date-input">
-                        </div>
-                    </div>
-                    <div class="mc-list-items" id="mapList"></div>
-                    <div class="mc-sidebar-footer">
-                        <button onclick="window.modalTruckOpen()" class="mc-new-map-btn">
-                            <i class="fas fa-plus-circle"></i> Novo Mapa Manual
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Área Principal do Mapa -->
-                <div class="mc-main-area">
-                    <div id="mapEmptyState" class="mc-empty-state">
-                        <div class="mc-empty-icon">
-                            <i class="fas fa-map-marked-alt"></i>
-                        </div>
-                        <h3>Nenhum mapa selecionado</h3>
-                        <p>Selecione um item na lista ao lado ou crie um novo mapa cego para começar.</p>
-                    </div>
-
-                    <div class="sheet" id="mapSheet" style="display:none;">
-                        <!-- Banner de Divergência -->
-                        <div id="divBanner" class="mc-divergence-banner" style="display:none;">
-                            <div class="mc-div-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                            <div class="mc-div-content">
-                                <strong>MAPA COM DIVERGÊNCIA</strong>
-                                <span id="divBannerText"></span>
-                            </div>
-                            <div id="divResolveBtn"></div>
-                        </div>
-
-                        <!-- Cabeçalho Premium da Folha -->
-                        <div class="mc-sheet-header">
-                            <img src="https://www.alimentoswilson.com.br/imgs/logo-wilson.png" alt="Logo" class="mc-logo" />
-                            <div class="mc-sheet-title">
-                                <h2>MAPA CEGO DIGITAL</h2>
-                                <span class="mc-subtitle">Conferência de Recebimento</span>
-                            </div>
-                            <div class="mc-sheet-date">
-                                <label>Data</label>
-                                <input type="date" id="mapDate" class="mc-date-field">
+                        <div class="sx-filter-head"><b><i class="fas fa-clipboard-check"></i> Mapas cegos</b><a href="#" id="mcxClear">Limpar</a></div>
+                        <div class="mcx-side-filters">
+                            <label class="mcx-lbl" for="mapListDateFilter">Data</label>
+                            <div class="mcx-date">
+                                <input type="date" id="mapListDateFilter" onchange="window.renderMapList()" class="sx-in">
                             </div>
                         </div>
+                        <div class="mcx-list" id="mapList"></div>
+                        <div class="mcx-side-foot" id="mcxListFoot"></div>
+                    </aside>
 
-                        <!-- Tabela do Mapa -->
-                        <div class="table-responsive-wrapper">
-                            <table class="mc-table">
-                                <thead>
-                                    <tr>
-                                        <th style="width:35%">Descrição dos Materiais</th>
-                                        <th style="width:12%">Qtd. NF</th>
-                                        <th style="width:12%">Qtd. Contada</th>
-                                        <th style="width:15%">Nota Fiscal</th>
-                                        <th style="width:20%">Fornecedor</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="mapBody"></tbody>
-                            </table>
+                    <!-- Mapa aberto -->
+                    <section class="sx-main mcx-main">
+                        <div id="mapEmptyState" class="mcx-empty">
+                            <i class="fas fa-clipboard-check"></i>
+                            <h3>Nenhum mapa selecionado</h3>
+                            <p>Escolha um mapa na lista ao lado. Os mapas nascem sozinhos quando o caminhão entra pelo pátio com a nota fiscal.</p>
                         </div>
 
-                        <!-- Barra de Controles -->
-                        <div class="mc-controls">
-                            <div class="mc-controls-left">
-                                <button class="mc-btn mc-btn-save" onclick="window.saveCurrentMap()">
-                                    <i class="fas fa-save"></i> Salvar
-                                </button>
-                                <button class="mc-btn mc-btn-launch" onclick="window.launchMap()" id="btnLaunch">
-                                    <i class="fas fa-rocket"></i> Lançar Definitivo
-                                </button>
-                                <button class="mc-btn mc-btn-request" id="btnRequestEdit" style="display:none;" onclick="window.triggerRequest('edit')">
-                                    <i class="fas fa-pen-fancy"></i> Solicitar Edição
-                                </button>
-                                <button class="mc-btn mc-btn-weigh" id="btnGoToWeigh" style="display:none;" onclick="window.goToWeightFromCurrentMap()">
-                                    <i class="fas fa-balance-scale"></i> Ver na Pesagem
-                                </button>
-                                <button class="mc-btn mc-btn-history" id="btnMapHistory" style="display:none;" onclick="window.showMapChangeHistory()">
-                                    <i class="fas fa-history"></i> Histórico
-                                </button>
+                        <div class="mcx-sheet" id="mapSheet" style="display:none;">
+                            <!-- Barra de ferramentas -->
+                            <div class="sx-toolbar mcx-toolbar">
+                                <button class="sx-tb" id="mcxListShow" type="button" title="Mostrar/esconder a lista de mapas"><i class="fas fa-table-list"></i></button>
+                                <div class="mcx-tbgroup">
+                                    <button class="sx-tbtxt" id="btnMapSave" type="button" onclick="window.saveCurrentMap()" title="Salvar o mapa"><i class="fas fa-floppy-disk"></i> Salvar</button>
+                                    <button class="sx-tbtxt mcx-primary" id="btnLaunch" type="button" onclick="window.launchMap()" title="Lançar o mapa (precisa das duas assinaturas)"><i class="fas fa-check-double"></i> Lançar</button>
+                                    <button class="sx-tbtxt" id="btnRequestEdit" type="button" style="display:none;" onclick="window.triggerRequest('edit')"><i class="fas fa-pen-to-square"></i> Solicitar edição</button>
+                                    <button class="sx-tb" id="btnGoToWeigh" type="button" style="display:none;" onclick="window.goToWeightFromCurrentMap()" title="Ver na pesagem"><i class="fas fa-scale-balanced"></i></button>
+                                    <button class="sx-tb" id="btnMapHistory" type="button" style="display:none;" onclick="window.showMapChangeHistory()" title="Histórico de alterações"><i class="fas fa-clock-rotate-left"></i></button>
+                                </div>
+                                <span class="sx-grow"></span>
+                                <div id="mapStatus" class="mcx-status">Rascunho</div>
                             </div>
-                            <div id="mapStatus" class="mc-status-badge">Rascunho</div>
-                        </div>
 
-                        <!-- Extras: Setor, Placa, Assinaturas -->
-                        <div class="mc-extras">
-                            <div class="mc-extras-fields">
-                                <div class="mc-field-group">
-                                    <label><i class="fas fa-warehouse"></i> Setor</label>
-                                    <select id="mapSetor" class="mc-field-input" onchange="window.updateMapSetor(this.value)">
+                            <!-- Banner de divergência -->
+                            <div id="divBanner" class="mcx-divbanner" style="display:none;">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <div class="mcx-divtx"><strong>Mapa com divergência</strong><span id="divBannerText"></span></div>
+                                <div id="divResolveBtn"></div>
+                            </div>
+
+                            <!-- Cabeçalho: título, etapas e dados da carga -->
+                            <div class="mcx-head">
+                                <div class="mcx-title">
+                                    <h2 id="mcxTitle">Mapa cego</h2>
+                                    <span id="mcxSub">Conferência de recebimento</span>
+                                </div>
+                                <ol class="mcx-steps" id="mcxSteps" aria-label="Etapas do mapa"></ol>
+                            </div>
+                            <div class="mcx-info" id="mcInfo"></div>
+                            <div class="mcx-fields">
+                                <label class="mcx-field"><span>Data</span><input type="date" id="mapDate" class="sx-in"></label>
+                                <label class="mcx-field"><span>Placa</span><input id="mapPlaca" class="sx-in mono" type="text" placeholder="ABC-1234" autocomplete="off"></label>
+                                <label class="mcx-field wide"><span>Setor</span>
+                                    <select id="mapSetor" class="sx-in" onchange="window.updateMapSetor(this.value)">
                                         <option value="DOCA (ALM)">DOCA (ALM)</option>
                                         <option value="GAVA">GAVA</option>
                                         <option value="MANUTENÇÃO">MANUTENÇÃO</option>
@@ -371,28 +345,33 @@
                                         <option value="COMPRAS">COMPRAS</option>
                                         <option value="OUTROS">OUTROS</option>
                                     </select>
-                                </div>
-                                <div class="mc-field-group mc-field-sm">
-                                    <label><i class="fas fa-truck"></i> Placa</label>
-                                    <input id="mapPlaca" class="mc-field-input" type="text" placeholder="ABC-1234">
-                                </div>
+                                </label>
                             </div>
-                            <div class="mc-signatures">
-                                <div class="mc-sig-block">
-                                    <button onclick="window.signMap('receb')" class="mc-sig-btn mc-sig-receb">
-                                        <i class="fas fa-signature"></i> Ass. Recebimento
-                                    </button>
-                                    <div id="sigReceb" class="mc-sig-name"></div>
+
+                            <!-- Grade de itens -->
+                            <div class="mcx-gridbar" id="mcxGridBar"></div>
+                            <div class="sx-gridwrap mcx-gridwrap table-responsive-wrapper">
+                                <table class="sx-grid mcx-grid">
+                                    <thead><tr><th>Descrição</th><th class="num">Qtd. contada</th></tr></thead>
+                                    <tbody id="mapBody"></tbody>
+                                </table>
+                            </div>
+
+                            <!-- Assinaturas -->
+                            <div class="mcx-sigs">
+                                <div class="mcx-sig">
+                                    <button type="button" onclick="window.signMap('conf')" class="mcx-sig-btn" id="mcxSigConfBtn"><i class="fas fa-signature"></i> Assinar como conferente</button>
+                                    <div id="sigConf" class="mcx-sig-name"></div>
+                                    <small>Conferente: contou a carga</small>
                                 </div>
-                                <div class="mc-sig-block">
-                                    <button onclick="window.signMap('conf')" class="mc-sig-btn mc-sig-conf">
-                                        <i class="fas fa-signature"></i> Ass. Conferência
-                                    </button>
-                                    <div id="sigConf" class="mc-sig-name"></div>
+                                <div class="mcx-sig">
+                                    <button type="button" onclick="window.signMap('receb')" class="mcx-sig-btn" id="mcxSigRecebBtn"><i class="fas fa-signature"></i> Assinar pelo recebimento</button>
+                                    <div id="sigReceb" class="mcx-sig-name"></div>
+                                    <small>Recebimento: comparou com a nota</small>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </section>
                 </div>
             </div>
         </div>
@@ -876,9 +855,9 @@
     <footer class="erp-statusbar">
         <span class="sb-item" id="sbConn"><span class="sb-dot"></span> Conectado</span>
         <span class="sb-item"><i class="fas fa-user"></i> <span id="sbUser"></span></span>
-        <span class="sb-item"><i class="fas fa-building"></i> Alimentos Wilson</span>
+        <span class="sb-item" data-marca-sem-nome><i class="fas fa-building"></i> <span data-marca="nome"></span></span>
         <span class="sb-spacer"></span>
-        <span class="sb-item">Controladoria AW v4.0</span>
+        <span class="sb-item" data-marca="sistema-versao">Controladoria v4.0</span>
         <span class="sb-item"><i class="far fa-calendar"></i> <span id="sbDate"></span></span>
         <span class="sb-item"><i class="far fa-clock"></i> <span id="serverTime"></span></span>
     </footer>
@@ -1701,9 +1680,10 @@
     </div>
 
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=3.8.0"></script>
-    <script src="../js/erp-demo.js?v=1.1.0"></script>
-    <script src="../js/auth.js?v=3.8.0"></script>
+    <script src="../js/config.js?v=4.1.0"></script>
+    <script src="../js/erp-tenant.js?v=1.0.0"></script>
+    <script src="../js/erp-demo.js?v=1.2.0"></script>
+    <script src="../js/auth.js?v=4.1.0"></script>
     <script>
         // Confere no Supabase se a sessão é real e se o papel não foi alterado no navegador.
         (async () => {
@@ -1718,18 +1698,26 @@
         })();
     </script>
     <script type="module" src="../js/main.js"></script>
-    <script src="../js/services/aw-services.js?v=4.2.0"></script>
+    <script src="../js/services/aw-services.js?v=4.3.0"></script>
     <script src="../js/services/sankhya.js?v=4.2.0"></script>
-    <script src="../js/services/sankhya-api.js?v=4.2.0"></script>
-    <script src="../js/wilson-posts.js?v=4.7.0"></script>
+    <script src="../js/services/sankhya-api.js?v=4.3.0"></script>
+    <script src="../js/wilson-posts.js?v=4.8.0"></script>
     <script src="../js/erp-shell.js?v=4.7.0"></script>
     <script src="../js/erp-recebimento.js?v=4.3.1"></script>
-    <script src="../js/erp-plus.js?v=4.5.0"></script>
+    <script src="../js/erp-plus.js?v=4.6.0"></script>
     <script src="../js/erp-extras.js?v=1.2.0"></script>
     <script src="../js/erp-mercado.js?v=1.1.0"></script>
     <script src="../js/erp-apple.js?v=1.1.0"></script>
-    <script src="../js/erp-futuro.js?v=1.2.0"></script>
-    <script src="../js/erp-servidor.js?v=1.0.0"></script>
+    <script src="../js/erp-futuro.js?v=1.3.0"></script>
+    <script src="../js/erp-servidor.js?v=1.1.0"></script>
+    <script src="../js/erp-conta.js?v=1.0.0"></script>
+    <script src="../js/erp-setores.js?v=1.0.0"></script>
+    <script src="../js/erp-chamados.js?v=1.0.0"></script>
+    <script src="../js/erp-portaria.js?v=1.0.0"></script>
+    <script src="../js/erp-qualidade.js?v=1.0.0"></script>
+    <script src="../js/erp-requisicoes.js?v=1.0.0"></script>
+    <script src="../js/erp-expedicao.js?v=1.0.0"></script>
+    <script src="../js/erp-importar.js?v=1.0.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {

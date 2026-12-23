@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acordo de Tratamento de Dados (DPA) — {produto}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+</head>
+<body class="awp" data-pagina="documento">
+    <header id="awpTop"></header>
+    <main class="awp-wrap awp-doc">
+        <nav class="awp-doc-indice" id="awpIndice" aria-label="Índice"></nav>
+        <article class="awp-doc-corpo">
+            <h1>Acordo de Tratamento de Dados Pessoais (DPA)</h1>
+            <div class="awp-doc-meta">Versão 2026-12-23 · Anexo aos Termos de Uso e Contrato de Assinatura</div>
+            <div class="awp-modelo"><i class="fas fa-triangle-exclamation"></i><span>MODELO — revisar com advogado antes de publicar. Preencha os trechos destacados.</span></div>
+
+            <p>Este Acordo é parte do contrato entre o <b>Cliente</b> (a empresa que contrata o <b data-produto></b>), na qualidade de <b>controlador</b>, e
+                <span class="awp-lacuna">[RAZÃO SOCIAL DO FORNECEDOR]</span>, CNPJ <span class="awp-lacuna">[00.000.000/0000-00]</span> ("Fornecedor"), na qualidade de <b>operador</b>,
+                nos termos dos arts. 37 a 42 da Lei 13.709/2018 (LGPD) e do Guia de Agentes de Tratamento da ANPD. Em conflito com os Termos, prevalece este Acordo no que tratar de dados pessoais.</p>
+
+            <h2 id="d1">1. Papéis das partes</h2>
+            <p>1.1. O Cliente é o <b>controlador</b>: decide quais dados pessoais insere no Sistema, para quê e por quanto tempo, e responde pela base legal e pela transparência perante os titulares.</p>
+            <p>1.2. O Fornecedor é o <b>operador</b>: trata os dados apenas para prestar o serviço contratado e segundo as instruções documentadas do Cliente, que são: os Termos, este Acordo, as configurações feitas no Sistema e as solicitações por escrito do administrador.</p>
+            <p>1.3. Se o Fornecedor entender que uma instrução viola a lei, avisará o Cliente e poderá suspender o seu cumprimento.</p>
+
+            <h2 id="d2">2. Descrição do tratamento</h2>
+            <table>
+                <tbody>
+                    <tr><th>Finalidade</th><td>Operar portaria, pátio, pesagem, conferência, fiscal, qualidade, logística, chamados, compras e demais módulos contratados.</td></tr>
+                    <tr><th>Titulares</th><td>Colaboradores e usuários do Cliente, motoristas, ajudantes, visitantes, prestadores de serviço e contatos de fornecedores e transportadoras.</td></tr>
+                    <tr><th>Dados</th><td>Nome, CPF, RG, CNH e validade, telefone, e-mail, empresa, cargo e setor, placa e dados do veículo, fotos (pessoa, veículo, carga, documentos), assinaturas, horários de entrada e saída, registros de uso. O Sistema não foi feito para dados pessoais sensíveis; o Cliente evita inseri-los, salvo necessidade e base legal próprias.</td></tr>
+                    <tr><th>Operações</th><td>Coleta, armazenamento, consulta, organização, exibição, cópia de segurança, exportação e eliminação.</td></tr>
+                    <tr><th>Duração</th><td>Durante o contrato e pelo período de devolução da cláusula 9.</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="d3">3. Confidencialidade</h2>
+            <p>O Fornecedor garante que as pessoas autorizadas a tratar os dados estão sujeitas a dever de confidencialidade e acessam apenas o necessário para a sua função.</p>
+
+            <h2 id="d4">4. Medidas de segurança</h2>
+            <ul>
+                <li>Conexão cifrada (TLS) e armazenamento em provedores com criptografia em repouso.</li>
+                <li>Isolamento lógico por empresa com regras de acesso no banco de dados (Row Level Security).</li>
+                <li>Autenticação individual, senhas cifradas e permissões por cargo e setor definidas pelo Cliente.</li>
+                <li>Chaves de serviço apenas no servidor; nenhuma credencial administrativa no navegador.</li>
+                <li>Registro de alterações e registro de cada acesso da equipe de suporte, visível ao administrador do Cliente.</li>
+                <li>Cópias de segurança diárias com retenção de 30 dias e procedimento de restauração.</li>
+                <li>Atualização contínua de dependências e revisão de segurança das mudanças.</li>
+            </ul>
+
+            <h2 id="d5">5. Suboperadores</h2>
+            <p>5.1. O Cliente autoriza, de forma geral, o uso dos suboperadores abaixo. O Fornecedor exige deles obrigações de proteção de dados equivalentes às deste Acordo e responde por eles perante o Cliente.</p>
+            <table>
+                <thead><tr><th>Suboperador</th><th>Serviço</th><th>Local</th></tr></thead>
+                <tbody>
+                    <tr><td>Supabase Inc.</td><td>Banco de dados, autenticação, arquivos</td><td><span class="awp-lacuna">[Região do projeto]</span></td></tr>
+                    <tr><td>Vercel Inc.</td><td>Hospedagem do site e funções do servidor</td><td><span class="awp-lacuna">[Região]</span></td></tr>
+                    <tr><td>Asaas Gestão Financeira S.A.</td><td>Cobrança e nota fiscal (apenas dados do contato financeiro do Cliente)</td><td>Brasil</td></tr>
+                    <tr><td><span class="awp-lacuna">[Provedor de e-mail]</span></td><td>E-mails transacionais (apenas contatos de usuários)</td><td><span class="awp-lacuna">[País]</span></td></tr>
+                </tbody>
+            </table>
+            <p>5.2. Inclusão ou troca de suboperador é comunicada ao administrador com 30 dias de antecedência. O Cliente pode se opor por motivo razoável; não havendo solução, pode encerrar o contrato sem multa.</p>
+
+            <h2 id="d6">6. Transferência internacional</h2>
+            <p>Quando um suboperador tratar dados fora do Brasil, o Fornecedor adota as salvaguardas do art. 33 da LGPD e da Resolução CD/ANPD nº 19/2024 (cláusulas-padrão contratuais) e, quando possível, usa regiões no Brasil.</p>
+
+            <h2 id="d7">7. Apoio ao controlador e aos titulares</h2>
+            <p>7.1. O Sistema permite ao Cliente consultar, corrigir, exportar e excluir os dados dos titulares. Quando não for possível pela tela, o Fornecedor ajuda em até 10 dias úteis após o pedido do Cliente.</p>
+            <p>7.2. Pedidos de titulares recebidos diretamente pelo Fornecedor são encaminhados ao Cliente em até 2 dias úteis, sem resposta de mérito pelo Fornecedor.</p>
+            <p>7.3. O Fornecedor apoia o Cliente em relatórios de impacto e em respostas à ANPD, na medida das informações que detém.</p>
+
+            <h2 id="d8">8. Incidentes de segurança</h2>
+            <p>8.1. O Fornecedor comunica ao Cliente qualquer incidente de segurança que envolva dados pessoais do Cliente <b>em até 72 (setenta e duas) horas</b> após tomar conhecimento,
+                pelo e-mail do administrador e por aviso no Sistema, para que o Cliente possa cumprir o prazo de 3 dias úteis da Resolução CD/ANPD nº 15/2024.</p>
+            <p>8.2. A comunicação informa, no que já for conhecido: natureza do incidente, dados e titulares afetados, consequências prováveis, medidas tomadas e previstas, e contato do responsável. As informações faltantes são enviadas assim que obtidas.</p>
+            <p>8.3. O Fornecedor adota de imediato medidas para conter o incidente e reduzir os danos, e mantém registro de todos os incidentes.</p>
+            <p>8.4. A comunicação à ANPD e aos titulares é responsabilidade do Cliente, como controlador; o Fornecedor não a faz em nome dele sem instrução, salvo obrigação legal própria.</p>
+
+            <h2 id="d9">9. Devolução e eliminação ao fim do contrato</h2>
+            <p>9.1. Durante todo o contrato o administrador pode exportar os dados em JSON e CSV pela área "Minha assinatura".</p>
+            <p>9.2. Após o término, os dados ficam disponíveis para exportação por 30 dias. Depois disso são eliminados das bases ativas, e das cópias de segurança no ciclo de retenção (até 30 dias adicionais), salvo guarda exigida por lei.</p>
+            <p>9.3. O Cliente pode pedir a eliminação antecipada pela área "Minha assinatura" (solicitação de exclusão). O Fornecedor confirma por escrito a conclusão.</p>
+
+            <h2 id="d10">10. Auditoria</h2>
+            <p>O Fornecedor disponibiliza as informações necessárias para demonstrar o cumprimento deste Acordo. Auditorias presenciais ou por terceiro são agendadas com 30 dias de antecedência,
+                uma vez por ano, em horário comercial, às custas do Cliente, com sigilo e sem acesso a dados de outros clientes.</p>
+
+            <h2 id="d11">11. Responsabilidade</h2>
+            <p>Cada parte responde pelos danos que causar por descumprir a LGPD ou este Acordo, nos termos dos arts. 42 a 45 da LGPD. Aplica-se a limitação de responsabilidade dos Termos, exceto nos casos de dolo ou culpa grave.</p>
+
+            <h2 id="d12">12. Encarregados</h2>
+            <p>Encarregado do Fornecedor: <span class="awp-lacuna">[NOME]</span> — <span class="awp-lacuna">[privacidade@seudominio.com.br]</span>.
+                O Cliente informa o seu encarregado ao administrador do Sistema ou pelo chamado de suporte.</p>
+        </article>
+    </main>
+    <footer id="awpFoot"></footer>
+    <script src="../js/erp-publico.js?v=1.0.0"></script>
+</body>
+</html>

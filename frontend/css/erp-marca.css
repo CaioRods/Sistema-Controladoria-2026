@@ -1,0 +1,198 @@
+/* ==========================================================================
+   MARCA DA EMPRESA (white-label) — usado por js/erp-marca.js
+   Fundo neutro do produto (login e página inicial), logo enviado pela
+   empresa, cartão "Marca da empresa" em Configurações.
+   ========================================================================== */
+
+/* Logo enviado pela empresa: fundo branco para não sumir no menu escuro */
+img.awm-logo-custom {
+    background: #fff;
+    border-radius: 4px;
+    padding: 2px;
+    box-sizing: border-box;
+}
+
+/* ---------- Fundo neutro do produto ---------- */
+.awm-arte {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #15161a;
+    --awm-linha: rgba(255, 255, 255, 0.09);
+}
+.erp-home-bg.awm-arte { z-index: -1; }
+.awm-arte-bg {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(900px 620px at 88% 12%, rgba(var(--awm-rgb, 194, 65, 59), 0.42), transparent 62%),
+        radial-gradient(760px 560px at 6% 104%, rgba(var(--awm-rgb, 194, 65, 59), 0.22), transparent 66%),
+        linear-gradient(158deg, #1d1f24 0%, #141519 55%, #101114 100%);
+}
+.awm-arte-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.awm-arte .awm-ponto { fill: rgba(255, 255, 255, 0.07); }
+.awm-arte .awm-pontos { mask: linear-gradient(#000, transparent); }
+.awm-arte .awm-rotas path {
+    fill: none;
+    stroke: var(--awm-linha);
+    stroke-width: 1.4;
+}
+.awm-arte .awm-rotas-vivas path {
+    stroke: rgba(var(--awm-rgb, 194, 65, 59), 0.75);
+    stroke-width: 2;
+    stroke-dasharray: 2 26;
+    stroke-linecap: round;
+    animation: awm-fluxo 6s linear infinite;
+}
+.awm-arte .awm-rotas-vivas path:nth-child(2) { animation-duration: 8s; }
+.awm-arte .awm-nos circle {
+    fill: #15161a;
+    stroke: rgb(var(--awm-rgb, 194, 65, 59));
+    stroke-width: 2;
+}
+.awm-arte .awm-pulso { opacity: 0.35; transform-box: fill-box; transform-origin: center; animation: awm-pulso 4s ease-in-out infinite; }
+.awm-arte .awm-pulso-2 { animation-delay: -2s; }
+.awm-arte .awm-c-top { fill: rgba(255, 255, 255, 0.11); stroke: rgba(255, 255, 255, 0.2); stroke-width: 1; }
+.awm-arte .awm-c-esq { fill: rgba(var(--awm-rgb, 194, 65, 59), 0.36); stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; }
+.awm-arte .awm-c-dir { fill: rgba(255, 255, 255, 0.04); stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
+.awm-arte .awm-c-estrado { fill: rgba(0, 0, 0, 0.35); stroke: rgba(255, 255, 255, 0.1); stroke-width: 1; }
+.awm-arte .awm-cubos { animation: awm-flutua 9s ease-in-out infinite; }
+@keyframes awm-fluxo { to { stroke-dashoffset: -280; } }
+@keyframes awm-pulso { 0%, 100% { transform: scale(0.85); opacity: 0.25; } 50% { transform: scale(1.15); opacity: 0.45; } }
+@keyframes awm-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+    .awm-arte .awm-rotas-vivas path, .awm-arte .awm-pulso, .awm-arte .awm-cubos { animation: none; }
+}
+body.fast-mode .awm-arte * { animation: none !important; }
+
+/* Home: o conteúdo fica à esquerda; as caixas ficam à direita */
+.awm-arte-home .awm-cubos { opacity: 0.9; }
+/* Login: as caixas ficam mais discretas atrás do texto */
+.awm-arte-login .awm-cubos { opacity: 0.75; }
+
+/* Login sem as campanhas da Wilson: sem o "vidro" escuro em cima do fundo */
+html:not(.awm-wilson) .auth-brand { background: #15161a; }
+html:not(.awm-wilson) .auth-brand-top { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+html:not(.awm-wilson) .auth-brand-sub:empty { display: none; }
+.auth-brand-logo.awm-logo-custom, .th-brand img.awm-logo-custom, .main-sidebar .brand-logo.awm-logo-custom { padding: 3px; }
+
+/* Enquanto a marca não foi aplicada, o logo padrão não aparece (sem piscar) */
+html:not(.awm-pronta) img[data-marca-logo] { visibility: hidden; }
+
+/* ---------- Cartão "Marca da empresa" (Configurações) ---------- */
+.awm-card { grid-column: 1 / -1; }
+.awm-card .awm-hint { font-size: 12px; margin: -4px 0 12px; color: var(--text-muted); }
+.awm-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+}
+.awm-campo { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 0; }
+.awm-campo > span { font-size: 12px; font-weight: 600; color: var(--text-main); }
+.awm-campo small { font-weight: 400; color: var(--text-muted); }
+.awm-campo input[type="text"] {
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 13px;
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+.awm-campo input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+.awm-largo { grid-column: 1 / -1; }
+.awm-cor { display: flex; gap: 8px; align-items: center; }
+.awm-cor input[type="color"] {
+    width: 42px;
+    height: 32px;
+    padding: 2px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: var(--bg-input);
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+}
+.awm-cor input[type="text"] { width: 110px; font-family: Consolas, monospace; text-transform: lowercase; }
+.awm-aviso { font-size: 11px; color: var(--text-muted); min-height: 0; }
+.awm-logo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.awm-logo .btn { margin: 0; height: 32px; padding: 0 10px; font-size: 12px; }
+.awm-logo-box {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.awm-logo-box img { max-width: 38px; max-height: 38px; object-fit: contain; }
+
+.awm-prev {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    margin: 14px 0 12px;
+}
+.awm-prev-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    background: var(--nav-bg, #1f1c1a);
+    color: #fff;
+    min-width: 0;
+}
+.awm-prev-bar img { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
+.awm-prev-bar span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.awm-prev-bar b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.awm-prev-bar small { font-size: 10.5px; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.awm-prev-btn { font-style: normal; font-size: 12px; font-weight: 600; color: #fff; padding: 5px 10px; border-radius: 3px; flex-shrink: 0; }
+.awm-prev-print {
+    background: #fff;
+    color: #111;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 8px 10px;
+    font: 11px Arial, Helvetica, sans-serif;
+    min-width: 0;
+}
+.awm-pp-head { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid; padding-bottom: 5px; }
+.awm-pp-head img { height: 24px; max-width: 70px; object-fit: contain; }
+.awm-pp-head div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.awm-pp-head b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.awm-pp-head small { color: #666; font-size: 10px; }
+.awm-pp-head > span { font-weight: 700; font-size: 11px; }
+.awm-pp-linhas { display: grid; gap: 5px; margin: 8px 0; }
+.awm-pp-linhas i { display: block; height: 5px; background: #e6e6e6; border-radius: 2px; }
+.awm-pp-linhas i:nth-child(2) { width: 80%; }
+.awm-pp-linhas i:nth-child(3) { width: 60%; }
+.awm-pp-foot { border-top: 1px solid #ccc; padding-top: 4px; color: #555; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.awm-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.awm-acoes .btn { margin: 0; }
+.awm-msg { font-size: 12px; color: var(--text-muted); }
+.awm-msg.ok { color: #2f855a; }
+.awm-msg.erro { color: var(--soft-red, var(--primary)); }
+body.dark-mode .awm-msg.ok { color: #6fcf97; }
+body.dark-mode .awm-prev-print { border-color: transparent; }
+
+@media (max-width: 900px) {
+    .awm-form, .awm-prev { grid-template-columns: minmax(0, 1fr); }
+    .awm-campo input[type="text"] { height: 40px; font-size: 16px; }
+    .awm-cor input[type="color"] { height: 40px; }
+    .awm-acoes .btn { flex: 1 1 auto; }
+}

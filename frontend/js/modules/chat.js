@@ -4,6 +4,12 @@
 
 // Escapa nomes e textos de mensagens antes de ir para innerHTML
 const _ch = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valor dentro de onclick="fn(...)": vira texto JS e depois HTML (aspas e barras não quebram o atributo)
+const _cja = (v) => _ch(JSON.stringify(String(v == null ? '' : v)));
+// Foto: só imagem embutida (data:image) ou endereço https/blob; o resto vira vazio
+const _cimg = (v) => { const s = String(v || ''); return /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+|https:\/\/[^\s"'<>]+|blob:[^\s"'<>]+)$/i.test(s) ? _ch(s) : ''; };
+// Cor de avatar: só #hex, rgb()/rgba() ou var(--x)
+const _ccor = (v, d) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|var\(--[a-z0-9-]+\)|transparent)$/i.test(String(v || '')) ? v : (d || '#3b82f6'));
 
 // Estado interno do Chat
 window.activeChatId = 'global'; // Chat Geral por padrão
@@ -183,11 +189,11 @@ window.renderCustomEasterEggs = function() {
     customList.forEach(egg => {
         html += `
             <div style="display:flex; align-items:center; gap:10px; padding:8px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px;">
-                <img src="${egg.image}" style="width:36px; height:36px; border-radius:4px; object-fit:cover;" />
+                <img src="${_cimg(egg.image)}" style="width:36px; height:36px; border-radius:4px; object-fit:cover;" />
                 <div style="display:flex; flex-direction:column; min-width:0; flex:1;">
-                    <span style="font-weight:bold; font-size:0.85rem; font-family:monospace; color:var(--text-main);">--${egg.code}--</span>
+                    <span style="font-weight:bold; font-size:0.85rem; font-family:monospace; color:var(--text-main);">--${_ch(egg.code)}--</span>
                 </div>
-                <button class="message-action-btn delete" onclick="window.deleteEasterEgg('${egg.code}')" title="Excluir Código" style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:4px; border:1px solid rgba(0,0,0,0.1); margin:0; background:transparent;">
+                <button class="message-action-btn delete" onclick="window.deleteEasterEgg(${_cja(egg.code)})" title="Excluir Código" style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:4px; border:1px solid rgba(0,0,0,0.1); margin:0; background:transparent;">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
@@ -224,7 +230,7 @@ window.openChatUserProfile = function(username) {
     const avatarEl = document.getElementById('chatUserProfileAvatar');
     if (avatarEl) {
         if (u.avatarPhoto) {
-            avatarEl.innerHTML = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
+            avatarEl.innerHTML = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
             avatarEl.style.backgroundColor = 'transparent';
         } else {
             const color = u.avatarColor || '#3b82f6';
@@ -888,7 +894,7 @@ window.renderChatSidebar = function() {
             // Avatar do grupo
             let avatarHtml = '';
             if (g.photo) {
-                avatarHtml = `<img src="${g.photo}" alt="Group Photo" />`;
+                avatarHtml = `<img src="${_cimg(g.photo)}" alt="Group Photo" />`;
             } else {
                 avatarHtml = `<i class="fas fa-users" style="color: var(--primary);"></i>`;
             }
@@ -898,7 +904,7 @@ window.renderChatSidebar = function() {
             const isPinned = pinnedList.includes(g.id);
             
             html += `
-                <div class="chat-user-item ${isActive ? 'active' : ''}" onclick="window.openChat('${g.id}')" oncontextmenu="window.onChatUserContextMenu(event, '${g.id}', 'group'); return false;" style="${groupStyle}">
+                <div class="chat-user-item ${isActive ? 'active' : ''}" onclick="window.openChat(${_cja(g.id)})" oncontextmenu="window.onChatUserContextMenu(event, ${_cja(g.id)}, 'group'); return false;" style="${groupStyle}">
                     <div class="chat-avatar" style="background: rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center;">
                         ${avatarHtml}
                     </div>
@@ -977,7 +983,7 @@ window.renderChatSidebar = function() {
                 !(m.deletedFor && m.deletedFor.some(u => u.toLowerCase() === loggedInUser.toLowerCase()))
             );
             const lastDm = dmMsgs.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))[dmMsgs.length - 1];
-            let DmPreview = u.role ? `${u.role.toUpperCase()} - ${(u.sector || 'Geral').toUpperCase()}` : 'Sem cargo';
+            let DmPreview = u.role ? _ch(`${String(u.role).toUpperCase()} - ${String(u.sector || 'Geral').toUpperCase()}`) : 'Sem cargo';
             if (lastDm) {
                 const prefix = lastDm.sender === loggedInUser ? 'Você: ' : '';
                 DmPreview = _ch(lastDm.deleted ? `${prefix}Mensagem apagada` : `${prefix}${lastDm.text || ''}`);
@@ -986,11 +992,11 @@ window.renderChatSidebar = function() {
             // Renderização do avatar (imagem ou padrão)
             let avatarHtml = '';
             if (u.avatarPhoto) {
-                avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" />`;
+                avatarHtml = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
                 const emoji = window.awInitials(u);
-                avatarHtml = `<div style="width:100%; height:100%; background-color:${color}; display:flex; align-items:center; justify-content:center;">${emoji}</div>`;
+                avatarHtml = `<div style="width:100%; height:100%; background-color:${_ccor(color)}; display:flex; align-items:center; justify-content:center;">${_ch(emoji)}</div>`;
             }
             
             // Indicador de "Online" real-time
@@ -1005,7 +1011,7 @@ window.renderChatSidebar = function() {
             const isPinned = pinnedList.includes(u.username);
             
             html += `
-                <div class="chat-user-item ${isActive ? 'active' : ''}" onclick="window.openChat('${u.username}')" oncontextmenu="window.onChatUserContextMenu(event, '${u.username}', 'dm'); return false;" style="${contactStyle}">
+                <div class="chat-user-item ${isActive ? 'active' : ''}" onclick="window.openChat(${_cja(u.username)})" oncontextmenu="window.onChatUserContextMenu(event, ${_cja(u.username)}, 'dm'); return false;" style="${contactStyle}">
                     <div class="chat-avatar">
                         ${avatarHtml}
                         <div class="chat-avatar-status ${statusClass}"></div>
@@ -1088,7 +1094,7 @@ window.renderChatWindow = function() {
             title = nicknames[window.activeChatId] || (currentGroup ? currentGroup.name : 'Grupo');
             statusText = `Grupo • ${currentGroup ? currentGroup.members.length : 0} membros`;
             if (currentGroup && currentGroup.photo) {
-                headerAvatar = `<img src="${currentGroup.photo}" alt="Group Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
+                headerAvatar = `<img src="${_cimg(currentGroup.photo)}" alt="Group Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
                 headerAvatarColor = 'transparent';
             } else {
                 headerAvatar = `<i class="fas fa-users" style="color: var(--primary);"></i>`;
@@ -1112,10 +1118,10 @@ window.renderChatWindow = function() {
                 presenceColor = '#eab308';
             }
             
-            statusText = `<span style="color:${presenceColor}; font-weight:600;">● ${presenceText}</span> • ${role.toUpperCase()} ${sector ? '- ' + sector.toUpperCase() : ''}`;
+            statusText = `<span style="color:${presenceColor}; font-weight:600;">● ${presenceText}</span> • ${_ch(String(role).toUpperCase())} ${sector ? '- ' + _ch(String(sector).toUpperCase()) : ''}`;
             
             if (u && u.avatarPhoto) {
-                headerAvatar = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
+                headerAvatar = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" style="width:100%; height:100%; object-fit:cover;" />`;
                 headerAvatarColor = 'transparent';
             } else {
                 const color = u ? (u.avatarColor || '#3b82f6') : '#94a3b8';
@@ -1169,11 +1175,11 @@ window.renderChatWindow = function() {
             const senderUser = window.getAllUsers().find(x => x.username === m.sender);
             
             if (senderUser && senderUser.avatarPhoto) {
-                messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; border: 1px solid var(--border-color); margin-top: auto;"><img src="${senderUser.avatarPhoto}" /></div>`;
+                messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; border: 1px solid var(--border-color); margin-top: auto;"><img src="${_cimg(senderUser.avatarPhoto)}" /></div>`;
             } else {
                 const color = senderUser ? (senderUser.avatarColor || '#3b82f6') : '#94a3b8';
                 const emoji = window.awInitials(senderUser, m.sender);
-                messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; background-color: ${color}; border: 1px solid var(--border-color); margin-top: auto;">${emoji}</div>`;
+                messageAvatarHtml = `<div class="chat-avatar" style="width: 28px; height: 28px; font-size: 0.9rem; background-color: ${_ccor(color)}; border: 1px solid var(--border-color); margin-top: auto;">${_ch(emoji)}</div>`;
             }
             
             senderNameHtml = `<span style="font-weight:700; font-size:0.75rem; color:var(--primary); display:block; margin-bottom:3px;">${_ch(senderUser?.fullname || m.sender)}</span>`;
@@ -1184,20 +1190,20 @@ window.renderChatWindow = function() {
         if (isSelf && !m.deleted) {
             actionsHtml = `
                 <div class="message-actions-trigger">
-                    <button class="message-action-btn" onclick="window.editChatMessage('${m.id}')" title="Editar"><i class="fas fa-pen"></i></button>
-                    <button class="message-action-btn delete" onclick="window.deleteChatMessage('${m.id}')" title="Excluir para todos"><i class="fas fa-trash"></i></button>
+                    <button class="message-action-btn" onclick="window.editChatMessage(${_cja(m.id)})" title="Editar"><i class="fas fa-pen"></i></button>
+                    <button class="message-action-btn delete" onclick="window.deleteChatMessage(${_cja(m.id)})" title="Excluir para todos"><i class="fas fa-trash"></i></button>
                 </div>
             `;
         } else if (isSelf && m.deleted) {
             actionsHtml = `
                 <div class="message-actions-trigger">
-                    <button class="message-action-btn delete" onclick="window.deleteChatMessageForMe('${m.id}')" title="Excluir para mim"><i class="fas fa-trash"></i></button>
+                    <button class="message-action-btn delete" onclick="window.deleteChatMessageForMe(${_cja(m.id)})" title="Excluir para mim"><i class="fas fa-trash"></i></button>
                 </div>
             `;
         } else { // !isSelf
             actionsHtml = `
                 <div class="message-actions-trigger">
-                    <button class="message-action-btn delete" onclick="window.deleteChatMessageForMe('${m.id}')" title="Excluir para mim"><i class="fas fa-trash"></i></button>
+                    <button class="message-action-btn delete" onclick="window.deleteChatMessageForMe(${_cja(m.id)})" title="Excluir para mim"><i class="fas fa-trash"></i></button>
                 </div>
             `;
         }
@@ -1254,7 +1260,7 @@ window.renderChatWindow = function() {
     }
     
     const headerActionsHtml = isGroup ? `
-        <button class="message-action-btn" onclick="window.openGroupInfoModal('${window.activeChatId}')" title="Informações do Grupo" style="width: 35px; height: 35px; border-radius: 8px; font-size: 0.95rem; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+        <button class="message-action-btn" onclick="window.openGroupInfoModal(${_cja(window.activeChatId)})" title="Informações do Grupo" style="width: 35px; height: 35px; border-radius: 8px; font-size: 0.95rem; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
             <i class="fas fa-cog"></i>
         </button>
     ` : '';
@@ -1266,7 +1272,7 @@ window.renderChatWindow = function() {
                 <!-- Botão voltar no Mobile -->
                 <button class="btn-chat-back" onclick="window.closeChatMobile()" style="display:none;"><i class="fas fa-arrow-left"></i></button>
                 
-                <div style="display: flex; align-items: center; gap: 10px; ${!isGroup && window.activeChatId !== 'global' ? 'cursor: pointer;' : ''}" ${!isGroup && window.activeChatId !== 'global' ? `onclick="window.openChatUserProfile('${window.activeChatId}')"` : ''}>
+                <div style="display: flex; align-items: center; gap: 10px; ${!isGroup && window.activeChatId !== 'global' ? 'cursor: pointer;' : ''}" ${!isGroup && window.activeChatId !== 'global' ? `onclick="window.openChatUserProfile(${_cja(window.activeChatId)})"` : ''}>
                     <div class="chat-avatar" style="background-color: ${headerAvatarColor}; border-color: var(--border-color);">
                         ${headerAvatar}
                     </div>
@@ -1608,16 +1614,16 @@ window.openCreateGroupModal = function() {
             
             let avatarHtml = '';
             if (u.avatarPhoto) {
-                avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
+                avatarHtml = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
                 const emoji = window.awInitials(u);
-                avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${emoji}</div>`;
+                avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${_ccor(color)}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${_ch(emoji)}</div>`;
             }
             
             html += `
                 <label class="group-user-checkbox-label" style="margin-bottom: 4px;">
-                    <input type="checkbox" name="createGroupUsers" value="${u.username}">
+                    <input type="checkbox" name="createGroupUsers" value="${_ch(u.username)}">
                     ${avatarHtml}
                     <span>${_ch(u.fullname || u.username)}</span>
                 </label>
@@ -1696,7 +1702,7 @@ window.openGroupInfoModal = function(groupId) {
     const avatarCircle = document.getElementById('groupInfoAvatarCircle');
     if (avatarCircle) {
         if (grp.photo) {
-            avatarCircle.innerHTML = `<img src="${grp.photo}" style="width:100%; height:100%; object-fit:cover;" />`;
+            avatarCircle.innerHTML = `<img src="${_cimg(grp.photo)}" style="width:100%; height:100%; object-fit:cover;" />`;
         } else {
             avatarCircle.innerHTML = '<i class="fas fa-users"></i>';
         }
@@ -1749,11 +1755,11 @@ window.openGroupInfoModal = function(groupId) {
             
             let memberAvatar = '';
             if (u && u.avatarPhoto) {
-                memberAvatar = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:32px; height:32px; border-radius:50%; object-fit:cover;" />`;
+                memberAvatar = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" style="width:32px; height:32px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u ? (u.avatarColor || '#3b82f6') : '#94a3b8';
                 const emoji = window.awInitials(u);
-                memberAvatar = `<div style="width:32px; height:32px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.9rem;">${emoji}</div>`;
+                memberAvatar = `<div style="width:32px; height:32px; border-radius:50%; background-color:${_ccor(color)}; display:flex; align-items:center; justify-content:center; font-size:0.9rem;">${_ch(emoji)}</div>`;
             }
             
             let actionsHtml = '';
@@ -1766,10 +1772,10 @@ window.openGroupInfoModal = function(groupId) {
                 
                 actionsHtml = `
                     <div style="display: flex; gap: 6px;">
-                        <button class="message-action-btn" onclick="window.toggleGroupAdmin('${groupId}', '${mUsername}', ${!isMemAdmin})" title="${adminTitle}" style="color: ${adminColor}; border-color: rgba(0,0,0,0.1);">
+                        <button class="message-action-btn" onclick="window.toggleGroupAdmin(${_cja(groupId)}, ${_cja(mUsername)}, ${!isMemAdmin})" title="${adminTitle}" style="color: ${adminColor}; border-color: rgba(0,0,0,0.1);">
                             <i class="fas ${adminIcon}"></i>
                         </button>
-                        <button class="message-action-btn delete" onclick="window.removeGroupMember('${groupId}', '${mUsername}')" title="Remover do Grupo">
+                        <button class="message-action-btn delete" onclick="window.removeGroupMember(${_cja(groupId)}, ${_cja(mUsername)})" title="Remover do Grupo">
                             <i class="fas fa-user-minus"></i>
                         </button>
                     </div>
@@ -1782,7 +1788,7 @@ window.openGroupInfoModal = function(groupId) {
                         ${memberAvatar}
                         <div style="display: flex; flex-direction: column;">
                             <span style="font-weight: 600; font-size: 0.82rem; color: var(--text-main);">${_ch(mName)}</span>
-                            <span style="font-size: 0.7rem; color: var(--text-muted);">${u ? (u.role || 'Membro') : 'Membro'}</span>
+                            <span style="font-size: 0.7rem; color: var(--text-muted);">${_ch(u ? (u.role || 'Membro') : 'Membro')}</span>
                         </div>
                         ${badgeHtml}
                     </div>
@@ -1991,16 +1997,16 @@ window.openAddMembersModal = function() {
         nonMembers.forEach(u => {
             let avatarHtml = '';
             if (u.avatarPhoto) {
-                avatarHtml = `<img src="${u.avatarPhoto}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
+                avatarHtml = `<img src="${_cimg(u.avatarPhoto)}" alt="Avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />`;
             } else {
                 const color = u.avatarColor || '#3b82f6';
                 const emoji = window.awInitials(u);
-                avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${color}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${emoji}</div>`;
+                avatarHtml = `<div style="width:28px; height:28px; border-radius:50%; background-color:${_ccor(color)}; display:flex; align-items:center; justify-content:center; font-size:0.8rem;">${_ch(emoji)}</div>`;
             }
             
             html += `
                 <label class="group-user-checkbox-label" style="margin-bottom: 6px;">
-                    <input type="checkbox" name="addMembersUsers" value="${u.username}">
+                    <input type="checkbox" name="addMembersUsers" value="${_ch(u.username)}">
                     ${avatarHtml}
                     <span>${_ch(u.fullname || u.username)}</span>
                 </label>
@@ -2110,20 +2116,20 @@ window.onChatUserContextMenu = function(e, targetId, type) {
     
     if (targetId !== 'global') {
         html += `
-            <div class="ctx-item" onclick="window.setChatNickname('${targetId}')">
+            <div class="ctx-item" onclick="window.setChatNickname(${_cja(targetId)})">
                 <i class="fas fa-edit"></i> Apelidar
             </div>
         `;
     }
     
     html += `
-        <div class="ctx-item" onclick="window.togglePinChat('${targetId}')">
+        <div class="ctx-item" onclick="window.togglePinChat(${_cja(targetId)})">
             <i class="fas fa-thumbtack"></i> ${isPinned ? 'Desafixar' : 'Fixar no Topo'}
         </div>
     `;
     
     html += `
-        <div class="ctx-item" style="color: red;" onclick="window.clearChatMessagesForMe('${targetId}', '${type}')">
+        <div class="ctx-item" style="color: red;" onclick="window.clearChatMessagesForMe(${_cja(targetId)}, ${_cja(type)})">
             <i class="fas fa-trash-alt"></i> Excluir Mensagens
         </div>
     `;
@@ -2238,3 +2244,236 @@ window.clearChatMessagesForMe = function(targetId, type) {
         window.renderChatWindow();
     }
 };
+
+// =========================================================
+// CHAT NO SERVIDOR (migração 007: tabela chat_mensagens)
+// Cada pessoa só recebe do servidor o chat geral, as conversas dela e as
+// dos grupos em que está. Sem a 007 (ou no modo demonstração) nada muda:
+// o chat segue na lista "aw_chat_messages", como sempre.
+// =========================================================
+(function chatServidor() {
+    const AWg = window.AW = window.AW || {};
+    let modo = '';                 // '' = ainda não sei | 'lista' | 'servidor'
+    const srv = new Map();         // id -> mensagem como o servidor tem (JSON)
+    let canal = null, poll = null, rehook = null, timer = null, aplicando = false, iniciado = false;
+    let fila = Promise.resolve();
+    const LIMITE = 3000;
+    const cli = () => window.supabaseClient || null;
+    const demo = () => !!(window.AWDemo && window.AWDemo.active);
+    const eu = () => String((window.loggedUser && window.loggedUser.username) || '');
+    const low = (s) => String(s == null ? '' : s).toLowerCase();
+    const iso = (v) => { if (!v) return null; const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
+    const BASE = ['id', 'sender', 'recipient', 'text', 'timestamp', 'edited', 'editedAt', 'deleted', 'deletedAt', 'readBy', 'deletedFor'];
+
+    function nomes() {
+        const m = {};
+        (window.usersData || []).forEach(u => { if (u && u.username) m[low(u.username)] = u.username; });
+        if (eu()) m[low(eu())] = eu();
+        return m;
+    }
+    function deLinha(r, N) {
+        const nome = (x) => N[low(x)] || x;
+        const extra = r.extra && typeof r.extra === 'object' && !Array.isArray(r.extra) ? r.extra : {};
+        const m = Object.assign({}, extra, {
+            id: r.id, sender: r.remetente, recipient: r.destino, text: r.texto || '',
+            timestamp: iso(r.criado_em) || r.criado_em,
+            edited: !!r.editada, editedAt: iso(r.editada_em),
+            deleted: !!r.apagada, deletedAt: iso(r.apagada_em),
+            readBy: (r.lida_por || []).map(nome), deletedFor: (r.oculta_para || []).map(nome)
+        });
+        return m;
+    }
+    function extraDe(m) {
+        const x = {};
+        Object.keys(m || {}).forEach(k => { if (!BASE.includes(k)) x[k] = m[k]; });
+        return x;
+    }
+    const tem = (lista, quem) => Array.isArray(lista) && lista.some(u => low(u) === low(quem));
+
+    // Junta uma lista recebida (carga antiga, cópia local) com o que já está na tela
+    function filtro(v) {
+        if (aplicando || modo !== 'servidor') return v;
+        const atual = window.appState ? window.appState.get('chatMessages') : null;
+        if (!Array.isArray(atual) || v === atual) return Array.isArray(v) ? v : (atual || []);
+        const porId = new Map();
+        atual.forEach(m => { if (m && m.id) porId.set(m.id, m); });
+        (Array.isArray(v) ? v : []).forEach(m => { if (m && m.id && !porId.has(m.id)) porId.set(m.id, m); });
+        return ordenar(Array.from(porId.values()));
+    }
+    const ordenar = (l) => l.sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+
+    function aplicar(linhas, completo) {
+        const N = nomes();
+        const atual = Array.isArray(window.chatMessagesData) ? window.chatMessagesData : [];
+        const porId = new Map();
+        atual.forEach(m => { if (m && m.id) porId.set(m.id, m); });
+        let mudou = false;
+        (linhas || []).forEach(r => {
+            const m = deLinha(r, N);
+            const j = JSON.stringify(m);
+            const antes = srv.get(m.id);
+            srv.set(m.id, j);
+            const local = porId.get(m.id);
+            // alteração minha ainda não enviada: fica a minha
+            if (local && antes && JSON.stringify(local) !== antes && low(local.sender) === low(eu())) return;
+            if (!local || JSON.stringify(local) !== j) { porId.set(m.id, m); mudou = true; }
+        });
+        if (completo) {
+            // a carga completa manda: some o que o servidor não tem (exceto as minhas ainda não enviadas)
+            const ids = new Set((linhas || []).map(r => r.id));
+            Array.from(porId.keys()).forEach(id => {
+                const m = porId.get(id);
+                if (!ids.has(id) && !(m && low(m.sender) === low(eu()) && !srv.has(id))) {
+                    if (srv.has(id)) srv.delete(id);
+                    porId.delete(id); mudou = true;
+                }
+            });
+        }
+        if (!mudou) return;
+        aplicando = true;
+        try { window.chatMessagesData = ordenar(Array.from(porId.values())); }
+        finally { aplicando = false; }
+        try {
+            if (typeof window.calculateUnreadCounts === 'function') window.calculateUnreadCounts();
+            const v = document.getElementById('view-chat');
+            if (v && v.classList.contains('active')) {
+                if (typeof window.renderChatSidebar === 'function') window.renderChatSidebar();
+                if (typeof window.renderChatWindow === 'function') window.renderChatWindow();
+            }
+        } catch (e) { /* tela fechada */ }
+    }
+
+    async function carregar(completo) {
+        const c = cli();
+        if (!c || modo !== 'servidor') return;
+        try {
+            const r = await c.from('chat_mensagens').select('*').order('criado_em', { ascending: false }).limit(completo ? LIMITE : 300);
+            if (r.error) throw r.error;
+            aplicar(r.data || [], completo && (r.data || []).length < LIMITE);
+        } catch (e) { console.warn('[Chat] leitura do servidor falhou', e && (e.message || e)); }
+    }
+
+    // Envia o que mudou na lista local (mensagens minhas, lidas, escondidas para mim)
+    async function enviar() {
+        const c = cli();
+        if (!c || modo !== 'servidor') return;
+        const me = eu();
+        if (!me) return;
+        const lista = Array.isArray(window.chatMessagesData) ? window.chatMessagesData : [];
+        const novas = [], alteradas = [], lidas = [], ocultas = [];
+        lista.forEach(m => {
+            if (!m || !m.id || !m.recipient) return;
+            const antesJ = srv.get(m.id);
+            const antes = antesJ ? JSON.parse(antesJ) : null;
+            const minha = low(m.sender) === low(me);
+            if (!antes) {
+                if (minha) novas.push(m);
+                return;
+            }
+            if (minha && (antes.text !== m.text || !!antes.edited !== !!m.edited || !!antes.deleted !== !!m.deleted
+                || JSON.stringify(extraDe(antes)) !== JSON.stringify(extraDe(m)))) alteradas.push(m);
+            if (tem(m.readBy, me) && !tem(antes.readBy, me)) lidas.push(m.id);
+            if (tem(m.deletedFor, me) && !tem(antes.deletedFor, me)) ocultas.push(m.id);
+        });
+        const marcar = (m, extra) => { const base = srv.get(m.id) ? JSON.parse(srv.get(m.id)) : {}; srv.set(m.id, JSON.stringify(Object.assign(base, extra))); };
+        if (novas.length) {
+            const linhas = novas.map(m => ({
+                id: m.id, remetente: m.sender, destino: m.recipient, texto: String(m.text || '').slice(0, 8000),
+                extra: extraDe(m), criado_em: iso(m.timestamp) || new Date().toISOString(),
+                editada: !!m.edited, editada_em: iso(m.editedAt), apagada: !!m.deleted, apagada_em: iso(m.deletedAt)
+            }));
+            const r = await c.from('chat_mensagens').upsert(linhas, { onConflict: 'tenant_id,id', ignoreDuplicates: true });
+            if (r.error) console.warn('[Chat] envio falhou', r.error.message || r.error);
+            else novas.forEach(m => srv.set(m.id, JSON.stringify(m)));
+        }
+        for (const m of alteradas) {
+            const r = await c.from('chat_mensagens').update({
+                texto: String(m.text || '').slice(0, 8000), extra: extraDe(m),
+                editada: !!m.edited, editada_em: iso(m.editedAt), apagada: !!m.deleted, apagada_em: iso(m.deletedAt)
+            }).eq('id', m.id);
+            if (r.error) console.warn('[Chat] edição falhou', r.error.message || r.error);
+            else marcar(m, { text: m.text, edited: !!m.edited, editedAt: iso(m.editedAt), deleted: !!m.deleted, deletedAt: iso(m.deletedAt), ...extraDe(m) });
+        }
+        if (lidas.length) {
+            const r = await c.rpc('chat_marcar_lidas', { p_ids: lidas });
+            if (!r.error) lidas.forEach(id => { const a = JSON.parse(srv.get(id)); a.readBy = (a.readBy || []).concat(me); srv.set(id, JSON.stringify(a)); });
+        }
+        if (ocultas.length) {
+            const r = await c.rpc('chat_ocultar', { p_ids: ocultas });
+            if (!r.error) ocultas.forEach(id => { const a = JSON.parse(srv.get(id)); a.deletedFor = (a.deletedFor || []).concat(me); srv.set(id, JSON.stringify(a)); });
+        }
+    }
+    function agendarEnvio() {
+        clearTimeout(timer);
+        timer = setTimeout(() => { fila = fila.then(enviar).catch(e => console.warn('[Chat] envio', e)); }, 250);
+    }
+
+    // No modo servidor a lista antiga não é mais gravada: o que mudou vai para a tabela
+    function hookSave() {
+        const cur = window.saveToServer;
+        if (typeof cur !== 'function' || cur.__awChat) return;
+        const w = function (key) {
+            if (key === 'aw_chat_messages' && modo === 'servidor' && !demo()) { agendarEnvio(); return; }
+            return cur.apply(this, arguments);
+        };
+        Object.keys(cur).forEach(k => { try { w[k] = cur[k]; } catch (e) { /* só leitura */ } });
+        w.__awChat = true;
+        window.saveToServer = w;
+    }
+
+    function tempoReal() {
+        const c = cli();
+        if (!c || typeof c.channel !== 'function' || canal) return;
+        try {
+            canal = c.channel('aw-chat-mensagens')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_mensagens' }, (p) => {
+                    if (p && p.eventType === 'DELETE' && p.old && p.old.id) {
+                        srv.delete(p.old.id);
+                        const l = (window.chatMessagesData || []).filter(m => m.id !== p.old.id);
+                        aplicando = true; try { window.chatMessagesData = l; } finally { aplicando = false; }
+                        return;
+                    }
+                    if (p && p.new && p.new.id) aplicar([p.new], false);
+                })
+                .subscribe();
+        } catch (e) { canal = null; }
+    }
+
+    async function detectar() {
+        const c = cli();
+        if (demo() || !c || typeof c.from !== 'function' || !window.loggedUser) { modo = 'lista'; return modo; }
+        try {
+            const r = await c.from('chat_mensagens').select('id').limit(1);
+            modo = r && !r.error ? 'servidor' : 'lista';
+        } catch (e) { modo = 'lista'; }
+        return modo;
+    }
+
+    async function iniciar() {
+        if (iniciado) return;
+        iniciado = true;
+        // espera a carga normal terminar (até 60 s)
+        let n = 0;
+        while (!window.isDataLoadedFromServer && n++ < 60) await new Promise(r => setTimeout(r, 1000));
+        if ((await detectar()) !== 'servidor') return;
+        window.__awChatFiltro = filtro;
+        hookSave();
+        rehook = setInterval(hookSave, 3000);
+        await carregar(true);
+        tempoReal();
+        poll = setInterval(() => carregar(false), 30000);
+        // o que estava na cópia local e ainda não chegou ao servidor
+        agendarEnvio();
+    }
+    function parar() {
+        clearInterval(poll); clearInterval(rehook); clearTimeout(timer);
+        try { if (canal && cli() && typeof cli().removeChannel === 'function') cli().removeChannel(canal); } catch (e) { /* segue */ }
+        canal = null; poll = null; rehook = null;
+        window.__awChatFiltro = null;
+        srv.clear(); modo = ''; iniciado = false;
+    }
+
+    AWg.chatServidor = { modo: () => modo || 'lista', iniciar, parar, carregar, enviar: agendarEnvio, _deLinha: deLinha, _extraDe: extraDe };
+    if (document.readyState === 'complete') setTimeout(iniciar, 500);
+    else window.addEventListener('load', () => setTimeout(iniciar, 500));
+})();

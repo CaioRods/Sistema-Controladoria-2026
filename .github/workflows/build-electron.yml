@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install Dependencies
@@ -37,7 +37,7 @@ jobs:
           tag_name: latest
           name: Versão Windows Recente
           body: |
-            Instalador gerado automaticamente para o sistema Controladoria AW (vinculado ao Supabase/Vercel).
+            Instalador gerado automaticamente para o sistema Controladoria (vinculado ao Supabase/Vercel).
             
             Baixe o arquivo `.exe` abaixo para instalar o sistema no Windows.
           files: |

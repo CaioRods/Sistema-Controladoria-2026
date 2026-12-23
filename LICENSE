@@ -1,21 +1,35 @@
-MIT License
+LICENÇA DE SOFTWARE PROPRIETÁRIO
 
-Copyright (c) 2026 Caio Rod
+Copyright (c) 2025-2026 Caio Victor Rodrigues. Todos os direitos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Este software, incluindo o código-fonte, o código compilado, a documentação,
+o desenho das telas, os modelos de dados e demais materiais que o acompanham
+(o "Software"), é propriedade exclusiva de Caio Victor Rodrigues (o "Titular")
+e está protegido pela Lei n. 9.609/1998 (Lei do Software), pela Lei
+n. 9.610/1998 (Direitos Autorais) e pelos tratados internacionais aplicáveis.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Nenhuma licença é concedida por este arquivo. É proibido, sem autorização
+   prévia e por escrito do Titular: copiar, reproduzir, modificar, adaptar,
+   traduzir, descompilar, fazer engenharia reversa, distribuir, sublicenciar,
+   vender, alugar, hospedar para terceiros, oferecer como serviço (SaaS) ou
+   criar obras derivadas do Software, no todo ou em parte.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. O uso do Software só é permitido a clientes com contrato de assinatura
+   vigente com o Titular (ou com empresa por ele indicada), nos limites desse
+   contrato, dos Termos de Uso e do plano contratado. O acesso pela internet
+   não transfere ao cliente nenhum direito sobre o código.
+
+3. O fato de o código estar visível em algum repositório, navegador ou pacote
+   não significa licença de uso, cópia ou redistribuição.
+
+4. Marcas, logotipos e imagens de clientes exibidos no Software pertencem aos
+   respectivos donos e são usados apenas no ambiente de cada cliente.
+
+5. O Software é fornecido nos termos do contrato de assinatura. Fora dele, é
+   fornecido "no estado em que se encontra", sem garantias de qualquer tipo, e
+   o Titular não responde por danos decorrentes de uso não autorizado.
+
+6. A violação desta licença sujeita o infrator às sanções civis e penais
+   previstas em lei (art. 12 da Lei n. 9.609/1998).
+
+Pedidos de licenciamento, parceria ou revenda: entre em contato com o Titular.

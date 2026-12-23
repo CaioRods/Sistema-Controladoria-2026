@@ -62,36 +62,41 @@ window.initRoleBasedUI = function() {
     const fabAddTruck = domCache.get('fabAddTruck');
     if (fabAddTruck) fabAddTruck.style.display = isConf ? 'none' : 'flex';
 
-    // Visibilidade dos menus baseada em permissões customizadas
+    // Visibilidade dos menus: perfis e permissões (AW.perm) e plano da empresa;
+    // sem o catálogo carregado, as permissões customizadas de sempre
+    const menuOk = (view, flag) => {
+        try { if (typeof window.isViewAllowed === 'function') return window.isViewAllowed(view) !== false; } catch (e) { /* segue */ }
+        return flag !== false;
+    };
     const menuPatio = domCache.get('menuPatio');
-    if (menuPatio) menuPatio.style.display = perms.showMenuPatio !== false ? 'flex' : 'none';
+    if (menuPatio) menuPatio.style.display = menuOk('patio', perms.showMenuPatio) ? 'flex' : 'none';
 
     const menuMapas = domCache.get('menuMapas');
-    if (menuMapas) menuMapas.style.display = perms.showMenuMapas !== false ? 'flex' : 'none';
+    if (menuMapas) menuMapas.style.display = menuOk('mapas', perms.showMenuMapas) ? 'flex' : 'none';
 
     const menuMateriaPrima = domCache.get('menuMateriaPrima');
-    if (menuMateriaPrima) menuMateriaPrima.style.display = perms.showMenuMateriaPrima !== false ? 'flex' : 'none';
+    if (menuMateriaPrima) menuMateriaPrima.style.display = menuOk('materia-prima', perms.showMenuMateriaPrima) ? 'flex' : 'none';
 
     const menuCarregamento = domCache.get('menuCarregamento');
-    if (menuCarregamento) menuCarregamento.style.display = perms.showMenuCarregamento !== false ? 'flex' : 'none';
+    if (menuCarregamento) menuCarregamento.style.display = menuOk('carregamento', perms.showMenuCarregamento) ? 'flex' : 'none';
 
     const menuRelatorios = domCache.get('menuRelatorios');
-    if (menuRelatorios) menuRelatorios.style.display = perms.showMenuRelatorios !== false ? 'flex' : 'none';
+    if (menuRelatorios) menuRelatorios.style.display = menuOk('relatorios', perms.showMenuRelatorios) ? 'flex' : 'none';
 
     const menuDashboard = domCache.get('menuDashboard');
-    if (menuDashboard) menuDashboard.style.display = perms.showMenuDashboard !== false ? 'flex' : 'none';
+    if (menuDashboard) menuDashboard.style.display = menuOk('dashboard', perms.showMenuDashboard) ? 'flex' : 'none';
 
     const menuCadastros = domCache.get('menuCadastros');
-    if (menuCadastros) menuCadastros.style.display = perms.showMenuCadastros !== false ? 'flex' : 'none';
+    if (menuCadastros) menuCadastros.style.display = menuOk('cadastros', perms.showMenuCadastros) ? 'flex' : 'none';
 
     const menuProdutos = domCache.get('menuProdutos');
-    if (menuProdutos) menuProdutos.style.display = perms.showMenuProdutos !== false ? 'flex' : 'none';
+    if (menuProdutos) menuProdutos.style.display = menuOk('produtos', perms.showMenuProdutos) ? 'flex' : 'none';
 
     const menuNotif = domCache.get('menuNotif');
-    if (menuNotif) menuNotif.style.display = perms.showMenuNotif !== false ? 'flex' : 'none';
+    if (menuNotif) menuNotif.style.display = menuOk('notificacoes', perms.showMenuNotif) ? 'flex' : 'none';
 
     const menuChat = domCache.get('menuChat');
-    if (menuChat) menuChat.style.display = perms.showMenuChat !== false ? 'flex' : 'none';
+    if (menuChat) menuChat.style.display = menuOk('chat', perms.showMenuChat) ? 'flex' : 'none';
 
     // Controle de acesso ao Painel Admin
     const menuAdmin = domCache.get('menuAdmin');
@@ -153,7 +158,7 @@ window.initRoleBasedUI = function() {
             };
             const tit = cO?.querySelector('.col-header');
             if (tit && subTypeNames[userSubType]) {
-                tit.innerHTML = `${subTypeNames[userSubType]} <span id="count-OUT">0</span>`;
+                tit.innerHTML = `${subTypeNames[userSubType]} <span id="count-OUT">0</span>`; // nome fixo da tabela acima
             }
         }
     }
@@ -258,14 +263,23 @@ window.isViewAllowed = function(view) {
 
     const usernameLower = (user.username || '').toLowerCase();
     const isAdm = usernameLower === 'admin' || (user.role || '').toLowerCase().includes('admin') || (user.role || '').toLowerCase().includes('administrador');
-    if (isAdm) return true;
-
     const perms = window.userPermissions || {};
+
+    // Perfis e permissões (AW.perm): matriz por setor + plano da empresa.
+    // Devolve undefined para telas que não são dele (segue a regra abaixo).
+    const P = window.AW && window.AW.perm;
+    if (P && typeof P.podeVer === 'function') {
+        try {
+            const r = P.podeVer(view, user);
+            if (r === true || r === false) return r;
+        } catch (e) { console.warn('[Permissões]', e); }
+    }
 
     // Configurações e Perfil são sempre permitidos
     if (view === 'configuracoes' || view === 'perfil') return true;
 
-    if (view === 'admin') return false; // Apenas admins (tratado acima)
+    if (isAdm) return true;
+    if (view === 'admin') return false; // Apenas admins
 
     // Mapeamento de views para permissões showMenu
     const permissionMap = {
@@ -396,13 +410,36 @@ window.toggleMapListMobile = function() {
     if (mm) mm.classList.toggle('open'); 
 };
 
+// Listas de trabalho que ficam no navegador (cópia local). Na saída elas saem,
+// para o próximo usuário do computador não herdar os dados.
+const AW_DADOS_LOCAIS = ['aw_caminhoes_v2', 'mapas_cegos_v3', 'aw_materia_prima', 'aw_carregamento', 'aw_requests',
+    'mapa_cego_users', 'aw_chat_messages', 'aw_chat_groups', 'mapa_cego_groups', 'aw_suppliers', 'aw_carriers',
+    'aw_drivers', 'aw_plates', 'aw_products', 'aw_custom_easter_eggs', 'aw_nfe', 'aw_pedidos', 'aw_produto_parceiro',
+    'aw_sankhya_inbox', 'aw_perfis', 'aw_seguranca'];
+
+function limparSessaoLocal() {
+    // A limpeza por empresa é do erp-tenant.js (AWTenant.aoSair): só apaga se
+    // não houver alterações esperando envio, para nada se perder.
+    try {
+        if (window.AWTenant && typeof window.AWTenant.aoSair === 'function') { window.AWTenant.aoSair(); return; }
+    } catch (e) { console.warn('[Sair] limpeza da empresa', e); }
+    // Sem o erp-tenant: limpa as listas conhecidas, menos se houver fila de envio
+    try {
+        const fila = JSON.parse(localStorage.getItem('aw_fu_fila_v1') || 'null');
+        if (fila && typeof fila === 'object' && Object.keys(fila).length) return;
+        AW_DADOS_LOCAIS.forEach(k => localStorage.removeItem(k));
+    } catch (e) { /* sem armazenamento */ }
+}
+
 window.logout = async function() {
+    try { if (window.AW && window.AW.chatServidor && typeof window.AW.chatServidor.parar === 'function') window.AW.chatServidor.parar(); } catch (e) { /* segue */ }
     if (window.AWAuth) {
         await window.AWAuth.signOut();
     } else {
         sessionStorage.removeItem('loggedInUser');
         sessionStorage.removeItem('aw_token');
     }
+    limparSessaoLocal();
     domCache.clear();
     if (window.location.protocol === 'file:') {
         window.location.href = 'login.html'; 

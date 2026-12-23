@@ -1,0 +1,59 @@
+# Integração contínua: roda em todo push e pull request.
+#   1. instala as dependências (sem baixar o Electron: não é preciso para a web)
+#   2. confere a sintaxe de todo o JavaScript (node --check)
+#   3. roda os testes automatizados (node:test, pasta tests/)
+#   4. gera o build de produção da Vercel (vite build + cópia de frontend/js)
+# Desenvolvido por Caio Victor Rodrigues.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Sintaxe, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Conferir sintaxe (node --check)
+        run: npm run check
+
+      - name: Testes automatizados
+        run: npm test
+
+      - name: Build de produção (Vercel)
+        run: npm run build:vercel
+
+      - name: Conferir o build
+        run: |
+          test -f dist/index.html
+          test -f dist/pages/home.html
+          test -f dist/pages/login.html
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          test -f dist/js/erp-observa.js
+          echo "Páginas geradas:" && ls dist/pages

@@ -307,14 +307,6 @@ body.dark-mode {
 .mc-prog .sk-progress { height: 8px; }
 .mc-prog b { font-size: 13px; font-variant-numeric: tabular-nums; }
 
-.mc-scan { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; border: 1px dashed var(--border-strong); background: var(--bg-card); flex-wrap: wrap; }
-.mc-scan[hidden] { display: none; }
-.mc-scan > i { color: var(--text-muted); font-size: 18px; }
-#mcScanQty { width: 70px; text-align: right; }
-.mc-scan-x { color: var(--text-faint); font-weight: 700; }
-#mcScanCode { flex: 1; min-width: 220px; font-family: 'JetBrains Mono', Consolas, monospace; }
-.mc-scan-msg { font-size: 12.5px; }
-.mc-scan-msg.ok { color: var(--tone-ok); } .mc-scan-msg.danger { color: var(--tone-danger); }
 
 .mc-controls.mc-controls-top { margin: 0 0 10px; padding: 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); }
 .mc-controls-top .mc-controls-left { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -772,7 +764,7 @@ body.dark-mode .view-section input[style*="#ccc"] { border-color: var(--border-s
 /* Mapa cego aberto: folha no mesmo acabamento das grades (sem sombra flutuando) */
 #view-mapas #mapSheet { border-radius: 3px !important; box-shadow: none !important; border: 1px solid var(--border-color) !important; border-top: 3px solid var(--soft-red) !important; }
 #view-mapas .mc-status-badge { border-radius: 3px !important; }
-#view-mapas .table-responsive-wrapper, #view-mapas .mc-sig-btn, #view-mapas .mc-info, #view-mapas .mc-scan, #view-mapas .mc-controls { border-radius: 3px !important; }
+#view-mapas .table-responsive-wrapper, #view-mapas .mc-sig-btn, #view-mapas .mc-info, #view-mapas .mc-controls { border-radius: 3px !important; }
 #view-mapas #mapSheet::before { display: none; }
 #view-mapas .mc-sheet-header { border-bottom: 1px solid var(--border-color); }
 .mc-divergence-banner { background: var(--soft-red-bg); color: var(--soft-red); border: 1px solid color-mix(in srgb, var(--soft-red) 40%, transparent); border-radius: 3px; animation: none; }

@@ -83,6 +83,13 @@ class StateManager {
             obj = obj[key];
         }
 
+        // Chat em tabela própria (migração 007): o que vier da lista antiga
+        // "aw_chat_messages" (carga, tempo real) é juntado às mensagens do
+        // servidor em vez de apagá-las. Sem a 007 o filtro não existe.
+        if (path === 'chatMessages' && typeof window.__awChatFiltro === 'function') {
+            try { value = window.__awChatFiltro(value); } catch (e) { console.warn('[Chat] filtro', e); }
+        }
+
         const oldValue = obj[lastKey];
         obj[lastKey] = value;
 
@@ -340,17 +347,16 @@ window.closeContextMenu = function() {
     document.querySelectorAll('.context-menu').forEach(x => x.style.display = 'none');
 };
 
-// Resolve as permissões do usuário com base no grupo, overrides ou cargo padrão
-window.resolveUserPermissions = function() {
-    const user = window.loggedUser;
-    if (!user) return;
-
+// Permissões antigas (grupo, permissões do usuário ou cargo/setor) de QUALQUER usuário.
+// Função pura: a tela "Perfis e permissões" (AW.perm) usa a mesma regra.
+window.awResolverPermissoesLegadas = function(user, usersList, groupsList) {
+    if (!user) return null;
     const usernameLower = (user.username || '').toLowerCase();
     const isAdm = usernameLower === 'admin' || (user.role || '').toLowerCase().includes('admin') || (user.role || '').toLowerCase().includes('administrador');
 
     // Admin tem acesso total ao sistema
     if (isAdm) {
-        window.userPermissions = {
+        return {
             canSignMap: true,
             canEditTruck: true,
             canDeleteTruck: true,
@@ -371,13 +377,13 @@ window.resolveUserPermissions = function() {
             showMenuNotif: true,
             showMenuChat: true
         };
-        return;
     }
 
     // Define os valores padrão de fallback com base no setor e cargo do usuário
+    // ("conferencia" veio do pedido de acesso antigo: é o mesmo setor "conferente")
     const sector = (user.sector || '').toLowerCase();
     const role = (user.role || '').toLowerCase();
-    const isConf = sector === 'conferente';
+    const isConf = sector === 'conferente' || sector === 'conferencia' || sector === 'conferência';
     const isRec = sector === 'recebimento';
     const isEnc = role.includes('encarreg') || role.includes('admin');
 
@@ -402,11 +408,11 @@ window.resolveUserPermissions = function() {
     const defShowMenuChat = true;
 
     // Busca as informações no banco de dados de usuários e grupos
-    const users = window.usersData || [];
-    const groups = window.groupsData || [];
+    const users = usersList || [];
+    const groups = groupsList || [];
 
-    const dbUser = users.find(u => u.username.toLowerCase() === usernameLower);
-    
+    const dbUser = users.find(u => u && u.username && u.username.toLowerCase() === usernameLower);
+
     let groupObj = null;
     if (dbUser && dbUser.group) {
         groupObj = groups.find(g => g.id === dbUser.group || g.name === dbUser.group);
@@ -441,26 +447,57 @@ window.resolveUserPermissions = function() {
         resolvedPerms = { ...dbUser.permissions };
     }
 
+    const pick = (k, d) => (resolvedPerms[k] !== undefined ? resolvedPerms[k] : d);
     // Mescla as permissões resolvidas com os padrões de fallback
-    window.userPermissions = {
-        canSignMap: resolvedPerms.canSignMap !== undefined ? resolvedPerms.canSignMap : defCanSignMap,
-        canEditTruck: resolvedPerms.canEditTruck !== undefined ? resolvedPerms.canEditTruck : defCanEditTruck,
-        canDeleteTruck: resolvedPerms.canDeleteTruck !== undefined ? resolvedPerms.canDeleteTruck : defCanDeleteTruck,
-        canMoveTruck: resolvedPerms.canMoveTruck !== undefined ? resolvedPerms.canMoveTruck : defCanMoveTruck,
-        canReleaseTruck: resolvedPerms.canReleaseTruck !== undefined ? resolvedPerms.canReleaseTruck : defCanReleaseTruck,
-        canManageCatalogs: resolvedPerms.canManageCatalogs !== undefined ? resolvedPerms.canManageCatalogs : defCanManageCatalogs,
-        canViewNotifications: resolvedPerms.canViewNotifications !== undefined ? resolvedPerms.canViewNotifications : defCanViewNotifications,
-        canViewReports: resolvedPerms.canViewReports !== undefined ? resolvedPerms.canViewReports : defCanViewReports,
+    return {
+        canSignMap: pick('canSignMap', defCanSignMap),
+        canEditTruck: pick('canEditTruck', defCanEditTruck),
+        canDeleteTruck: pick('canDeleteTruck', defCanDeleteTruck),
+        canMoveTruck: pick('canMoveTruck', defCanMoveTruck),
+        canReleaseTruck: pick('canReleaseTruck', defCanReleaseTruck),
+        canManageCatalogs: pick('canManageCatalogs', defCanManageCatalogs),
+        canViewNotifications: pick('canViewNotifications', defCanViewNotifications),
+        canViewReports: pick('canViewReports', defCanViewReports),
 
-        showMenuPatio: resolvedPerms.showMenuPatio !== undefined ? resolvedPerms.showMenuPatio : defShowMenuPatio,
-        showMenuMapas: resolvedPerms.showMenuMapas !== undefined ? resolvedPerms.showMenuMapas : defShowMenuMapas,
-        showMenuMateriaPrima: resolvedPerms.showMenuMateriaPrima !== undefined ? resolvedPerms.showMenuMateriaPrima : defShowMenuMateriaPrima,
-        showMenuCarregamento: resolvedPerms.showMenuCarregamento !== undefined ? resolvedPerms.showMenuCarregamento : defShowMenuCarregamento,
-        showMenuRelatorios: resolvedPerms.showMenuRelatorios !== undefined ? resolvedPerms.showMenuRelatorios : defShowMenuRelatorios,
-        showMenuDashboard: resolvedPerms.showMenuDashboard !== undefined ? resolvedPerms.showMenuDashboard : defShowMenuDashboard,
-        showMenuCadastros: resolvedPerms.showMenuCadastros !== undefined ? resolvedPerms.showMenuCadastros : defShowMenuCadastros,
-        showMenuProdutos: resolvedPerms.showMenuProdutos !== undefined ? resolvedPerms.showMenuProdutos : defShowMenuProdutos,
-        showMenuNotif: resolvedPerms.showMenuNotif !== undefined ? resolvedPerms.showMenuNotif : defShowMenuNotif,
-        showMenuChat: resolvedPerms.showMenuChat !== undefined ? resolvedPerms.showMenuChat : defShowMenuChat
+        showMenuPatio: pick('showMenuPatio', defShowMenuPatio),
+        showMenuMapas: pick('showMenuMapas', defShowMenuMapas),
+        showMenuMateriaPrima: pick('showMenuMateriaPrima', defShowMenuMateriaPrima),
+        showMenuCarregamento: pick('showMenuCarregamento', defShowMenuCarregamento),
+        showMenuRelatorios: pick('showMenuRelatorios', defShowMenuRelatorios),
+        showMenuDashboard: pick('showMenuDashboard', defShowMenuDashboard),
+        showMenuCadastros: pick('showMenuCadastros', defShowMenuCadastros),
+        showMenuProdutos: pick('showMenuProdutos', defShowMenuProdutos),
+        showMenuNotif: pick('showMenuNotif', defShowMenuNotif),
+        showMenuChat: pick('showMenuChat', defShowMenuChat)
     };
+};
+
+// Resolve as permissões do usuário com base no grupo, overrides ou cargo padrão.
+// Com perfil escolhido na tela "Perfis e permissões" (AW.perm), as mesmas flags
+// saem da matriz de perfis; sem perfil, valem as regras antigas (como sempre).
+window.resolveUserPermissions = function() {
+    const user = window.loggedUser;
+    if (!user) return;
+
+    const P = window.AW && window.AW.perm;
+    let perms = null;
+    try {
+        if (P && typeof P.perfilExplicito === 'function' && P.perfilExplicito(user) && !P.isAdmin(user)) {
+            perms = P.flagsLegadas(user);
+        }
+    } catch (e) {
+        console.warn('[Permissões] matriz de perfis indisponível, usando as regras antigas', e);
+        perms = null;
+    }
+    if (!perms) perms = window.awResolverPermissoesLegadas(user, window.usersData || [], window.groupsData || []);
+
+    // Empresa em "somente leitura" (inadimplência): nada de gravar
+    try {
+        const T = window.AWTenant;
+        if (T && typeof T.podeGravar === 'function' && T.podeGravar() === false) {
+            Object.keys(perms).forEach(k => { if (k.indexOf('can') === 0 && k !== 'canViewNotifications' && k !== 'canViewReports') perms[k] = false; });
+        }
+    } catch (e) { /* sem empresa */ }
+
+    window.userPermissions = perms;
 };

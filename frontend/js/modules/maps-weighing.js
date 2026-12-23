@@ -55,14 +55,17 @@ window.updateMapState = function() {
     const sheet = document.getElementById('mapSheet');
     const empty = document.getElementById('mapEmptyState');
     if (!sheet || !empty) return;
+    const layout = document.getElementById('mcxLayout');
     if (window.currentMapId && window.mapData.find(m => m.id === window.currentMapId)) {
-        sheet.style.display = 'block'; 
+        sheet.style.display = 'flex'; 
         empty.style.display = 'none';
+        if (layout) layout.classList.add('mcx-has-map');
     } else {
         window.currentMapId = null; 
         sheet.style.display = 'none'; 
         empty.style.display = 'flex';
-        document.querySelectorAll('.mc-item').forEach(el => el.classList.remove('selected'));
+        if (layout) layout.classList.remove('mcx-has-map');
+        document.querySelectorAll('.mc-item, .mc-card').forEach(el => el.classList.remove('selected'));
     }
 };
 
@@ -251,10 +254,16 @@ window.loadMap = function(id) {
     document.getElementById('mapDate').readOnly = !headerEditable;
     
     const banner = document.getElementById('divBanner');
+    // Quem só conta (conferente) não vê as quantidades da nota: o texto da divergência traz NF x contado
+    const blindUser = !!(window.isConferente && !window.isAdmin && !window.isRecebimento);
     if (m.divergence) { 
-        banner.style.display = 'block'; 
-        document.getElementById('divBannerText').innerHTML = `De: ${_h(m.divergence.reporter)}<br>"${_h(m.divergence.reason)}"`; 
-        document.getElementById('divResolveBtn').innerHTML = window.isRecebimento ? `<button class="btn btn-save" onclick="window.resolveDivergence('${m.id}')">Resolver</button>` : ''; 
+        banner.style.display = 'flex'; 
+        banner.classList.toggle('done', m.divergence.status && m.divergence.status !== 'PENDENTE');
+        document.getElementById('divBannerText').innerHTML = blindUser
+            ? 'O recebimento está tratando as diferenças desta carga.'
+            : `Registrada por ${_h(m.divergence.reporter || '---')}${m.divergence.date ? ' em ' + _h(String(m.divergence.date).slice(0, 10).split('-').reverse().join('/') + ' ' + String(m.divergence.date).slice(11, 16)) : ''}<br><span class="mcx-divreason">${_h(m.divergence.reason)}</span>`; 
+        const goDiv = !blindUser && window.AW && window.AW.mercado ? `<button class="sx-tbtxt" type="button" onclick="window.navTo('mk-divergencias')"><i class="fas fa-scale-unbalanced"></i> Tratar</button>` : '';
+        document.getElementById('divResolveBtn').innerHTML = goDiv + (window.isRecebimento ? `<button class="sx-tbtxt mcx-primary" type="button" onclick="window.resolveDivergence('${_h(m.id)}')"><i class="fas fa-check"></i> Marcar resolvida</button>` : ''); 
     } else {
         banner.style.display = 'none';
     }
@@ -262,25 +271,25 @@ window.loadMap = function(id) {
     const st = document.getElementById('mapStatus');
     const btnLaunch = document.getElementById('btnLaunch');
     const btnRequestEdit = document.getElementById('btnRequestEdit');
-    const btnSave = document.querySelector('.mc-btn-save');
+    const btnSave = document.getElementById('btnMapSave');
     
     if (m.launched) {
         if (m.authorizedEditor === window.loggedUser.username) {
-            st.textContent = `EDIÇÃO AUTORIZADA (${window.loggedUser.username})`;
-            st.style.color = '#3b82f6';
+            st.textContent = `Edição autorizada (${window.loggedUser.username})`;
+            st.className = 'mcx-status info';
             if (btnLaunch) btnLaunch.style.display = 'inline-block';
             if (btnRequestEdit) btnRequestEdit.style.display = 'none';
             if (btnSave) btnSave.style.display = 'inline-block';
         } else {
-            st.textContent = m.changeCount ? `LANÇADO (Bloqueado) - Alterado ${m.changeCount}x` : 'LANÇADO (Bloqueado)'; 
-            st.style.color = 'green'; 
+            st.textContent = m.changeCount ? `Lançado · alterado ${m.changeCount}x` : 'Lançado'; 
+            st.className = 'mcx-status ok'; 
             if (btnLaunch) btnLaunch.style.display = 'none'; 
             if (btnRequestEdit) btnRequestEdit.style.display = (!window.isAdmin) ? 'inline-block' : 'none'; 
             if (btnSave) btnSave.style.display = window.isAdmin ? 'inline-block' : 'none';
         }
     } else { 
-        st.textContent = 'Rascunho'; 
-        st.style.color = '#666'; 
+        st.textContent = 'Em conferência'; 
+        st.className = 'mcx-status muted'; 
         if (btnLaunch) btnLaunch.style.display = 'inline-block'; 
         if (btnRequestEdit) btnRequestEdit.style.display = 'none'; 
         if (btnSave) btnSave.style.display = 'inline-block';
@@ -301,7 +310,7 @@ window.loadMap = function(id) {
     if (sigRecebEl) {
         if (m.signatures?.receb) {
             if (m.signatures.receb.startsWith('data:image/')) {
-                sigRecebEl.innerHTML = `<img src="${m.signatures.receb}" style="max-height: 50px; max-width: 150px; background: white; border-radius: 4px; padding: 2px; display: block; border: 1px solid #cbd5e1;" />`;
+                sigRecebEl.innerHTML = `<img src="${m.signatures.receb}" class="mcx-sig-img" alt="Assinatura" />`;
             } else {
                 sigRecebEl.textContent = m.signatures.receb;
             }
@@ -314,7 +323,7 @@ window.loadMap = function(id) {
     if (sigConfEl) {
         if (m.signatures?.conf) {
             if (m.signatures.conf.startsWith('data:image/')) {
-                sigConfEl.innerHTML = `<img src="${m.signatures.conf}" style="max-height: 50px; max-width: 150px; background: white; border-radius: 4px; padding: 2px; display: block; border: 1px solid #cbd5e1;" />`;
+                sigConfEl.innerHTML = `<img src="${m.signatures.conf}" class="mcx-sig-img" alt="Assinatura" />`;
             } else {
                 sigConfEl.textContent = m.signatures.conf;
             }
@@ -389,7 +398,21 @@ window.updateRow = function(rid, f, v) {
     const m = window.mapData.find(x => x.id === window.currentMapId); 
     if (m) {
         const r = m.rows.find(x => x.id === rid); 
-        if (r) { r[f] = v; window.saveAll(); } 
+        if (r) {
+            r[f] = v;
+            // Quem contou e quando: aparece no cabeçalho (tempo de conferência) e no comprovante
+            if (f === 'qty' && String(v).trim() !== '') {
+                const now = window.getBrazilTime();
+                const user = window.loggedUser && window.loggedUser.username;
+                r.contadoEm = now;
+                if (user) r.contadoPor = user;
+                if (!m.inicioContagem) m.inicioContagem = now;
+                if (user && !m.conferente) m.conferente = user;
+                const pend = (m.rows || []).some(x => x.desc && String(x.desc).trim() && (x.qty === undefined || x.qty === null || String(x.qty).trim() === ''));
+                m.fimContagem = pend ? null : now;
+            }
+            window.saveAll();
+        } 
     }
 };
 
@@ -456,14 +479,17 @@ window.launchMap = function() {
         }
     });
 
+    const blindUser = !!(window.isConferente && !window.isAdmin && !window.isRecebimento);
     if (hasDivergence) {
         m.divergence = { reporter: m.signatures.conf, reason: divReason, date: window.getBrazilTime(), status: 'PENDENTE' };
-        alert("Divergência detectada e registrada!");
+        alert(blindUser ? "O recebimento foi avisado das diferenças desta carga." : "Divergência detectada e registrada! Ela aparece em Tratamento de Divergências.");
     } else {
         m.divergence = null;
     }
 
     m.launched = true;
+    m.lancadoEm = window.getBrazilTime();
+    m.lancadoPor = (window.loggedUser && window.loggedUser.username) || '';
     m.forceUnlock = false;
     m.authorizedEditor = null;
     window.saveAll();

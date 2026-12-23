@@ -49,7 +49,7 @@
     }
 
     async function status() {
-        try { const r = await fetch('/api/sankhya'); return await r.json(); }
+        try { const token = await sessionToken(); const r = await fetch('/api/sankhya', { headers: token ? { Authorization: 'Bearer ' + token } : {} }); return await r.json(); }
         catch (e) { return { configurado: false, erro: e.message }; }
     }
 

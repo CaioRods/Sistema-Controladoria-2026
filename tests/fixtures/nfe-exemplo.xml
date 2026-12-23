@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e fictícia para testes automatizados (dados inventados) -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261211222333000181550010000123451123456781" versao="4.00">
+      <ide>
+        <cUF>35</cUF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie><nNF>12345</nNF>
+        <dhEmi>2026-12-20T08:30:00-03:00</dhEmi><tpNF>1</tpNF>
+      </ide>
+      <emit>
+        <CNPJ>11222333000181</CNPJ><xNome>FORNECEDOR TESTE &amp; CIA LTDA</xNome><xFant>FORNECEDOR TESTE</xFant>
+        <enderEmit><xMun>CAMPINAS</xMun><UF>SP</UF></enderEmit><IE>123456789</IE>
+      </emit>
+      <dest><CNPJ>99888777000166</CNPJ><xNome>CLIENTE DEMONSTRACAO SA</xNome></dest>
+      <det nItem="1">
+        <prod>
+          <cProd>A-100</cProd><cEAN>7891234567895</cEAN><xProd>FARINHA DE TRIGO 25KG</xProd><NCM>11010010</NCM><CFOP>5101</CFOP>
+          <uCom>SC</uCom><qCom>40.0000</qCom><vUnCom>95.5000</vUnCom><vProd>3820.00</vProd>
+          <cEANTrib>SEM GTIN</cEANTrib><uTrib>KG</uTrib><qTrib>1000.0000</qTrib><xPed>PC-778</xPed><nItemPed>1</nItemPed>
+          <rastro><nLote>L2612A</nLote><dVal>2027-06-30</dVal></rastro>
+        </prod>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cProd>B-200</cProd><cEAN>SEM GTIN</cEAN><xProd>ACUCAR CRISTAL 50KG</xProd><NCM>17019900</NCM><CFOP>5101</CFOP>
+          <uCom>SC</uCom><qCom>10</qCom><vUnCom>180</vUnCom><vProd>1800.00</vProd><uTrib>KG</uTrib><qTrib>500</qTrib><xPed>PC-778</xPed>
+        </prod>
+      </det>
+      <total><ICMSTot><vProd>5620.00</vProd><vNF>5620.00</vNF></ICMSTot></total>
+      <transp>
+        <modFrete>0</modFrete>
+        <transporta><CNPJ>44555666000199</CNPJ><xNome>TRANSPORTES TESTE LTDA</xNome></transporta>
+        <veicTransp><placa>abc1d23</placa><UF>SP</UF></veicTransp>
+        <vol><qVol>40</qVol><pesoL>1000.000</pesoL><pesoB>1010.500</pesoB></vol>
+        <vol><qVol>10</qVol><pesoL>500</pesoL><pesoB>505</pesoB></vol>
+      </transp>
+      <infAdic><infCpl>Entrega no turno da manha</infCpl></infAdic>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00"><infProt><chNFe>35261211222333000181550010000123451123456781</chNFe><nProt>135260000000001</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

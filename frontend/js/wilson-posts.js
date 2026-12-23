@@ -6,6 +6,9 @@
 // se revezam sozinhas (a nova campanha desliza por cima da anterior).
 //
 // Uso: <div data-wilson-post="login"></div> ou data-wilson-post="home".
+// WHITE-LABEL: as campanhas são da Wilson e só aparecem para a empresa
+// 'wilson' (window.AW.marca.campanhas(), de js/erp-marca.js). Para as outras
+// empresas o mesmo quadro recebe o fundo neutro do produto (AW.marca.arte).
 // As imagens ficam em frontend/public/Imgs/wilson (servidas em /Imgs/wilson).
 //
 // Animações só com transform: se o navegador pausar a animação (aba em
@@ -169,7 +172,7 @@
     // Troca para outra campanha: a nova camada entra por cima deslizando;
     // a antiga só é removida quando a entrada termina.
     function next(host, force) {
-        if (!host || !host.classList.contains('wpost')) return null;
+        if (!host || !host.classList.contains('wpost') || !liberado()) return null;
         const current = host.querySelector('.wpost-layer:last-of-type');
         const theme = pickTheme(force || host._wpNext, host.dataset.wilsonTheme);
         return preload(theme).then(() => {
@@ -199,6 +202,7 @@
         host._wpTimer = setInterval(() => {
             // não troca com a aba escondida nem com a página inicial oculta
             if (document.hidden || !host.isConnected || host.offsetParent === null) return;
+            if (!liberado()) { stopRotation(host); return; }
             next(host);
         }, ROTATE_MS);
         planNext(host);
@@ -208,9 +212,16 @@
         if (host && host._wpTimer) { clearInterval(host._wpTimer); host._wpTimer = null; }
     }
 
+    // Campanhas só para a Wilson (sem erp-marca.js carregado, comportamento antigo)
+    function liberado() {
+        const m = window.AW && window.AW.marca;
+        return !m || typeof m.campanhas !== 'function' || m.campanhas();
+    }
+
     function render(host, opts) {
         if (!host) return null;
         opts = opts || {};
+        if (!liberado()) return window.AW.marca.arte(host, opts.variant || host.dataset.wilsonPost || 'home');
         const theme = pickTheme(opts.theme);
         const variant = opts.variant || host.dataset.wilsonPost || 'home';
 

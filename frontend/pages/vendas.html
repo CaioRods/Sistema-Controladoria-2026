@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{produto} — do portão à baixa no ERP, para todos os setores da empresa</title>
+    <meta name="description" content="Sistema web para portaria, pesagem, conferência cega, XML da NF-e, docas, qualidade, chamados, compras e expedição. Teste por 14 dias, preço publicado e implantação em dias.">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+</head>
+<body class="awp" data-pagina="vendas">
+    <header id="awpTop"></header>
+
+    <!-- Herói -->
+    <section class="awp-hero">
+        <div class="awp-wrap awp-hero-in">
+            <div>
+                <div class="awp-kicker">Recebimento, pátio e operação em um só sistema</div>
+                <h1>Do portão à <em>baixa no ERP</em>, sem planilha, sem papel e sem fila.</h1>
+                <p class="awp-lead">Portaria, pesagem, conferência cega, XML da NF-e, docas, qualidade, chamados, compras e expedição
+                    conversando entre si. Cada setor vê o que precisa, a diretoria vê tudo, e a nota só entra no ERP depois de conferida.</p>
+                <div class="awp-hero-cta">
+                    <a class="awp-btn lg" href="#demonstracao"><i class="fas fa-calendar-check"></i> Agendar demonstração</a>
+                    <a class="awp-btn lg sec" href="/pages/cadastro.html"><i class="fas fa-flask"></i> Testar 14 dias</a>
+                </div>
+                <div class="awp-hero-nota">
+                    <span><i class="fas fa-check"></i> 100% na nuvem, sem servidor na empresa</span>
+                    <span><i class="fas fa-check"></i> Funciona no celular do conferente</span>
+                    <span><i class="fas fa-check"></i> Preço publicado</span>
+                </div>
+            </div>
+            <div class="awp-quadro" aria-label="Exemplo de tela do pátio (dados fictícios)">
+                <div class="awp-quadro-top">Pátio agora <span>dados fictícios</span></div>
+                <table>
+                    <thead><tr><th>Placa</th><th>Fornecedor</th><th>Etapa</th><th>Espera</th></tr></thead>
+                    <tbody>
+                        <tr><td>RTA4E21</td><td>Grãos do Vale</td><td><span class="awp-chip info">Na balança</span></td><td>00:12</td></tr>
+                        <tr><td>QKZ7B10</td><td>Embalagens Sul</td><td><span class="awp-chip warn">Doca 3 · conferindo</span></td><td>00:41</td></tr>
+                        <tr><td>MNO2C55</td><td>Laticínios Serra</td><td><span class="awp-chip red">Divergência 2,4%</span></td><td>01:05</td></tr>
+                        <tr><td>BRA2E19</td><td>Transportes Leste</td><td><span class="awp-chip ok">Liberado ao ERP</span></td><td>00:58</td></tr>
+                        <tr><td>JHK9D88</td><td>Química Norte</td><td><span class="awp-chip">Aguardando portaria</span></td><td>00:03</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Números do produto (fatos, não promessas) -->
+    <section class="awp-sec">
+        <div class="awp-wrap">
+            <div class="awp-nums">
+                <div class="awp-num"><b>6 etapas</b><span>agendamento, portaria, balança, conferência, fiscal e ERP no mesmo fluxo</span></div>
+                <div class="awp-num"><b>10+ setores</b><span>portaria, recebimento, qualidade, logística, manutenção, TI, compras, gestão</span></div>
+                <div class="awp-num"><b>Dias</b><span>para implantar: importação de cadastros por planilha e treinamento remoto</span></div>
+                <div class="awp-num"><b>99,5%</b><span>de disponibilidade mensal em contrato, com cópia de segurança diária</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Problema -->
+    <section class="awp-sec alt" id="problema">
+        <div class="awp-wrap">
+            <div class="awp-kicker">O problema</div>
+            <h2 class="awp-h2">O recebimento é onde a empresa mais perde dinheiro sem perceber</h2>
+            <p class="awp-lead">Caminhão parado, nota lançada sem conferir, peso que não bate e ninguém sabe em que etapa está cada carga.</p>
+            <div class="awp-grid c3">
+                <div class="awp-card"><h3><i class="fas fa-hourglass-half"></i> Fila e estadia</h3><p>Sem agenda de docas nem visão do pátio, o motorista espera horas e a transportadora cobra a estadia.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-file-invoice"></i> Nota sem conferência</h3><p>A NF-e entra no ERP antes da contagem. Falta, sobra e troca de produto viram prejuízo ou retrabalho fiscal.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-scale-unbalanced"></i> Peso que não bate</h3><p>Pesagem em caderno ou planilha, sem comparar com o pedido e a nota, abre espaço para erro e fraude.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-people-arrows"></i> Setores desconectados</h3><p>Portaria, balança, conferência, qualidade e fiscal usam papéis diferentes e se falam por telefone e grupo de mensagem.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-magnifying-glass"></i> Sem rastreabilidade</h3><p>Na auditoria ou na reclamação de qualidade, ninguém sabe quem recebeu, quem conferiu e o que foi feito.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-puzzle-piece"></i> Sistemas caros e lentos</h3><p>Soluções de pátio corporativas exigem projeto de meses e só integram bem com o próprio ERP.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Solução por setor -->
+    <section class="awp-sec" id="setores">
+        <div class="awp-wrap">
+            <div class="awp-kicker">A solução</div>
+            <h2 class="awp-h2">Um sistema para todos os setores da empresa</h2>
+            <p class="awp-lead">Cada pessoa entra e vê as telas do seu setor, com as permissões do seu cargo. Os dados são os mesmos para todos, em tempo real.</p>
+            <div class="awp-setores">
+                <div class="awp-setores-lista" id="awpSetoresLista" role="tablist">
+                    <button class="on" data-setor="portaria"><i class="fas fa-road-barrier"></i> Portaria e pátio</button>
+                    <button data-setor="balanca"><i class="fas fa-weight-hanging"></i> Balança</button>
+                    <button data-setor="recebimento"><i class="fas fa-boxes-stacked"></i> Recebimento</button>
+                    <button data-setor="fiscal"><i class="fas fa-file-invoice-dollar"></i> Fiscal</button>
+                    <button data-setor="qualidade"><i class="fas fa-clipboard-check"></i> Qualidade</button>
+                    <button data-setor="logistica"><i class="fas fa-truck-fast"></i> Logística e expedição</button>
+                    <button data-setor="manutencao"><i class="fas fa-screwdriver-wrench"></i> Manutenção e TI</button>
+                    <button data-setor="compras"><i class="fas fa-cart-shopping"></i> Compras e almoxarifado</button>
+                    <button data-setor="gestao"><i class="fas fa-chart-line"></i> Gestão e diretoria</button>
+                </div>
+                <div>
+                    <div class="awp-setor" data-setor="portaria">
+                        <h3>Portaria e pátio</h3><p>Entrada e saída de veículos, visitantes e prestadores, com fila e status visíveis para todos.</p>
+                        <ul><li><i class="fas fa-check"></i>Registro de entrada com placa, motorista e fotos</li><li><i class="fas fa-check"></i>Fila do pátio e painel para TV</li>
+                            <li><i class="fas fa-check"></i>Visitantes e prestadores com checagem de documentos</li><li><i class="fas fa-check"></i>Tempo de permanência por veículo</li>
+                            <li><i class="fas fa-check"></i>Comprovante de entrada impresso</li><li><i class="fas fa-check"></i>Chamada do motorista para a doca</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="balanca" hidden>
+                        <h3>Balança</h3><p>Pesagem de entrada e saída ligada ao veículo, ao pedido e à nota.</p>
+                        <ul><li><i class="fas fa-check"></i>Peso bruto, tara e líquido automáticos</li><li><i class="fas fa-check"></i>Comparação com o peso da NF-e</li>
+                            <li><i class="fas fa-check"></i>Alerta de divergência acima da tolerância</li><li><i class="fas fa-check"></i>Matéria-prima a granel</li>
+                            <li><i class="fas fa-check"></i>Histórico por fornecedor e motorista</li><li><i class="fas fa-check"></i>Ticket de pesagem</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="recebimento" hidden>
+                        <h3>Recebimento e conferência cega</h3><p>O conferente conta sem ver a nota. O sistema compara depois e mostra só o que não bateu.</p>
+                        <ul><li><i class="fas fa-check"></i>Mapa cego no celular ou no coletor</li><li><i class="fas fa-check"></i>Lote, validade e avarias por item</li>
+                            <li><i class="fas fa-check"></i>Fotos de ocorrências</li><li><i class="fas fa-check"></i>Assinatura do conferente e do encarregado</li>
+                            <li><i class="fas fa-check"></i>Agenda de docas</li><li><i class="fas fa-check"></i>Divergência NF x conferido x pesado</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="fiscal" hidden>
+                        <h3>Fiscal</h3><p>A nota só segue para o ERP depois de conferida e sem pendência.</p>
+                        <ul><li><i class="fas fa-check"></i>Portal de XML da NF-e</li><li><i class="fas fa-check"></i>Validação de chave, CNPJ e itens</li>
+                            <li><i class="fas fa-check"></i>Vínculo nota x pedido de compra</li><li><i class="fas fa-check"></i>Integração com o Sankhya (outros ERPs sob projeto)</li>
+                            <li><i class="fas fa-check"></i>Termo de divergência para o fornecedor</li><li><i class="fas fa-check"></i>Histórico completo para auditoria</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="qualidade" hidden>
+                        <h3>Qualidade</h3><p>Inspeção no recebimento, não conformidades e ação corretiva no mesmo lugar.</p>
+                        <ul><li><i class="fas fa-check"></i>Checklist do veículo e da carga</li><li><i class="fas fa-check"></i>Registro de não conformidade (RNC)</li>
+                            <li><i class="fas fa-check"></i>Ação corretiva com responsável e prazo</li><li><i class="fas fa-check"></i>Status de lote (liberado, retido, devolvido)</li>
+                            <li><i class="fas fa-check"></i>Ranking de fornecedores por ocorrência</li><li><i class="fas fa-check"></i>Fotos e evidências</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="logistica" hidden>
+                        <h3>Logística e expedição</h3><p>Carregamento e saída com a mesma conferência do recebimento.</p>
+                        <ul><li><i class="fas fa-check"></i>Programação de carregamento</li><li><i class="fas fa-check"></i>Conferência cega de saída</li>
+                            <li><i class="fas fa-check"></i>Romaneio impresso</li><li><i class="fas fa-check"></i>Indicadores de doca e tempo de pátio</li>
+                            <li><i class="fas fa-check"></i>Cadastro de transportadoras e motoristas</li><li><i class="fas fa-check"></i>Chat entre setores</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="manutencao" hidden>
+                        <h3>Manutenção, TI e SST</h3><p>Chamados internos com prazo e acompanhamento, sem grupo de mensagem.</p>
+                        <ul><li><i class="fas fa-check"></i>Abertura de chamado por qualquer setor</li><li><i class="fas fa-check"></i>Prazo (SLA) por prioridade</li>
+                            <li><i class="fas fa-check"></i>QR Code no equipamento</li><li><i class="fas fa-check"></i>Histórico por máquina e local</li>
+                            <li><i class="fas fa-check"></i>Fila por equipe</li><li><i class="fas fa-check"></i>Indicadores de atendimento</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="compras" hidden>
+                        <h3>Compras e almoxarifado</h3><p>Do pedido de material à chegada da mercadoria, com aprovação.</p>
+                        <ul><li><i class="fas fa-check"></i>Requisição de material por setor</li><li><i class="fas fa-check"></i>Solicitação de compra com aprovação</li>
+                            <li><i class="fas fa-check"></i>Pedidos e agenda de entrega</li><li><i class="fas fa-check"></i>Importação de cadastros por planilha</li>
+                            <li><i class="fas fa-check"></i>Avaliação do fornecedor pelo recebimento</li><li><i class="fas fa-check"></i>Produtos e unidades de medida</li></ul>
+                    </div>
+                    <div class="awp-setor" data-setor="gestao" hidden>
+                        <h3>Gestão e diretoria</h3><p>O que está acontecendo agora e o que melhorou no mês, sem pedir relatório para ninguém.</p>
+                        <ul><li><i class="fas fa-check"></i>Painel em tempo real</li><li><i class="fas fa-check"></i>Tempo médio de espera e de doca</li>
+                            <li><i class="fas fa-check"></i>Divergências por fornecedor</li><li><i class="fas fa-check"></i>Relatórios exportáveis</li>
+                            <li><i class="fas fa-check"></i>Perfis e permissões por setor</li><li><i class="fas fa-check"></i>Histórico de quem fez o quê</li></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Como funciona: portão -> ERP -->
+    <section class="awp-sec alt" id="como-funciona">
+        <div class="awp-wrap">
+            <div class="awp-kicker">Como funciona</div>
+            <h2 class="awp-h2">O caminho da carga, do portão até a baixa no ERP</h2>
+            <p class="awp-lead">Cada etapa alimenta a próxima. Ninguém digita a mesma informação duas vezes.</p>
+            <div class="awp-fluxo">
+                <div class="awp-passo"><i class="fas fa-calendar-days"></i><b>Agenda</b><span>Pedido de compra vira previsão de chegada e reserva de doca.</span></div>
+                <div class="awp-passo"><i class="fas fa-road-barrier"></i><b>Portaria</b><span>Entrada do veículo, motorista e fotos. Entra na fila do pátio.</span></div>
+                <div class="awp-passo"><i class="fas fa-weight-hanging"></i><b>Balança</b><span>Peso de entrada; na saída, peso líquido calculado.</span></div>
+                <div class="awp-passo"><i class="fas fa-list-check"></i><b>Conferência cega</b><span>Contagem sem ver a nota, com lote, validade e fotos.</span></div>
+                <div class="awp-passo"><i class="fas fa-code-compare"></i><b>Fiscal</b><span>XML x pedido x conferido x pesado. Divergência bloqueia.</span></div>
+                <div class="awp-passo"><i class="fas fa-database"></i><b>ERP</b><span>Nota conferida segue para o ERP com histórico completo.</span></div>
+            </div>
+            <div class="awp-grid c3" style="margin-top:22px">
+                <div class="awp-card"><h3><i class="fas fa-industry"></i> Em uso todos os dias</h3><p>Nasceu dentro do recebimento de uma indústria de alimentos e roda na operação real, com conferentes, balança e fiscal usando ao mesmo tempo.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-mobile-screen"></i> No celular e no computador</h3><p>O conferente usa no celular na doca; a portaria e o fiscal no computador. Funciona com internet comum.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-plug"></i> Conversa com o seu ERP</h3><p>Integração nativa com o Sankhya. Para outros ERPs, API e importação por planilha no plano Corporativo.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Segurança -->
+    <section class="awp-sec" id="seguranca">
+        <div class="awp-wrap">
+            <div class="awp-kicker">Segurança e LGPD</div>
+            <h2 class="awp-h2">Seus dados são seus, separados e protegidos</h2>
+            <div class="awp-grid c4">
+                <div class="awp-card"><h3><i class="fas fa-building-lock"></i> Isolamento por empresa</h3><p>Regras no próprio banco de dados: uma empresa nunca enxerga os dados de outra.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-user-shield"></i> Permissões por setor</h3><p>Cada cargo vê e altera só o que precisa. Mapa assinado não muda mais.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-clock-rotate-left"></i> Cópia diária</h3><p>Cópia de segurança todo dia, guardada por 30 dias, com restauração.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-file-shield"></i> Contrato e DPA</h3><p>Termos, Política de Privacidade e Acordo de Tratamento de Dados publicados. Exportação dos dados a qualquer momento.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Planos -->
+    <section class="awp-sec alt" id="planos">
+        <div class="awp-wrap">
+            <div class="awp-kicker">Planos e preços</div>
+            <h2 class="awp-h2">Preço publicado, sem projeto de seis meses</h2>
+            <p class="awp-lead">Contrato anual com pagamento mensal por boleto ou Pix e nota fiscal automática. Pagando o ano adiantado, dois meses saem de graça.</p>
+            <div class="awp-ciclo" id="awpCiclo" role="group" aria-label="Ciclo de pagamento">
+                <button class="on" data-ciclo="mensal">Mensal</button><button data-ciclo="anual">Anual (2 meses grátis)</button>
+            </div>
+            <div class="awp-planos" id="awpPlanos"></div>
+            <div class="awp-extras">
+                <b>Complementos:</b> unidade extra no Profissional R$ 1.900/mês e no Corporativo R$ 1.500/mês · integração com outro ERP (TOTVS, Senior, SAP) R$ 990/mês + projeto ·
+                treinamento extra por hora. Valores sem impostos retidos na fonte; reajuste anual pelo IPCA.
+            </div>
+            <h3 style="margin:28px 0 10px;font-size:16px">Comparação</h3>
+            <div class="awp-rolar">
+                <table class="awp-tab">
+                    <thead><tr><th>Recurso</th><th class="c">Essencial</th><th class="c">Profissional</th><th class="c">Corporativo</th></tr></thead>
+                    <tbody>
+                        <tr><td>Portaria, pátio, pesagem e mapa cego</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Importação de XML, cadastros, pedidos, relatórios</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Agenda de docas, divergências e indicadores</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Qualidade (RNC), chamados, portaria de pessoas</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Requisições, compras e expedição</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Integração Sankhya</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Várias unidades consolidadas</td><td class="c nao">-</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>API, webhooks, SSO e auditoria completa</td><td class="c nao">-</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Suporte</td><td class="c">Horário comercial</td><td class="c">Prioritário (4 h úteis)</td><td class="c">24x7 crítico (1 h)</td></tr>
+                        <tr><td>Disponibilidade em contrato</td><td class="c">99,5%</td><td class="c">99,5%</td><td class="c">99,9%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Perguntas frequentes -->
+    <section class="awp-sec" id="perguntas">
+        <div class="awp-wrap">
+            <div class="awp-kicker">Perguntas frequentes</div>
+            <h2 class="awp-h2">Antes de contratar</h2>
+            <div class="awp-faq">
+                <details><summary>Preciso instalar alguma coisa?</summary><p>Não. O sistema roda no navegador, no computador ou no celular. Não há servidor na sua empresa e as atualizações chegam sozinhas.</p></details>
+                <details><summary>Quanto tempo leva a implantação?</summary><p>Na maioria dos casos, de 5 a 15 dias úteis: importação dos cadastros por planilha, configuração de setores e permissões e treinamento remoto das equipes. A implantação é cobrada uma vez, conforme o plano.</p></details>
+                <details><summary>Como funciona o teste e o piloto?</summary><p>O teste de 14 dias é gratuito e sem cartão, com todos os recursos do plano escolhido. O piloto de 30 dias é acompanhado pela nossa equipe na sua operação; ele é pago e o valor é abatido da implantação se você contratar.</p></details>
+                <details><summary>Como é feita a cobrança?</summary><p>Mensalidade por boleto ou Pix (cartão também é aceito), com nota fiscal de serviço emitida automaticamente. A fatura é gerada pelo nosso parceiro de cobrança; nenhum dado de cartão passa pelos nossos servidores.</p></details>
+                <details><summary>E se eu atrasar o pagamento?</summary><p>Com 10 dias de atraso aparece um aviso no sistema; com 20 dias o acesso fica em somente leitura (dá para consultar e exportar); com 30 dias fica suspenso. Nenhum dado é apagado e o acesso volta assim que o pagamento é confirmado.</p></details>
+                <details><summary>Integra com o meu ERP?</summary><p>Com o Sankhya a integração é nativa. Para TOTVS, Senior, SAP e outros, oferecemos API e importação por planilha no plano Corporativo, ou integração sob projeto.</p></details>
+                <details><summary>Os dados são meus? Posso sair quando quiser?</summary><p>Sim. Os dados são da sua empresa. Você exporta tudo a qualquer momento em JSON e CSV pela área "Minha assinatura". Ao encerrar, guardamos os dados por 30 dias para exportação e depois eliminamos, conforme o Acordo de Tratamento de Dados.</p></details>
+                <details><summary>Como fica a LGPD?</summary><p>Sua empresa é a controladora dos dados de motoristas, colaboradores e visitantes; nós somos operadores e seguimos as suas instruções. Termos, Política de Privacidade e DPA estão publicados, com a lista de suboperadores e o prazo de aviso de incidentes.</p></details>
+                <details><summary>Funciona para mais de uma unidade?</summary><p>Sim. No Profissional cada unidade extra é contratada à parte; no Corporativo três unidades já estão incluídas, com visão consolidada.</p></details>
+                <details><summary>Qual é o suporte?</summary><p>Chamado dentro do próprio sistema e por e-mail em todos os planos. O tempo de resposta e o horário dependem do plano, conforme a tabela acima.</p></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demonstração / piloto -->
+    <section class="awp-sec" id="demonstracao" style="padding-top:0">
+        <div class="awp-wrap">
+            <div class="awp-cta">
+                <div>
+                    <h2>Veja funcionando na sua operação</h2>
+                    <p>Em 30 minutos mostramos o fluxo completo com dados fictícios e respondemos às dúvidas da sua equipe.</p>
+                    <ul>
+                        <li>Demonstração guiada, sem compromisso</li>
+                        <li>Piloto de 30 dias na sua unidade, abatido da implantação</li>
+                        <li>Proposta para o plano Corporativo e para várias unidades</li>
+                    </ul>
+                    <p style="margin-top:16px"><a class="awp-btn sec" href="/pages/cadastro.html">Prefiro testar sozinho por 14 dias</a></p>
+                </div>
+                <div class="awp-card">
+                    <form class="awp-form" id="awpLead" novalidate>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="ldNome">Seu nome</label><input id="ldNome" name="nome" required maxlength="120" autocomplete="name"></div>
+                            <div class="awp-campo"><label for="ldEmpresa">Empresa</label><input id="ldEmpresa" name="empresa" required maxlength="160" autocomplete="organization"></div>
+                        </div>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="ldEmail">E-mail corporativo</label><input id="ldEmail" name="email" type="email" required maxlength="160" autocomplete="email"></div>
+                            <div class="awp-campo"><label for="ldTel">Telefone / WhatsApp</label><input id="ldTel" name="telefone" maxlength="40" autocomplete="tel"></div>
+                        </div>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="ldSetor">Seu setor</label>
+                                <select id="ldSetor" name="setor"><option value="">Escolha</option><option>Logística</option><option>Recebimento</option><option>Fiscal / Controladoria</option><option>Qualidade</option><option>Compras</option><option>TI</option><option>Diretoria</option><option>Outro</option></select></div>
+                            <div class="awp-campo"><label for="ldUni">Unidades</label>
+                                <select id="ldUni" name="unidades"><option>1</option><option>2 a 3</option><option>4 a 10</option><option>Mais de 10</option></select></div>
+                        </div>
+                        <div class="awp-campo"><label for="ldInteresse">Interesse</label>
+                            <select id="ldInteresse" name="interesse"><option value="demonstracao">Demonstração</option><option value="piloto">Piloto de 30 dias</option><option value="corporativo">Proposta Corporativo</option><option value="contato">Outro assunto</option></select></div>
+                        <div class="awp-campo"><label for="ldMsg">Mensagem (opcional)</label><textarea id="ldMsg" name="mensagem" maxlength="2000" placeholder="Ex.: recebemos 40 caminhões por dia em 6 docas e usamos o ERP X."></textarea></div>
+                        <div class="awp-armadilha" aria-hidden="true"><label>Site<input name="site" tabindex="-1" autocomplete="off"></label></div>
+                        <p class="awc-nota" style="margin:0">Usamos estes dados só para responder ao seu pedido. Veja a <a href="/pages/privacidade.html">Política de Privacidade</a>.</p>
+                        <div class="awp-msg" id="awpLeadMsg" hidden></div>
+                        <button class="awp-btn lg" type="submit"><i class="fas fa-paper-plane"></i> Pedir contato</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer id="awpFoot"></footer>
+
+    <script src="../js/supabase.js?v=3.7.0"></script>
+    <script src="../js/config.js?v=3.8.0"></script>
+    <script src="../js/erp-publico.js?v=1.0.0"></script>
+</body>
+</html>

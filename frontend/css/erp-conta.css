@@ -1,0 +1,420 @@
+/* =====================================================================
+ * Controladoria — páginas comerciais e área do cliente
+ *  - .awp  : páginas públicas (vendas, cadastro, termos, privacidade, DPA)
+ *            e páginas avulsas logadas (conta, superadmin)
+ *  - .awc- : componentes da conta (também usados dentro da home)
+ *  - .awc-faixa : aviso de teste/inadimplência no topo do sistema
+ * Claro/escuro (body.dark-mode) e tela estreita (<= 900px).
+ * Desenvolvido por Caio Victor Rodrigues.
+ * ===================================================================== */
+
+/* ---------- Variáveis (mesmas do erp.css, para as páginas avulsas) ---------- */
+body.awp {
+    --primary: #c2413b; --primary-hover: #a8352f; --primary-soft: #fbe9e7; --primary-ring: rgba(194, 65, 59, .18);
+    --bg-body: #f3f5f8; --bg-card: #ffffff; --bg-input: #ffffff; --bg-subtle: #f8fafc; --bg-hover: #f1f5f9;
+    --text-main: #1e293b; --text-muted: #64748b; --text-faint: #94a3b8;
+    --border-color: #e2e8f0; --border-strong: #cbd5e1;
+    --nav-bg: #1f1c1a; --nav-bg-2: #282421; --nav-text: #cbc4bc;
+    --ok: #15803d; --ok-soft: #dcfce7; --warn: #b45309; --warn-soft: #fef3c7; --info: #1d4ed8; --info-soft: #dbeafe;
+    --danger: #b91c1c; --danger-soft: #fee2e2;
+    --radius-sm: 3px; --radius-md: 4px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05); --shadow-md: 0 4px 12px rgba(15, 23, 42, .08);
+    margin: 0; background: var(--bg-body); color: var(--text-main);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+}
+body.awp.dark-mode {
+    --bg-body: #161412; --bg-card: #1d1a18; --bg-input: #24211e; --bg-subtle: #211e1b; --bg-hover: #2b2724;
+    --text-main: #ece6df; --text-muted: #aaa199; --text-faint: #7c736b;
+    --border-color: #35302b; --border-strong: #463f39;
+    --primary: #d9645d; --primary-hover: #c4524b; --primary-soft: rgba(217, 100, 93, .16); --primary-ring: rgba(217, 100, 93, .22);
+    --nav-bg: #121110; --nav-bg-2: #1a1816;
+    --ok: #4ade80; --ok-soft: rgba(21, 128, 61, .18); --warn: #f59e0b; --warn-soft: rgba(180, 83, 9, .2);
+    --info: #93c5fd; --info-soft: rgba(29, 78, 216, .2); --danger: #f87171; --danger-soft: rgba(185, 28, 28, .2);
+}
+.awp *, .awp *::before, .awp *::after { box-sizing: border-box; }
+.awp a { color: var(--primary); }
+.awp h1, .awp h2, .awp h3, .awp h4 { margin: 0; line-height: 1.25; color: var(--text-main); }
+.awp [hidden] { display: none !important; }
+
+/* ---------- Cabeçalho e rodapé das páginas ---------- */
+.awp-top {
+    position: sticky; top: 0; z-index: 50; background: var(--nav-bg); color: #fff;
+    border-bottom: 3px solid var(--primary);
+}
+.awp-top-in { max-width: 1180px; margin: 0 auto; padding: 0 20px; height: 56px; display: flex; align-items: center; gap: 18px; }
+.awp-logo { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: .2px; }
+.awp-logo { min-width: 0; }
+.awp-logo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.awp-logo i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; background: var(--primary); border-radius: 3px; font-size: 14px; }
+.awp-nav { display: flex; gap: 4px; margin-left: auto; align-items: center; }
+.awp-nav a { color: var(--nav-text); text-decoration: none; font-size: 13px; padding: 7px 10px; border-radius: 3px; }
+.awp-nav a:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+.awp-nav .awp-btn { margin-left: 6px; }
+.awp-tema { background: transparent; border: 1px solid rgba(255, 255, 255, .18); color: var(--nav-text); width: 32px; height: 32px; border-radius: 3px; cursor: pointer; }
+.awp-tema:hover { color: #fff; border-color: rgba(255, 255, 255, .35); }
+.awp-menu-btn { display: none; background: transparent; border: 0; color: #fff; font-size: 18px; margin-left: auto; cursor: pointer; }
+.awp-foot { background: var(--nav-bg); color: var(--nav-text); margin-top: 48px; font-size: 13px; }
+.awp-foot-in { max-width: 1180px; margin: 0 auto; padding: 28px 20px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px; }
+.awp-foot b { color: #fff; display: block; margin-bottom: 8px; }
+.awp-foot a { color: var(--nav-text); text-decoration: none; display: block; padding: 2px 0; }
+.awp-foot a:hover { color: #fff; }
+.awp-foot-base { border-top: 1px solid rgba(255, 255, 255, .08); text-align: center; padding: 12px 20px; font-size: 12px; color: #8b827a; }
+
+/* ---------- Botões ---------- */
+.awp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    background: var(--primary); color: #fff !important; border: 1px solid var(--primary); border-radius: 3px;
+    padding: 9px 16px; font: 600 13px/1.2 inherit; font-family: inherit; text-decoration: none; white-space: nowrap;
+}
+.awp-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.awp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.awp-btn.sec { background: transparent; color: var(--text-main) !important; border-color: var(--border-strong); }
+.awp-btn.sec:hover { background: var(--bg-hover); }
+.awp-top .awp-btn.sec { color: #fff !important; border-color: rgba(255, 255, 255, .3); }
+.awp-top .awp-btn.sec:hover { background: rgba(255, 255, 255, .08); }
+.awp-btn.lg { padding: 12px 22px; font-size: 14px; }
+.awp-btn.sm { padding: 5px 10px; font-size: 12px; }
+.awp-btn.ok { background: var(--ok); border-color: var(--ok); }
+.awp-btn.perigo { background: transparent; color: var(--danger) !important; border-color: var(--danger); }
+
+/* ---------- Estrutura ---------- */
+.awp-wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+.awp-sec { padding: 56px 0; }
+.awp-sec.alt { background: var(--bg-card); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.awp-kicker { color: var(--primary); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+.awp-h2 { font-size: 28px; margin-bottom: 10px; }
+.awp-lead { color: var(--text-muted); font-size: 16px; max-width: 760px; margin: 0 0 28px; }
+.awp-grid { display: grid; gap: 16px; }
+.awp-grid.c2 { grid-template-columns: repeat(2, 1fr); }
+.awp-grid.c3 { grid-template-columns: repeat(3, 1fr); }
+.awp-grid.c4 { grid-template-columns: repeat(4, 1fr); }
+.awp-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; padding: 18px; box-shadow: var(--shadow-sm); }
+.awp-card h3 { font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.awp-card h3 i { color: var(--primary); width: 18px; text-align: center; }
+.awp-card p { margin: 0; color: var(--text-muted); font-size: 13px; }
+.awp-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 13px; }
+
+/* ---------- Herói ---------- */
+.awp-hero { background: linear-gradient(180deg, var(--bg-card), var(--bg-body)); border-bottom: 1px solid var(--border-color); }
+.awp-hero-in { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 56px 0 48px; }
+.awp-hero h1 { font-size: 40px; letter-spacing: -.5px; margin-bottom: 14px; }
+.awp-hero h1 em { font-style: normal; color: var(--primary); }
+.awp-hero p.awp-lead { font-size: 17px; }
+.awp-hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.awp-hero-nota { margin-top: 14px; font-size: 12px; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap; }
+.awp-hero-nota span { display: inline-flex; gap: 6px; align-items: center; }
+.awp-hero-nota i { color: var(--ok); }
+.awp-quadro { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: var(--shadow-md); overflow: hidden; font-size: 12px; }
+.awp-quadro-top { background: var(--nav-bg); color: #fff; padding: 8px 12px; display: flex; justify-content: space-between; font-weight: 600; }
+.awp-quadro-top span { color: var(--nav-text); font-weight: 400; }
+.awp-quadro table { width: 100%; border-collapse: collapse; }
+.awp-quadro th, .awp-quadro td { padding: 7px 10px; border-bottom: 1px solid var(--border-color); text-align: left; white-space: nowrap; }
+.awp-quadro th { background: var(--bg-subtle); color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+
+/* Selos de situação */
+.awp-chip { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 11px; font-weight: 600; background: var(--bg-hover); color: var(--text-muted); white-space: nowrap; }
+.awp-chip.ok { background: var(--ok-soft); color: var(--ok); }
+.awp-chip.warn { background: var(--warn-soft); color: var(--warn); }
+.awp-chip.info { background: var(--info-soft); color: var(--info); }
+.awp-chip.red { background: var(--primary-soft); color: var(--primary); }
+.awp-chip.danger { background: var(--danger-soft); color: var(--danger); }
+
+/* ---------- Números de impacto ---------- */
+.awp-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); }
+.awp-num { padding: 18px; border-right: 1px solid var(--border-color); }
+.awp-num:last-child { border-right: 0; }
+.awp-num b { display: block; font-size: 26px; color: var(--primary); line-height: 1.1; }
+.awp-num span { color: var(--text-muted); font-size: 13px; }
+
+/* ---------- Fluxo portão -> ERP ---------- */
+.awp-fluxo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; counter-reset: passo; }
+.awp-passo { position: relative; padding: 16px 14px 16px 14px; background: var(--bg-card); border: 1px solid var(--border-color); margin-right: -1px; }
+.awp-passo:first-child { border-radius: 4px 0 0 4px; }
+.awp-passo:last-child { border-radius: 0 4px 4px 0; }
+.awp-passo::before { counter-increment: passo; content: counter(passo); position: absolute; top: 10px; right: 12px; font-weight: 700; color: var(--text-faint); font-size: 12px; }
+.awp-passo i { font-size: 18px; color: var(--primary); margin-bottom: 8px; display: block; }
+.awp-passo b { display: block; font-size: 13px; margin-bottom: 4px; }
+.awp-passo span { font-size: 12px; color: var(--text-muted); }
+
+/* ---------- Setores (abas) ---------- */
+.awp-setores { display: grid; grid-template-columns: 240px 1fr; gap: 0; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); overflow: hidden; }
+.awp-setores-lista { border-right: 1px solid var(--border-color); background: var(--bg-subtle); }
+.awp-setores-lista button { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid var(--border-color); background: transparent; color: var(--text-main); padding: 11px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.awp-setores-lista button i { width: 18px; color: var(--text-muted); text-align: center; }
+.awp-setores-lista button.on { background: var(--bg-card); color: var(--primary); font-weight: 600; box-shadow: inset 3px 0 0 var(--primary); }
+.awp-setores-lista button.on i { color: var(--primary); }
+.awp-setor { padding: 22px 24px; }
+.awp-setor h3 { font-size: 18px; margin-bottom: 6px; }
+.awp-setor p { color: var(--text-muted); margin: 0 0 14px; }
+.awp-setor ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+.awp-setor li { font-size: 13px; display: flex; gap: 8px; }
+.awp-setor li i { color: var(--ok); margin-top: 4px; font-size: 11px; }
+
+/* ---------- Planos ---------- */
+.awp-planos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+.awp-plano { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; padding: 22px; display: flex; flex-direction: column; position: relative; }
+.awp-plano.dest { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+.awp-plano-selo { position: absolute; top: -11px; left: 22px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 3px; text-transform: uppercase; letter-spacing: .5px; }
+.awp-plano h3 { font-size: 18px; }
+.awp-plano-desc { color: var(--text-muted); font-size: 13px; min-height: 40px; margin: 4px 0 14px; }
+.awp-preco { font-size: 30px; font-weight: 700; color: var(--text-main); line-height: 1; }
+.awp-preco small { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.awp-preco-de { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; min-height: 18px; }
+.awp-plano-lim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 16px 0; border: 1px solid var(--border-color); border-radius: 3px; }
+.awp-plano-lim div { padding: 8px; text-align: center; border-right: 1px solid var(--border-color); font-size: 11px; color: var(--text-muted); }
+.awp-plano-lim div:last-child { border-right: 0; }
+.awp-plano-lim b { display: block; font-size: 15px; color: var(--text-main); }
+.awp-plano ul { list-style: none; padding: 0; margin: 0 0 18px; font-size: 13px; flex: 1; }
+.awp-plano li { padding: 4px 0; display: flex; gap: 8px; }
+.awp-plano li i { color: var(--ok); margin-top: 4px; font-size: 11px; }
+.awp-plano-sla { font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 10px; margin-bottom: 14px; }
+.awp-plano .awp-btn { width: 100%; }
+.awp-ciclo { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 3px; overflow: hidden; margin-bottom: 22px; }
+.awp-ciclo button { border: 0; background: transparent; padding: 7px 14px; font: inherit; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.awp-ciclo button.on { background: var(--primary); color: #fff; }
+.awp-extras { margin-top: 18px; font-size: 13px; color: var(--text-muted); }
+.awp-extras b { color: var(--text-main); }
+
+/* Tabela comparativa */
+.awp-tab { width: 100%; border-collapse: collapse; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 13px; }
+.awp-tab th, .awp-tab td { padding: 9px 12px; border-bottom: 1px solid var(--border-color); text-align: left; }
+.awp-tab th { background: var(--bg-subtle); font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+.awp-tab td.c, .awp-tab th.c { text-align: center; }
+.awp-tab .sim { color: var(--ok); }
+.awp-tab .nao { color: var(--text-faint); }
+.awp-rolar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Perguntas frequentes ---------- */
+.awp-faq details { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; margin-bottom: 8px; }
+.awp-faq summary { cursor: pointer; padding: 13px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.awp-faq summary::-webkit-details-marker { display: none; }
+.awp-faq summary::after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 11px; color: var(--text-muted); transition: transform .15s; }
+.awp-faq details[open] summary::after { transform: rotate(180deg); }
+.awp-faq details p { margin: 0; padding: 0 16px 14px; color: var(--text-muted); font-size: 13px; }
+
+/* ---------- Formulários ---------- */
+.awp-form { display: grid; gap: 12px; }
+.awp-form .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.awp-campo label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+.awp-campo input, .awp-campo select, .awp-campo textarea {
+    width: 100%; padding: 9px 10px; font: inherit; font-size: 13px; color: var(--text-main);
+    background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 3px;
+}
+.awp-campo textarea { min-height: 90px; resize: vertical; }
+.awp-campo input:focus, .awp-campo select:focus, .awp-campo textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+.awp-campo small { display: block; color: var(--text-faint); font-size: 11px; margin-top: 3px; }
+.awp-campo.erro input, .awp-campo.erro select { border-color: var(--danger); }
+.awp-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.awp-check input { margin-top: 3px; accent-color: var(--primary); }
+.awp-armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.awp-msg { padding: 10px 12px; border-radius: 3px; font-size: 13px; border: 1px solid; }
+.awp-msg.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.awp-msg.erro { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.awp-msg.info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+.awp-cta { background: var(--nav-bg); color: #fff; border-radius: 4px; padding: 28px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 28px; align-items: start; }
+.awp-cta h2 { color: #fff; font-size: 24px; margin-bottom: 8px; }
+.awp-cta p { color: var(--nav-text); margin: 0 0 12px; }
+.awp-cta ul { color: var(--nav-text); padding-left: 18px; margin: 0; font-size: 13px; }
+.awp-cta .awp-card { box-shadow: none; }
+
+/* Cadastro (passo a passo) */
+.awp-cad { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; padding: 32px 0; }
+.awp-passos { display: flex; gap: 0; margin-bottom: 18px; border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden; background: var(--bg-card); }
+.awp-passos div { flex: 1; padding: 10px 12px; font-size: 12px; color: var(--text-muted); border-right: 1px solid var(--border-color); }
+.awp-passos div:last-child { border-right: 0; }
+.awp-passos div b { display: block; font-size: 13px; color: var(--text-main); }
+.awp-passos div.on { box-shadow: inset 0 -3px 0 var(--primary); }
+.awp-passos div.feito b::after { content: ' \f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--ok); font-size: 11px; }
+.awp-escolha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.awp-escolha label { border: 1px solid var(--border-strong); border-radius: 4px; padding: 12px; cursor: pointer; background: var(--bg-card); font-size: 13px; }
+.awp-escolha label b { display: block; font-size: 14px; }
+.awp-escolha label span { color: var(--text-muted); font-size: 12px; }
+.awp-escolha input { position: absolute; opacity: 0; pointer-events: none; }
+.awp-escolha label:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+.awp-escolha.duas { grid-template-columns: 1fr 1fr; }
+.awp-resumo { position: sticky; top: 76px; }
+.awp-resumo .linha { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px dashed var(--border-color); }
+.awp-resumo .linha:last-child { border-bottom: 0; }
+.awp-senha-forca { height: 4px; background: var(--border-color); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.awp-senha-forca i { display: block; height: 100%; width: 0; background: var(--danger); transition: width .2s; }
+
+/* ---------- Textos jurídicos ---------- */
+.awp-doc { display: grid; grid-template-columns: 240px 1fr; gap: 28px; padding: 32px 0; align-items: start; }
+.awp-doc-indice { position: sticky; top: 76px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; padding: 12px; font-size: 12px; max-height: calc(100vh - 100px); overflow: auto; }
+.awp-doc-indice b { display: block; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+.awp-doc-indice a { display: block; padding: 3px 0; color: var(--text-main); text-decoration: none; }
+.awp-doc-indice a:hover { color: var(--primary); }
+.awp-doc-corpo { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; padding: 28px 32px; }
+.awp-doc-corpo h1 { font-size: 26px; margin-bottom: 4px; }
+.awp-doc-corpo h2 { font-size: 17px; margin: 26px 0 8px; padding-top: 8px; border-top: 1px solid var(--border-color); scroll-margin-top: 76px; }
+.awp-doc-corpo h3 { font-size: 14px; margin: 14px 0 6px; }
+.awp-doc-corpo p, .awp-doc-corpo li { font-size: 14px; color: var(--text-main); }
+.awp-doc-corpo table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; }
+.awp-doc-corpo th, .awp-doc-corpo td { border: 1px solid var(--border-color); padding: 7px 9px; text-align: left; vertical-align: top; }
+.awp-doc-corpo th { background: var(--bg-subtle); }
+.awp-modelo { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 10px 14px; font-size: 13px; font-weight: 600; margin: 12px 0 18px; display: flex; gap: 10px; align-items: flex-start; }
+.awp-doc-meta { color: var(--text-muted); font-size: 12px; }
+.awp-lacuna { background: var(--primary-soft); color: var(--primary); padding: 0 4px; border-radius: 2px; font-weight: 600; }
+
+/* ---------- Faixa de aviso dentro do sistema ---------- */
+.awc-faixa {
+    position: relative; z-index: 60; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 7px 14px; font-size: 12.5px; font-family: inherit; border-bottom: 1px solid;
+    background: var(--info-soft, #dbeafe); color: var(--info, #1d4ed8); border-color: rgba(29, 78, 216, .25);
+}
+.awc-faixa i.awc-faixa-ico { font-size: 14px; }
+.awc-faixa b { font-weight: 700; }
+.awc-faixa .awc-faixa-acoes { margin-left: auto; display: flex; gap: 6px; }
+.awc-faixa a, .awc-faixa button { font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 3px; cursor: pointer; text-decoration: none; border: 1px solid currentColor; background: transparent; color: inherit; }
+.awc-faixa a.forte { background: currentColor; }
+.awc-faixa a.forte span { color: #fff; }
+.awc-faixa .awc-faixa-x { border: 0; padding: 3px 6px; opacity: .7; }
+.awc-faixa.teste { background: var(--info-soft, #dbeafe); color: var(--info, #1d4ed8); }
+.awc-faixa.atrasado { background: var(--warn-soft, #fef3c7); color: var(--warn, #b45309); border-color: rgba(180, 83, 9, .3); }
+.awc-faixa.somente_leitura, .awc-faixa.suspenso { background: var(--danger-soft, #fee2e2); color: var(--danger, #b91c1c); border-color: rgba(185, 28, 28, .3); }
+.awc-faixa.suporte { background: #1f1c1a; color: #f5d0cd; border-color: var(--primary, #c2413b); }
+body.dark-mode .awc-faixa.teste { color: #93c5fd; }
+body.dark-mode .awc-faixa.atrasado { color: #fbbf24; }
+body.dark-mode .awc-faixa.somente_leitura, body.dark-mode .awc-faixa.suspenso { color: #fca5a5; }
+body.dark-mode .awc-faixa a.forte span { color: #161412; }
+
+/* ---------- Área do cliente (conta) ---------- */
+.awc { font-size: 13px; color: var(--text-main); }
+.awc-pagina { max-width: 1180px; margin: 0 auto; padding: 22px 20px 40px; }
+.awc-cab { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.awc-cab h1 { font-size: 20px; margin: 0; }
+.awc-cab .awc-sub { color: var(--text-muted); font-size: 13px; }
+.awc-cab .awc-cab-acoes { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.awc-grade { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+.awc-bloco { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; grid-column: span 6; min-width: 0; }
+.awc-bloco.l12 { grid-column: span 12; }
+.awc-bloco.l4 { grid-column: span 4; }
+.awc-bloco.l8 { grid-column: span 8; }
+.awc-bloco-cab { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-color); font-weight: 600; font-size: 13px; }
+.awc-bloco-cab i { color: var(--primary); }
+.awc-bloco-cab .dir { margin-left: auto; display: flex; gap: 6px; }
+.awc-bloco-corpo { padding: 14px; }
+.awc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); margin-bottom: 14px; }
+.awc-kpis.seis { grid-template-columns: repeat(6, 1fr); }
+.awc-kpi { padding: 12px 14px; border-right: 1px solid var(--border-color); min-width: 0; }
+.awc-kpi:last-child { border-right: 0; }
+.awc-kpi span { display: block; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+.awc-kpi b { display: block; font-size: 19px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.awc-kpi small { color: var(--text-muted); font-size: 11px; }
+.awc-linha { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--border-color); }
+.awc-linha:last-child { border-bottom: 0; }
+.awc-linha span { color: var(--text-muted); }
+.awc-uso { margin-bottom: 12px; }
+.awc-uso-cab { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+.awc-uso-cab span { color: var(--text-muted); }
+.awc-barra { height: 8px; background: var(--bg-hover); border-radius: 2px; overflow: hidden; }
+.awc-barra i { display: block; height: 100%; background: var(--ok); }
+.awc-barra i.alto { background: var(--warn); }
+.awc-barra i.cheio { background: var(--danger); }
+.awc-planos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.awc-plano { border: 1px solid var(--border-color); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-subtle); }
+.awc-plano.atual { border-color: var(--primary); background: var(--primary-soft); }
+.awc-plano b { font-size: 14px; }
+.awc-plano .preco { font-size: 18px; font-weight: 700; }
+.awc-plano .lim { color: var(--text-muted); font-size: 12px; }
+.awc-plano .awp-btn { margin-top: auto; }
+.awc-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.awc-tab th, .awc-tab td { padding: 7px 10px; border-bottom: 1px solid var(--border-color); text-align: left; white-space: nowrap; }
+.awc-tab th { background: var(--bg-subtle); color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; position: sticky; top: 0; }
+.awc-tab td.num, .awc-tab th.num { text-align: right; }
+.awc-tab tr:hover td { background: var(--bg-hover); }
+.awc-tab tr.sel td { background: var(--primary-soft); }
+.awc-tab td.quebra { white-space: normal; min-width: 180px; }
+.awc-vazio { padding: 22px; text-align: center; color: var(--text-muted); }
+.awc-vazio i { display: block; font-size: 22px; margin-bottom: 6px; color: var(--text-faint); }
+.awc-nota { color: var(--text-muted); font-size: 12px; margin: 8px 0 0; }
+.awc-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.awc-modal-fundo { position: fixed; inset: 0; background: rgba(15, 12, 10, .55); z-index: 3000; display: grid; place-items: center; padding: 16px; }
+.awc-modal { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 12px 32px rgba(0, 0, 0, .3); }
+.awc-modal-cab { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-color); font-weight: 700; }
+.awc-modal-cab button { margin-left: auto; background: transparent; border: 0; color: var(--text-muted); font-size: 16px; cursor: pointer; }
+.awc-modal-corpo { padding: 16px; display: grid; gap: 12px; }
+.awc-modal-pe { padding: 12px 16px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px; }
+.awc-msgs { display: grid; gap: 8px; max-height: 260px; overflow: auto; }
+.awc-msgs div { padding: 8px 10px; border-radius: 3px; background: var(--bg-subtle); border: 1px solid var(--border-color); font-size: 12.5px; white-space: pre-wrap; }
+.awc-msgs div.suporte { background: var(--primary-soft); border-color: transparent; }
+.awc-msgs div small { display: block; color: var(--text-muted); font-size: 11px; margin-bottom: 2px; }
+
+/* Campos (reaproveitados nos modais da home, onde .awp não existe) */
+.awc .awp-campo label, .awc-modal .awp-campo label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+.awc .awp-campo input, .awc .awp-campo select, .awc .awp-campo textarea,
+.awc-modal .awp-campo input, .awc-modal .awp-campo select, .awc-modal .awp-campo textarea {
+    width: 100%; padding: 8px 9px; font: inherit; font-size: 13px; color: var(--text-main);
+    background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 3px; box-sizing: border-box;
+}
+.awc-modal .awp-campo textarea { min-height: 110px; resize: vertical; }
+.awc .awp-btn, .awc-modal .awp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+    background: var(--primary); color: #fff; border: 1px solid var(--primary); border-radius: 3px;
+    padding: 7px 13px; font: 600 12.5px/1.2 inherit; font-family: inherit; text-decoration: none; white-space: nowrap;
+}
+.awc .awp-btn.sec, .awc-modal .awp-btn.sec { background: transparent; color: var(--text-main); border-color: var(--border-strong); }
+.awc .awp-btn.sm { padding: 4px 9px; font-size: 12px; }
+.awc .awp-btn.perigo { background: transparent; color: var(--danger); border-color: var(--danger); }
+.awc .awp-btn:disabled, .awc-modal .awp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.awc .awp-chip { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 11px; font-weight: 600; background: var(--bg-hover); color: var(--text-muted); }
+.awc .awp-chip.ok { background: var(--ok-soft); color: var(--ok); }
+.awc .awp-chip.warn { background: var(--warn-soft); color: var(--warn); }
+.awc .awp-chip.info { background: var(--info-soft); color: var(--info); }
+.awc .awp-chip.red { background: var(--primary-soft); color: var(--primary); }
+.awc .awp-chip.danger { background: var(--danger-soft); color: var(--danger); }
+.awc .awp-msg { padding: 9px 11px; border-radius: 3px; font-size: 12.5px; }
+.awc .awp-msg.info { background: var(--info-soft); color: var(--info); }
+.awc .awp-msg.erro { background: var(--danger-soft); color: var(--danger); }
+.awc-view { padding: 14px; overflow: auto; height: 100%; box-sizing: border-box; }
+
+/* ---------- Painel do dono (superadmin) ---------- */
+.aws-abas { display: flex; gap: 0; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; overflow-x: auto; }
+.aws-abas button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 9px 14px; font: inherit; font-size: 13px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+.aws-abas button.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.aws-abas button .n { background: var(--bg-hover); border-radius: 3px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+.aws-barra { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+.aws-barra input, .aws-barra select { padding: 7px 9px; font: inherit; font-size: 13px; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--bg-input); color: var(--text-main); }
+.aws-barra input { min-width: 220px; }
+.aws-grade-wrap { border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); overflow: auto; max-height: 60vh; }
+.aws-lado { display: grid; grid-template-columns: 1fr 360px; gap: 14px; align-items: start; }
+.aws-det { position: sticky; top: 76px; }
+
+/* ---------- Tela estreita ---------- */
+@media (max-width: 900px) {
+    .awp-top-in { height: 52px; }
+    .awp-menu-btn { display: block; }
+    .awp-nav { display: none; position: absolute; top: 52px; left: 0; right: 0; background: var(--nav-bg); flex-direction: column; align-items: stretch; padding: 8px 14px 14px; border-bottom: 3px solid var(--primary); }
+    .awp-nav.aberto { display: flex; }
+    .awp-nav .awp-btn { margin: 6px 0 0; }
+    .awp-hero-in, .awp-cta, .awp-cad, .awp-doc, .aws-lado { grid-template-columns: 1fr; }
+    .awp-hero h1 { font-size: 30px; }
+    .awp-sec { padding: 38px 0; }
+    .awp-h2 { font-size: 22px; }
+    .awp-grid.c3, .awp-grid.c4, .awp-planos, .awc-planos { grid-template-columns: 1fr; }
+    .awp-grid.c2, .awp-form .duo, .awp-escolha { grid-template-columns: 1fr; }
+    .awp-nums, .awc-kpis, .awc-kpis.seis { grid-template-columns: 1fr 1fr; }
+    .awc-kpis.seis .awc-kpi:nth-child(2n) { border-right: 0; }
+    .awc-kpis.seis .awc-kpi { border-bottom: 1px solid var(--border-color); }
+    .awp-num:nth-child(2), .awc-kpi:nth-child(2) { border-right: 0; }
+    .awp-num:nth-child(-n+2), .awc-kpi:nth-child(-n+2) { border-bottom: 1px solid var(--border-color); }
+    .awp-fluxo { grid-template-columns: 1fr 1fr; }
+    .awp-passo { margin: 0 -1px -1px 0; border-radius: 0 !important; }
+    .awp-setores { grid-template-columns: 1fr; }
+    .awp-setores-lista { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border-color); }
+    .awp-setores-lista button { border-bottom: 0; border-right: 1px solid var(--border-color); white-space: nowrap; width: auto; }
+    .awp-setores-lista button.on { box-shadow: inset 0 -3px 0 var(--primary); }
+    .awp-setor ul { grid-template-columns: 1fr; }
+    .awp-foot-in { grid-template-columns: 1fr 1fr; }
+    .awp-resumo, .awp-doc-indice, .aws-det { position: static; max-height: none; }
+    .awp-doc-corpo { padding: 18px; }
+    .awc-bloco, .awc-bloco.l4, .awc-bloco.l8 { grid-column: span 12; }
+    .awc-faixa .awc-faixa-acoes { margin-left: 0; }
+    .aws-barra input { min-width: 0; flex: 1; }
+}
+@media print {
+    .awp-top, .awp-foot, .awp-doc-indice, .awp-tema { display: none !important; }
+    .awp-doc { grid-template-columns: 1fr; }
+    .awp-doc-corpo { border: 0; padding: 0; }
+}

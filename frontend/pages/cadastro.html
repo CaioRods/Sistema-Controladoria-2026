@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar empresa — {produto}</title>
+    <meta name="robots" content="noindex">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+</head>
+<body class="awp" data-pagina="cadastro">
+    <header id="awpTop"></header>
+
+    <main class="awp-wrap">
+        <div class="awp-cad">
+            <div>
+                <div id="cadTopo" class="awp-kicker" style="margin-top:4px">Teste de 14 dias ou piloto de 30 dias</div>
+                <h1 style="font-size:26px;margin-bottom:6px">Crie a sua empresa no <span data-produto></span></h1>
+                <p class="awp-lead" style="margin-bottom:18px">Leva dois minutos. Você vira o administrador e depois cadastra as pessoas de cada setor.</p>
+
+                <div class="awp-passos" id="cadPassos">
+                    <div data-p="1"><b>1. Empresa</b>dados para nota e contrato</div>
+                    <div data-p="2"><b>2. Acesso</b>responsável e login</div>
+                    <div data-p="3"><b>3. Plano e termos</b>teste ou piloto</div>
+                </div>
+
+                <form class="awp-form awp-card" id="awpCad" novalidate autocomplete="on">
+                    <section data-passo="1" class="awp-form">
+                        <div class="awp-campo"><label for="cEmpresa">Nome da empresa (como as pessoas conhecem)</label><input id="cEmpresa" name="empresa" required maxlength="120" autocomplete="organization"></div>
+                        <div class="awp-campo"><label for="cRazao">Razão social</label><input id="cRazao" name="razao_social" maxlength="160"><small>Aparece no contrato e na nota fiscal. Se ficar em branco, usamos o nome acima.</small></div>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="cCnpj">CNPJ</label><input id="cCnpj" name="cnpj" required inputmode="text" maxlength="18" placeholder="00.000.000/0000-00"><small>Aceita o CNPJ alfanumérico.</small></div>
+                            <div class="awp-campo"><label for="cSetor">Ramo</label>
+                                <select id="cSetor" name="setor"><option value="">Escolha</option><option>Indústria de alimentos</option><option>Indústria (outros)</option><option>Centro de distribuição</option><option>Operador logístico</option><option>Agronegócio</option><option>Varejo / atacado</option><option>Outro</option></select></div>
+                        </div>
+                        <div class="awc-acoes" style="justify-content:flex-end"><button class="awp-btn" data-ir="2">Continuar <i class="fas fa-arrow-right"></i></button></div>
+                    </section>
+
+                    <section data-passo="2" class="awp-form" hidden>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="cResp">Nome do responsável</label><input id="cResp" name="responsavel" required maxlength="120" autocomplete="name"></div>
+                            <div class="awp-campo"><label for="cTel">Telefone / WhatsApp</label><input id="cTel" name="telefone" maxlength="30" autocomplete="tel"></div>
+                        </div>
+                        <div class="awp-campo"><label for="cEmail">E-mail do responsável</label><input id="cEmail" name="email" type="email" required maxlength="160" autocomplete="email"><small>Recebe as boas-vindas, os avisos de teste e as faturas.</small></div>
+                        <div class="awp-campo"><label for="cUsuario">Usuário para entrar no sistema</label><input id="cUsuario" name="usuario" required maxlength="30" autocomplete="username" placeholder="ex.: ana.souza"><small>Você entra com o código da empresa + este usuário.</small></div>
+                        <div class="duo">
+                            <div class="awp-campo"><label for="cSenha">Senha</label><input id="cSenha" name="senha" type="password" required minlength="8" autocomplete="new-password"><div class="awp-senha-forca"><i id="cadForca"></i></div><small>Mínimo 8 caracteres, com letras e números.</small></div>
+                            <div class="awp-campo"><label for="cSenha2">Repita a senha</label><input id="cSenha2" name="senha2" type="password" required autocomplete="new-password"></div>
+                        </div>
+                        <div class="awc-acoes" style="justify-content:space-between"><button class="awp-btn sec" data-ir="1"><i class="fas fa-arrow-left"></i> Voltar</button><button class="awp-btn" data-ir="3">Continuar <i class="fas fa-arrow-right"></i></button></div>
+                    </section>
+
+                    <section data-passo="3" class="awp-form" hidden>
+                        <div class="awp-campo"><label>Plano</label><div class="awp-escolha" id="cadPlanos"></div></div>
+                        <div class="awp-campo"><label>Como quer começar</label>
+                            <div class="awp-escolha duas">
+                                <label><input type="radio" name="modalidade" value="teste" checked><b>Teste de 14 dias</b><span>Gratuito, sem cartão, você mesmo configura.</span></label>
+                                <label><input type="radio" name="modalidade" value="piloto"><b>Piloto de 30 dias</b><span>Com a nossa equipe na sua operação. Pago e abatido da implantação.</span></label>
+                            </div>
+                        </div>
+                        <div class="awp-card" style="background:var(--bg-subtle);box-shadow:none;display:grid;gap:8px">
+                            <label class="awp-check"><input type="checkbox" name="ac_termos"> <span>Li e aceito os <a href="/pages/termos.html" target="_blank" rel="noopener">Termos de Uso e Contrato de Assinatura</a>.</span></label>
+                            <label class="awp-check"><input type="checkbox" name="ac_privacidade"> <span>Li a <a href="/pages/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+                            <label class="awp-check"><input type="checkbox" name="ac_dpa"> <span>Em nome da empresa, aceito o <a href="/pages/dpa.html" target="_blank" rel="noopener">Acordo de Tratamento de Dados (DPA)</a>.</span></label>
+                            <small style="color:var(--text-muted);font-size:11px">O aceite fica registrado com data, hora, versão do documento e endereço IP.</small>
+                        </div>
+                        <div class="awp-armadilha" aria-hidden="true"><label>Site<input name="site" tabindex="-1" autocomplete="off"></label></div>
+                        <div class="awc-acoes" style="justify-content:space-between"><button class="awp-btn sec" data-ir="2"><i class="fas fa-arrow-left"></i> Voltar</button><button class="awp-btn" type="submit" id="cadEnviar"><i class="fas fa-check"></i> Criar empresa</button></div>
+                    </section>
+                    <div class="awp-msg erro" id="cadMsg" hidden role="alert"></div>
+                </form>
+                <div class="awp-card" id="cadOk" hidden></div>
+            </div>
+
+            <aside class="awp-resumo">
+                <div class="awp-card">
+                    <h3><i class="fas fa-receipt"></i> Resumo</h3>
+                    <div id="cadResumo"></div>
+                </div>
+                <div class="awp-card" style="margin-top:12px">
+                    <h3><i class="fas fa-headset"></i> Prefere falar com alguém?</h3>
+                    <p>Agende uma demonstração de 30 minutos com dados fictícios.</p>
+                    <p style="margin-top:10px"><a class="awp-btn sec sm" href="/pages/vendas.html#demonstracao">Pedir demonstração</a></p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer id="awpFoot"></footer>
+
+    <script src="../js/supabase.js?v=3.7.0"></script>
+    <script src="../js/config.js?v=3.8.0"></script>
+    <script src="../js/erp-publico.js?v=1.0.0"></script>
+</body>
+</html>

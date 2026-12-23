@@ -39,6 +39,19 @@ const syncDebouncer = new Debouncer(300); // 300ms debounce para sync
 window.isDataLoadedFromServer = false;
 window.lastSyncedData = {};
 
+// Empresa em modo somente leitura (inadimplência) ou suspensa: não grava.
+// O banco também recusa (migração 004); aqui só evitamos o envio e avisamos.
+// Na demonstração nada vai ao servidor, então segue liberado.
+function gravacaoBloqueada() {
+    const T = window.AWTenant;
+    if (!T || typeof T.podeGravar !== 'function') return false;
+    if (window.AWDemo && window.AWDemo.active) return false;
+    if (T.podeGravar()) return false;
+    if (typeof T.avisarSomenteLeitura === 'function') T.avisarSomenteLeitura();
+    return true;
+}
+window.gravacaoBloqueada = gravacaoBloqueada;
+
 /**
  * Carrega todos os dados do servidor.
  * Se falhar, tenta restaurar os dados do LocalStorage.
@@ -220,6 +233,7 @@ window.saveAll = function(immediate = false) {
     window.saveToLocalOnly();
     
     const performSync = () => {
+        if (gravacaoBloqueada()) return;
         // Sincronizar dados transacionais
         window.saveToServer('aw_caminhoes_v2', window.patioData);
         window.saveToServer('mapas_cegos_v3', window.mapData);
@@ -265,6 +279,8 @@ window.saveToServer = function(key, data) {
         return;
     }
 
+    if (gravacaoBloqueada()) return;
+
     // Bloqueia salvamento se o primeiro load ainda não aconteceu
     if (!window.isDataLoadedFromServer) {
         console.warn(`[Sync] Salvamento de ${key} ignorado: Dados iniciais não carregados.`);
@@ -287,6 +303,7 @@ window.saveToServer = function(key, data) {
             .then(({ error }) => {
                 if (error) {
                     console.error(`Erro ao salvar ${key} no Supabase:`, error.message);
+                    if (/somente leitura|row-level security/i.test(error.message || '') && window.AWTenant && window.AWTenant.avisarSomenteLeitura && !window.AWTenant.podeGravar()) window.AWTenant.avisarSomenteLeitura();
                     // Reverter cache se der erro
                     delete window.lastSyncedData[key];
                 }
@@ -471,15 +488,28 @@ window.restoreData = function(i) {
 };
 
 /**
- * Reseta todos os dados no servidor (requer confirmação)
+ * Reseta os dados da EMPRESA ATUAL no servidor (só administrador; requer
+ * digitar o código da empresa). Com a migração 004 o banco só apaga as listas
+ * da empresa de quem pede; outras empresas nunca são tocadas.
  */
 window.clearAllData = function() {
-    if (confirm('PERIGO: Isso apagará TODOS os dados de TODOS os computadores.\n\nTem certeza absoluta?')) {
+    const T = window.AWTenant;
+    const adminOk = window.isAdmin === true || (window.loggedUser && window.loggedUser.role === 'admin');
+    if (!adminOk) { alert('ERRO: Acesso negado. Só o administrador da empresa pode zerar os dados.'); return; }
+    if (gravacaoBloqueada()) return;
+    const slug = (T && T.slug) || 'wilson';
+    const nome = (T && T.nome) || 'empresa';
+    if (!confirm(`PERIGO: Isso apagará TODOS os dados da empresa ${nome} em TODOS os computadores (os produtos ficam).\n\nTem certeza absoluta?`)) return;
+    const digitado = prompt(`Para confirmar, digite o código da empresa: ${slug}`);
+    if (digitado == null || digitado.trim().toLowerCase() !== slug) { alert('Código diferente. Nada foi apagado.'); return; }
+    {
         if (window.supabaseClient) {
-            window.supabaseClient
+            let del = window.supabaseClient
                 .from('app_data')
                 .delete()
-                .neq('key', 'aw_products') // Deleta todas as chaves exceto produtos
+                .neq('key', 'aw_products'); // Deleta todas as chaves exceto produtos
+            if (T && T.id) del = del.eq('tenant_id', T.id); // só a empresa atual (o banco também garante)
+            del
                 .then(({ error }) => {
                     if (error) {
                         alert('Erro ao tentar resetar o Supabase: ' + error.message);

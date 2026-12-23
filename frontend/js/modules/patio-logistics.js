@@ -7,6 +7,8 @@
  */
 // Escapa texto vindo de cadastro/XML antes de ir para innerHTML
 const _h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valor dentro de onclick="fn(...)": vira texto JS e depois HTML
+const _ja = (v) => _h(JSON.stringify(String(v == null ? '' : v)));
 
 window.renderPatio = function() {
     const filterEl = document.getElementById('patioDateFilter');
@@ -132,9 +134,9 @@ window.renderPatio = function() {
         // Botões de ação baseados no status atual
         let btn = '';
         if (!isSaiu) {
-            if (c.status === 'FILA') btn = `<button onclick="window.changeStatus('${c.id}','LIBERADO')" class="btn btn-save" style="width:100%; margin-top:5px;">CHAMAR</button>`;
-            else if (c.status === 'LIBERADO') btn = `<button onclick="window.changeStatus('${c.id}','ENTROU')" class="btn btn-launch" style="width:100%; margin-top:5px;">ENTRADA</button>`;
-            else if (c.status === 'ENTROU') btn = `<button onclick="window.changeStatus('${c.id}','SAIU')" class="btn btn-edit" style="width:100%; margin-top:5px;">SAÍDA</button>`;
+            if (c.status === 'FILA') btn = `<button onclick="window.changeStatus(${_ja(c.id)},'LIBERADO')" class="btn btn-save" style="width:100%; margin-top:5px;">CHAMAR</button>`;
+            else if (c.status === 'LIBERADO') btn = `<button onclick="window.changeStatus(${_ja(c.id)},'ENTROU')" class="btn btn-launch" style="width:100%; margin-top:5px;">ENTRADA</button>`;
+            else if (c.status === 'ENTROU') btn = `<button onclick="window.changeStatus(${_ja(c.id)},'SAIU')" class="btn btn-edit" style="width:100%; margin-top:5px;">SAÍDA</button>`;
         }
 
         let alertHtml = '';
@@ -184,7 +186,7 @@ window.renderPatio = function() {
                     ${laudoHtml}
                 </div>
             </div>
-            <div class="status-badge st-${c.status === 'FILA' ? 'wait' : (c.status === 'LIBERADO' ? 'called' : (c.status === 'ENTROU' ? 'ok' : 'out'))}">${c.status}</div>
+            <div class="status-badge st-${c.status === 'FILA' ? 'wait' : (c.status === 'LIBERADO' ? 'called' : (c.status === 'ENTROU' ? 'ok' : 'out'))}">${_h(c.status)}</div>
             <div class="card-expanded-content" style="display:none">
                 ${(c.cargas && c.cargas[0] && c.cargas[0].produtos ? c.cargas[0].produtos.map(p => `<div>${_h(p.nome)}</div>`).join('') : '')}
                 ${btn}
@@ -249,13 +251,13 @@ window.openTruckContextMenu = function(x, y, id) {
     
     let items = '';
     if (p.canEditTruck) {
-        items += `<div class="ctx-item" onclick="window.openEditTruck('${id}')"><i class="fas fa-edit"></i> Editar Veículo</div>`;
+        items += `<div class="ctx-item" onclick="window.openEditTruck(${_ja(id)})"><i class="fas fa-edit"></i> Editar Veículo</div>`;
     }
     if (truck.isProvisory && p.canViewNotifications) {
         items += `<div class="ctx-item" style="color:orange" onclick="window.navTo('notificacoes')"><i class="fas fa-key"></i> Ver Requisição</div>`;
     }
     if (p.canDeleteTruck) {
-        items += `<div class="ctx-item" onclick="window.confirmDeleteTruck('${id}')" style="color:red"><i class="fas fa-trash"></i> Excluir...</div>`;
+        items += `<div class="ctx-item" onclick="window.confirmDeleteTruck(${_ja(id)})" style="color:red"><i class="fas fa-trash"></i> Excluir...</div>`;
     }
 
     m.innerHTML = items || `<div class="ctx-item" style="color:var(--text-muted); cursor:default; font-style:italic;"><i class="fas fa-ban"></i> Sem ações</div>`;

@@ -116,6 +116,9 @@
     const resolving = {};           // key -> mescla em andamento (outras gravações da chave esperam)
     // Modo demonstração: nada de conferência/mescla/reenvio contra o servidor real
     const isDemo = () => !!(window.AWDemo && window.AWDemo.active);
+    // Empresa em somente leitura/suspensa (erp-tenant.js): não grava, só avisa
+    const T = () => window.AWTenant || null;
+    const readOnly = () => { const t = T(); return !!(t && typeof t.podeGravar === 'function' && !t.podeGravar()) && !isDemo(); };
 
     function loadFila() {
         try { fila = JSON.parse(localStorage.getItem(FILA_KEY) || '{}') || {}; } catch (e) { fila = {}; }
@@ -442,6 +445,7 @@
                 if (!serverLoadedAt) delete recovered[k];
             } else {
                 const msg = (err && (err.message || err.details || err.hint)) || String(err);
+                if (/somente leitura/i.test(msg)) { try { T().avisarSomenteLeitura(); } catch (e) { /* sem aviso */ } }
                 // banco sem a coluna updated_at: desliga a conferência (o reenvio vai sem o select)
                 if (/updated_at/i.test(msg)) hasUpdatedAt = false;
                 s.state = 'erro'; s.at = Date.now(); s.err = msg; s.tries = (s.tries || 0) + 1;
@@ -487,6 +491,10 @@
                     ch.on = function (type, filter, cb) {
                         if (type === 'postgres_changes' && filter && filter.table === 'app_data' && typeof cb === 'function') {
                             tapped = true;
+                            // Várias empresas: só os avisos da empresa atual (o banco também
+                            // só entrega o que a pessoa pode ler)
+                            const t = T();
+                            if (t && t.id && !filter.filter) arguments[1] = Object.assign({}, filter, { filter: 'tenant_id=eq.' + t.id });
                             const cb0 = cb;
                             arguments[2] = function (p) { try { onRealtime(p); } catch (e) { /* ignora */ } return cb0.apply(this, arguments); };
                         }
@@ -524,6 +532,7 @@
             try {
                 // Modo demonstração: segue direto (as gravações são descartadas pelo erp-demo)
                 if (isDemo()) return cur.apply(this, arguments);
+                if (readOnly()) { try { T().avisarSomenteLeitura(); } catch (e) { /* sem aviso */ } return; }
                 if (!key || data === undefined || data === null || !window.isDataLoadedFromServer) return cur.apply(this, arguments);
                 let json;
                 try { json = JSON.stringify(data); } catch (e) { return cur.apply(this, arguments); }
@@ -852,6 +861,7 @@
         const queued = Object.keys(fila);
         const online = navigator.onLine !== false;
         if (isDemo()) return { tone: 'warn', icon: 'fa-flask', text: 'Demonstração', tip: 'Modo demonstração: as alterações ficam só neste navegador e nada é gravado no servidor.' };
+        if (readOnly()) return { tone: 'warn', icon: 'fa-lock', text: 'Somente leitura', tip: 'Esta empresa está em modo somente leitura (assinatura pendente): as alterações não são gravadas.' + (queued.length ? ' Há ' + queued.length + ' lista(s) esperando envio.' : '') };
         if (conflict.length) return { tone: 'danger', icon: 'fa-code-compare', text: 'Conflito ao salvar', tip: conflict.map(label).join(', ') };
         if (queued.length) {
             const names = queued.slice(0, 4).map(label).join(', ') + (queued.length > 4 ? ' e mais ' + (queued.length - 4) : '');
@@ -890,7 +900,8 @@
     // Cópia de segurança completa (arquivo .json)
     // ---------------------------------------------------------------------
     function backupAll() {
-        const out = { geradoEm: new Date().toISOString(), por: userName(), origem: location.host, chaves: {} };
+        const t = T();
+        const out = { geradoEm: new Date().toISOString(), por: userName(), origem: location.host, empresa: t ? { slug: t.slug, nome: t.nome, id: t.id } : null, chaves: {} };
         allKnownKeys().forEach(k => {
             const info = keyInfo(k);
             let v = info.global ? window[info.global] : undefined;
@@ -901,7 +912,7 @@
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         const d = new Date();
-        a.download = `controladoria-aw-copia-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+        a.download = `controladoria-${(t && t.slug) || 'aw'}-copia-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         toast('Cópia de segurança gerada (' + Object.keys(out.chaves).length + ' listas, ' + fmtBytes(blob.size) + ').', 'ok');
@@ -1122,6 +1133,8 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
         setInterval(() => { if (!document.hidden) checkVersion(); }, 5 * 60000);
         setTimeout(checkVersion, 20000);
+        // empresa mudou de situação (ex.: voltou a ficar em dia): atualiza o indicador
+        document.addEventListener('aw:tenant', () => refreshIndicator());
         // carga sem servidor (offline): a fila continua, sem perguntar
         setInterval(() => { refreshIndicator(); if (active) renderSummary(); }, 30000);
     }

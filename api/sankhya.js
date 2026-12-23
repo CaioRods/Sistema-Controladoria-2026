@@ -1,119 +1,203 @@
-import { createClient } from '@supabase/supabase-js';
+import { getContext, adminClient, temModulo, podeGravar, cifrar, decifrar, semMigracao, lerCorpo, bearer, responderErro, HttpError } from './_lib/tenant.js';
 
 // =========================================================================
 // Ponte com a API do Sankhya (função da Vercel)
 //
 // O navegador nunca vê as chaves do Sankhya: ele manda o serviço que quer
-// chamar e o token de login do Supabase; esta função confere o login,
-// entra no Sankhya com as chaves do servidor e repassa a chamada.
+// chamar e o token de login do Supabase; esta função confere o login, a
+// empresa e o perfil, entra no Sankhya com as chaves DA EMPRESA e repassa.
 //
-// Variáveis de ambiente (Vercel > Settings > Environment Variables):
+// Quem pode:
+//   - consultar (loadRecords): qualquer usuário ativo da empresa;
+//   - gravar no ERP (saveRecord, incluirNota): administrador, encarregado ou
+//     setores de SANKHYA_SETORES_ESCRITA (padrão "recebimento"), com a
+//     empresa em dia (não em somente leitura);
+//   - a empresa precisa ter o módulo "sankhya" (ou "integracoes") no plano.
+//
+// Credenciais por empresa (migração 005, tabela integracoes, cifradas com
+// INTEGRACAO_CHAVE). A empresa padrão (Wilson) continua podendo usar as
+// variáveis de ambiente abaixo; outra empresa NUNCA usa as da Wilson.
 //   SANKHYA_BASE_URL       padrão https://api.sankhya.com.br
 //   Login por token (API Gateway):
 //     SANKHYA_TOKEN, SANKHYA_APPKEY, SANKHYA_USER, SANKHYA_PASSWORD
 //   ou OAuth 2 (client credentials):
 //     SANKHYA_CLIENT_ID, SANKHYA_CLIENT_SECRET, SANKHYA_X_TOKEN
-//   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (já existem, para conferir o login)
+//   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (para conferir o login)
+//   SUPABASE_SERVICE_ROLE_KEY, INTEGRACAO_CHAVE (credenciais por empresa)
+//
+// Métodos:
+//   GET     situação (com login: da empresa; sem login: só se há chaves no servidor)
+//   POST    { serviceName, requestBody }  -> repassa ao Sankhya
+//   PUT     { base_url?, credenciais: { token, appkey, user, password } |
+//             { client_id, client_secret, x_token? } }  (administrador)
+//   DELETE  apaga as credenciais da empresa (administrador)
 //
 // Desenvolvido por Caio Victor Rodrigues.
 // =========================================================================
 
-const BASE = (process.env.SANKHYA_BASE_URL || 'https://api.sankhya.com.br').replace(/\/+$/, '');
+const BASE_ENV = (process.env.SANKHYA_BASE_URL || 'https://api.sankhya.com.br').replace(/\/+$/, '');
 
 // Só estes serviços podem passar pela ponte
 const SERVICOS = {
-  'CRUDServiceProvider.loadRecords': { entidades: ['Parceiro', 'Produto', 'Veiculo', 'CabecalhoNota', 'ItemNota', 'Empresa', 'TipoOperacao', 'Volume'] },
-  'CRUDServiceProvider.saveRecord': { entidades: ['Parceiro', 'Produto', 'Veiculo'] },
-  'CACSP.incluirNota': {}
+  'CRUDServiceProvider.loadRecords': { escrita: false, entidades: ['Parceiro', 'Produto', 'Veiculo', 'CabecalhoNota', 'ItemNota', 'Empresa', 'TipoOperacao', 'Volume'] },
+  'CRUDServiceProvider.saveRecord': { escrita: true, entidades: ['Parceiro', 'Produto', 'Veiculo'] },
+  'CACSP.incluirNota': { escrita: true }
 };
+const SETORES_ESCRITA = (process.env.SANKHYA_SETORES_ESCRITA || 'recebimento').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
-let cache = { token: null, expira: 0 };
+const cacheTokens = new Map(); // empresa -> { token, expira }
 
-function configurado() {
-  return !!((process.env.SANKHYA_TOKEN && process.env.SANKHYA_APPKEY && process.env.SANKHYA_USER && process.env.SANKHYA_PASSWORD)
-    || (process.env.SANKHYA_CLIENT_ID && process.env.SANKHYA_CLIENT_SECRET));
+function credenciaisDoAmbiente() {
+  const e = process.env;
+  if (e.SANKHYA_CLIENT_ID && e.SANKHYA_CLIENT_SECRET) {
+    return { client_id: e.SANKHYA_CLIENT_ID, client_secret: e.SANKHYA_CLIENT_SECRET, x_token: e.SANKHYA_X_TOKEN || '', base: BASE_ENV, origem: 'servidor' };
+  }
+  if (e.SANKHYA_TOKEN && e.SANKHYA_APPKEY && e.SANKHYA_USER && e.SANKHYA_PASSWORD) {
+    return { token: e.SANKHYA_TOKEN, appkey: e.SANKHYA_APPKEY, user: e.SANKHYA_USER, password: e.SANKHYA_PASSWORD, base: BASE_ENV, origem: 'servidor' };
+  }
+  return null;
+}
+const ehPadrao = (ctx) => !ctx.multiempresa || ctx.tenant.padrao === true;
+const chaveCache = (ctx) => (ctx.tenant && ctx.tenant.id) || 'padrao';
+
+async function credenciaisDaEmpresa(ctx) {
+  if (ctx.multiempresa && ctx.tenant.id) {
+    let r = null;
+    try {
+      r = await adminClient().from('integracoes').select('config, segredo, ativo')
+        .eq('tenant_id', ctx.tenant.id).eq('tipo', 'sankhya').maybeSingle();
+    } catch (e) {
+      if (!(e instanceof HttpError) || !ehPadrao(ctx)) throw e; // sem chave de serviço: a Wilson ainda usa o ambiente
+    }
+    if (r && r.error && !semMigracao(r.error)) throw new HttpError(502, 'Não foi possível ler as credenciais da empresa.');
+    if (r && !r.error && r.data && r.data.ativo && r.data.segredo) {
+      const c = decifrar(r.data.segredo);
+      const base = String((r.data.config && r.data.config.base_url) || BASE_ENV).replace(/\/+$/, '');
+      return Object.assign({}, c, { base, origem: 'empresa' });
+    }
+  }
+  return ehPadrao(ctx) ? credenciaisDoAmbiente() : null;
 }
 
-async function entrarNoSankhya() {
-  if (cache.token && Date.now() < cache.expira) return cache.token;
-  let token = null;
-  if (process.env.SANKHYA_CLIENT_ID) {
-    const body = new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: process.env.SANKHYA_CLIENT_ID,
-      client_secret: process.env.SANKHYA_CLIENT_SECRET
-    });
-    const r = await fetch(`${BASE}/authenticate`, {
+async function entrarNoSankhya(cred, chave) {
+  const c = cacheTokens.get(chave);
+  if (c && c.token && Date.now() < c.expira) return c.token;
+  let token = null, expira = 0;
+  if (cred.client_id) {
+    const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: cred.client_id, client_secret: cred.client_secret });
+    const r = await fetch(`${cred.base}/authenticate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(process.env.SANKHYA_X_TOKEN ? { 'X-Token': process.env.SANKHYA_X_TOKEN } : {}) },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(cred.x_token ? { 'X-Token': cred.x_token } : {}) },
       body
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.access_token) throw new Error('Sankhya recusou o login OAuth (' + r.status + ')');
+    if (!r.ok || !j.access_token) throw new HttpError(502, 'Sankhya recusou o login OAuth (' + r.status + ')');
     token = j.access_token;
-    cache = { token, expira: Date.now() + Math.max(60, (j.expires_in || 600) - 60) * 1000 };
+    expira = Date.now() + Math.max(60, (j.expires_in || 600) - 60) * 1000;
   } else {
-    const r = await fetch(`${BASE}/login`, {
+    const r = await fetch(`${cred.base}/login`, {
       method: 'POST',
-      headers: {
-        token: process.env.SANKHYA_TOKEN,
-        appkey: process.env.SANKHYA_APPKEY,
-        username: process.env.SANKHYA_USER,
-        password: process.env.SANKHYA_PASSWORD
-      }
+      headers: { token: cred.token, appkey: cred.appkey, username: cred.user, password: cred.password }
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.bearerToken) throw new Error('Sankhya recusou o login (' + r.status + ')');
+    if (!r.ok || !j.bearerToken) throw new HttpError(502, 'Sankhya recusou o login (' + r.status + ')');
     token = j.bearerToken;
-    cache = { token, expira: Date.now() + 10 * 60 * 1000 };
+    expira = Date.now() + 10 * 60 * 1000;
   }
+  cacheTokens.set(chave, { token, expira });
   return token;
 }
 
-async function usuarioLogado(req) {
-  const auth = req.headers.authorization || '';
-  const jwt = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!jwt) return null;
-  const url = process.env.VITE_SUPABASE_URL;
-  const key = process.env.VITE_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  const sb = createClient(url, key, { auth: { persistSession: false } });
-  const { data, error } = await sb.auth.getUser(jwt);
-  return error ? null : data.user;
+function podeEscrever(ctx) {
+  if (ctx.isAdmin) return true;
+  const p = ctx.profile || {};
+  return p.role === 'Encarregado' || SETORES_ESCRITA.includes(String(p.sector || '').toLowerCase());
+}
+
+function validarCredenciais(c) {
+  if (!c || typeof c !== 'object') throw new HttpError(400, 'Mande "credenciais".');
+  const s = (v) => String(v == null ? '' : v).trim().slice(0, 500);
+  if (c.client_id || c.client_secret) {
+    if (!s(c.client_id) || !s(c.client_secret)) throw new HttpError(400, 'OAuth: informe client_id e client_secret.');
+    return { client_id: s(c.client_id), client_secret: s(c.client_secret), x_token: s(c.x_token) };
+  }
+  if (!s(c.token) || !s(c.appkey) || !s(c.user) || !s(c.password)) throw new HttpError(400, 'Informe token, appkey, user e password do Sankhya.');
+  return { token: s(c.token), appkey: s(c.appkey), user: s(c.user), password: s(c.password) };
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-
-  if (req.method === 'GET') {
-    return res.status(200).json({ configurado: configurado(), base: BASE });
-  }
-  if (req.method !== 'POST') return res.status(405).json({ erro: 'Use POST.' });
-
-  const user = await usuarioLogado(req);
-  if (!user) return res.status(401).json({ erro: 'Faça login no sistema.' });
-  if (!configurado()) return res.status(503).json({ erro: 'As chaves do Sankhya não estão configuradas no servidor.' });
-
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const { serviceName, requestBody } = body;
-  const regra = SERVICOS[serviceName];
-  if (!regra) return res.status(400).json({ erro: 'Serviço não permitido: ' + serviceName });
-  if (regra.entidades) {
-    const ent = requestBody && requestBody.dataSet && requestBody.dataSet.rootEntity;
-    if (!regra.entidades.includes(ent)) return res.status(400).json({ erro: 'Entidade não permitida: ' + ent });
-  }
-
   try {
-    const chamar = async (token) => fetch(`${BASE}/gateway/v1/mge/service.sbr?serviceName=${encodeURIComponent(serviceName)}&outputType=json`, {
+    if (req.method === 'GET') {
+      if (!bearer(req)) return res.status(200).json({ configurado: !!credenciaisDoAmbiente(), base: BASE_ENV });
+      const ctx = await getContext(req);
+      const cred = await credenciaisDaEmpresa(ctx).catch(() => null);
+      return res.status(200).json({
+        configurado: !!cred, origem: cred ? cred.origem : null, base: cred ? cred.base : BASE_ENV,
+        modulo: temModulo(ctx.tenant, 'sankhya') || temModulo(ctx.tenant, 'integracoes'),
+        podeEscrever: podeEscrever(ctx) && podeGravar(ctx.tenant), empresa: ctx.tenant.slug
+      });
+    }
+
+    if (req.method === 'PUT' || req.method === 'DELETE') {
+      const ctx = await getContext(req);
+      if (!ctx.isAdmin) throw new HttpError(403, 'Só o administrador da empresa configura o Sankhya.');
+      if (!ctx.multiempresa || !ctx.tenant.id) throw new HttpError(409, 'Aplique as migrações 004 e 005 para guardar credenciais por empresa. Até lá, use as variáveis da Vercel.');
+      if (!podeGravar(ctx.tenant)) throw new HttpError(423, 'Empresa em modo somente leitura.');
+      const sb = adminClient();
+      if (req.method === 'DELETE') {
+        const r = await sb.from('integracoes').delete().eq('tenant_id', ctx.tenant.id).eq('tipo', 'sankhya');
+        if (r.error) throw new HttpError(semMigracao(r.error) ? 409 : 502, semMigracao(r.error) ? 'Aplique a migração 005.' : r.error.message);
+        cacheTokens.delete(chaveCache(ctx));
+        return res.status(200).json({ ok: true });
+      }
+      const body = lerCorpo(req);
+      const cred = validarCredenciais(body.credenciais);
+      const base = String(body.base_url || BASE_ENV).trim();
+      if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(base)) throw new HttpError(400, 'Endereço do Sankhya inválido (use https://...).');
+      const r = await sb.from('integracoes').upsert({
+        tenant_id: ctx.tenant.id, tipo: 'sankhya', config: { base_url: base.replace(/\/+$/, '') }, segredo: cifrar(cred), ativo: true
+      }, { onConflict: 'tenant_id,tipo' });
+      if (r.error) throw new HttpError(semMigracao(r.error) ? 409 : 502, semMigracao(r.error) ? 'Aplique a migração 005.' : r.error.message);
+      cacheTokens.delete(chaveCache(ctx));
+      return res.status(200).json({ ok: true });
+    }
+
+    if (req.method !== 'POST') return res.status(405).json({ erro: 'Use GET, POST, PUT ou DELETE.' });
+
+    const ctx = await getContext(req);
+    if (!temModulo(ctx.tenant, 'sankhya') && !temModulo(ctx.tenant, 'integracoes')) {
+      throw new HttpError(403, 'A integração com o Sankhya não faz parte do plano desta empresa.');
+    }
+
+    const body = lerCorpo(req);
+    const { serviceName, requestBody } = body;
+    const regra = SERVICOS[serviceName];
+    if (!regra) return res.status(400).json({ erro: 'Serviço não permitido: ' + serviceName });
+    if (regra.entidades) {
+      const ent = requestBody && requestBody.dataSet && requestBody.dataSet.rootEntity;
+      if (!regra.entidades.includes(ent)) return res.status(400).json({ erro: 'Entidade não permitida: ' + ent });
+    }
+    if (regra.escrita) {
+      if (!podeEscrever(ctx)) throw new HttpError(403, 'Seu perfil não pode gravar no Sankhya. Peça ao administrador.');
+      if (!podeGravar(ctx.tenant)) throw new HttpError(423, 'Empresa em modo somente leitura: nada foi enviado ao Sankhya.');
+    }
+
+    const cred = await credenciaisDaEmpresa(ctx);
+    if (!cred) return res.status(503).json({ erro: 'As chaves do Sankhya desta empresa não estão configuradas.' });
+
+    const chave = chaveCache(ctx);
+    const chamar = async (token) => fetch(`${cred.base}/gateway/v1/mge/service.sbr?serviceName=${encodeURIComponent(serviceName)}&outputType=json`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ serviceName, requestBody })
     });
-    let r = await chamar(await entrarNoSankhya());
-    if (r.status === 401) { cache = { token: null, expira: 0 }; r = await chamar(await entrarNoSankhya()); }
+    let r = await chamar(await entrarNoSankhya(cred, chave));
+    if (r.status === 401) { cacheTokens.delete(chave); r = await chamar(await entrarNoSankhya(cred, chave)); }
     const j = await r.json().catch(() => ({ status: '0', statusMessage: 'Resposta inválida do Sankhya' }));
     return res.status(r.ok ? 200 : r.status).json(j);
   } catch (e) {
-    return res.status(502).json({ erro: e.message });
+    if (e instanceof HttpError) return responderErro(res, e);
+    return res.status(502).json({ erro: e.message || 'Erro ao falar com o Sankhya.' });
   }
 }

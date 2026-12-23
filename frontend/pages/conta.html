@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha assinatura — {produto}</title>
+    <meta name="robots" content="noindex">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+</head>
+<body class="awp" data-pagina="conta">
+    <header class="awp-top">
+        <div class="awp-top-in">
+            <a class="awp-logo" href="/pages/home.html"><i class="fas fa-truck-ramp-box"></i><span data-produto>Controladoria</span></a>
+            <nav class="awp-nav" style="display:flex;position:static;flex-direction:row;padding:0;border:0;background:transparent">
+                <button class="awp-tema" id="awcTema" title="Tema claro/escuro" aria-label="Alternar tema"><i class="fas fa-moon"></i></button>
+                <a class="awp-btn sec sm" href="/pages/home.html"><i class="fas fa-arrow-left"></i> Voltar ao sistema</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="awc awc-pagina">
+        <div class="awc-cab">
+            <h1>Minha assinatura</h1><span class="awc-sub">Plano, faturas, uso, dados da empresa e suporte</span>
+            <span class="awc-cab-acoes"><button class="awp-btn sec sm" data-awc-acao="atualizar"><i class="fas fa-rotate"></i> Atualizar</button></span>
+        </div>
+        <div data-awc="conta"></div>
+    </main>
+
+    <script src="../js/supabase.js?v=3.7.0"></script>
+    <script src="../js/config.js?v=3.8.0"></script>
+    <script src="../js/erp-publico.js?v=1.0.0"></script>
+    <script src="../js/erp-conta.js?v=1.0.0"></script>
+    <script>
+        (function () {
+            var b = document.getElementById('awcTema');
+            var pinta = function () { b.innerHTML = '<i class="fas ' + (document.body.classList.contains('dark-mode') ? 'fa-sun' : 'fa-moon') + '"></i>'; };
+            window.AWPublico.aplicarTema();
+            pinta();
+            b.addEventListener('click', function () { window.AWPublico.alternarTema(); pinta(); });
+            document.querySelectorAll('[data-produto]').forEach(function (el) { el.textContent = (window.AW_PRODUTO || {}).nome || 'Controladoria'; });
+            document.title = document.title.replace('{produto}', (window.AW_PRODUTO || {}).nome || 'Controladoria');
+        })();
+    </script>
+</body>
+</html>

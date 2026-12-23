@@ -1,0 +1,105 @@
+/* =========================================================================
+   CONTROLADORIA AW — MÓDULOS POR SETOR (chamados, portaria, qualidade,
+   requisições, expedição, importação). Usa as variáveis do erp.css /
+   erp-modules.css: funciona no claro e no escuro.
+   Desenvolvido por Caio Victor Rodrigues.
+   ========================================================================= */
+
+.st-screen .sx-toolbar { flex-wrap: wrap; }
+.st-acts { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.st-acts .sx-tbtxt i { font-size: 11px; margin-right: 2px; }
+.st-topo { padding: 8px 10px 2px; }
+.st-topo[hidden] { display: none; }
+.st-kpis { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.st-grid td.mk-clip, .st-grid .mk-clip { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-grid .mk-sub, .st-sub-t { color: var(--text-faint); font-size: 11px; }
+.st-grid tr.st-row-late td:first-child { box-shadow: inset 3px 0 0 var(--soft-red, var(--primary)); }
+.st-grid tr.st-row-warn td:first-child { box-shadow: inset 3px 0 0 var(--tone-warn); }
+.st-grid tr.st-row-ok td:first-child { box-shadow: inset 3px 0 0 var(--tone-ok); }
+.st-ico { color: var(--text-faint); font-size: 11px; }
+.st-check { display: flex !important; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; margin-top: 8px; }
+.st-check input { margin: 0; width: auto !important; flex: none; }
+.st-empty { color: var(--text-faint); font-size: 12px; padding: 6px 0; }
+.st-sub { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); margin: 4px 0; }
+.st-sla-line { font-size: 12.5px; color: var(--text-muted); padding: 6px 8px; background: var(--bg-subtle); border-radius: 3px; }
+
+/* histórico */
+.st-hist { list-style: none; margin: 4px 0 0; padding: 0; max-height: 180px; overflow: auto; border: 1px solid var(--border-color); border-radius: 3px; }
+.st-hist li { padding: 5px 8px; border-bottom: 1px solid var(--border-color); font-size: 12.5px; color: var(--text-main); display: flex; flex-direction: column; gap: 1px; }
+.st-hist li:last-child { border-bottom: 0; }
+.st-hist li span { font-size: 11px; color: var(--text-faint); }
+
+/* fotos */
+.st-photos { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-photos:empty { display: none; }
+.st-photo { position: relative; width: 84px; height: 84px; border: 1px solid var(--border-color); border-radius: 3px; overflow: hidden; background: var(--bg-subtle); }
+.st-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-photo .sk-icon { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; background: rgba(0, 0, 0, .55); color: #fff; border-radius: 3px; }
+
+/* tabelas dentro dos formulários (itens, critérios, 5W2H) */
+.st-items { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.st-items th, .st-items td { border: 1px solid var(--border-color); padding: 4px 5px; text-align: left; vertical-align: middle; }
+.st-items th { background: var(--bg-subtle); color: var(--text-muted); font-weight: 600; font-size: 11.5px; }
+.st-items td.num, .st-items th.num { text-align: right; }
+.st-items input, .st-items select { width: 100%; min-width: 0; height: 28px; padding: 0 6px; font: inherit; font-size: 12.5px; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 3px; box-sizing: border-box; }
+.st-items input:focus, .st-items select:focus { outline: 1px solid var(--soft-red, var(--primary)); border-color: var(--soft-red, var(--primary)); }
+.st-items .sk-icon { width: 26px; height: 26px; }
+.st-items tr.bad td { background: color-mix(in srgb, var(--tone-danger) 9%, transparent); }
+.st-items tr.good td { background: color-mix(in srgb, var(--tone-ok) 7%, transparent); }
+.st-itemswrap { overflow-x: auto; }
+.st-addrow { margin-top: 6px; }
+
+/* avisos coloridos (documentos SST, alçada) */
+.st-alert { padding: 8px 10px; border-radius: 3px; font-size: 12.5px; border-left: 3px solid var(--border-strong); background: var(--bg-subtle); color: var(--text-main); }
+.st-alert.danger { border-left-color: var(--tone-danger); background: color-mix(in srgb, var(--tone-danger) 9%, var(--bg-card)); }
+.st-alert.warn { border-left-color: var(--tone-warn); background: color-mix(in srgb, var(--tone-warn) 10%, var(--bg-card)); }
+.st-alert.ok { border-left-color: var(--tone-ok); background: color-mix(in srgb, var(--tone-ok) 9%, var(--bg-card)); }
+.st-alert ul { margin: 4px 0 0 16px; padding: 0; }
+
+/* ranking (indicadores por fornecedor) */
+.st-bar { display: inline-block; height: 8px; border-radius: 2px; background: var(--tone-ok); vertical-align: middle; margin-right: 6px; min-width: 2px; }
+.st-bar.warn { background: var(--tone-warn); }
+.st-bar.danger { background: var(--tone-danger); }
+
+/* QR da fila e crachá na tela */
+.st-qrbox { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.st-qrbox .q { background: #fff; padding: 8px; border: 1px solid var(--border-color); border-radius: 3px; line-height: 0; }
+.st-qrbox .q svg { width: 180px; height: 180px; }
+.st-qrbox .t { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; font-size: 13px; }
+.st-qrbox code { font-size: 11px; word-break: break-all; color: var(--text-muted); }
+
+/* importação */
+.st-import { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.st-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.st-step { border: 1px solid var(--border-color); background: var(--bg-card); border-radius: 3px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.st-step b.n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; background: var(--soft-red, var(--primary)); color: #fff; font-size: 11px; margin-right: 6px; }
+.st-step select, .st-step input[type=file] { width: 100%; }
+.st-drop { border: 1px dashed var(--border-strong); border-radius: 3px; padding: 14px; text-align: center; color: var(--text-muted); cursor: pointer; font-size: 12.5px; }
+.st-drop.over { border-color: var(--soft-red, var(--primary)); background: var(--primary-soft); color: var(--text-main); }
+.st-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 10px; }
+.st-map label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+.st-map label.req span::after { content: ' *'; color: var(--soft-red, var(--primary)); }
+.st-prev { max-height: 46vh; overflow: auto; border: 1px solid var(--border-color); border-radius: 3px; }
+.st-prev .sx-grid { margin: 0; }
+.st-prev td.err { color: var(--tone-danger); font-size: 11.5px; }
+.st-prev td.wrn { color: var(--tone-warn); font-size: 11.5px; }
+.st-bar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* conferência cega da expedição */
+.st-cega { display: flex; flex-direction: column; gap: 8px; }
+.st-cega .st-items input.qtd { text-align: right; font-size: 15px; height: 34px; font-variant-numeric: tabular-nums; }
+
+
+/* modal mais largo para formulários com itens */
+.sk-modal-box.st-modal.wide { max-width: min(1040px, calc(100vw - 24px)); }
+
+@media (max-width: 900px) {
+    .st-acts { width: 100%; order: 5; }
+    .st-kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .st-grid td.mk-clip, .st-grid .mk-clip { max-width: 160px; }
+    .st-qrbox .q svg { width: 150px; height: 150px; }
+    .st-items { font-size: 12px; }
+    .st-items th, .st-items td { padding: 3px; }
+    .st-steps { grid-template-columns: 1fr; }
+}
+@media print { .st-topo { display: none; } }

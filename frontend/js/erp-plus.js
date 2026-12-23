@@ -2,8 +2,9 @@
 // CONTROLADORIA AW — CENTRAL DE NOTIFICAÇÕES, MAPA CEGO E RELATÓRIOS (v1)
 //
 //   - Sino do topo abre um painel (popup) com as pendências e avisos;
-//   - Mapa cego: cabeçalho com nº único, NF e progresso, leitor de código
-//     de barras do produto para contar, busca e filtros na lista, impressão;
+//   - Mapa cego: cabeçalho com nº único, NF, doca, conferente e tempo,
+//     etapas do fluxo, grade rápida de digitar (lote, validade, avaria),
+//     busca e filtros na lista, folha de contagem e comprovante;
 //   - Relatórios: indicadores, períodos rápidos, gráfico por dia,
 //     ordenar colunas, exportar CSV, notas fiscais e pedidos.
 //
@@ -184,19 +185,51 @@
 
     // =====================================================================
     // 2. MAPA CEGO
+    //   O conferente conta a carga no chão e digita a quantidade sem ver a
+    //   da nota (é "cego"). Depois o recebimento compara com a NF, trata as
+    //   diferenças, os dois assinam e o mapa é lançado.
     // =====================================================================
     let mapFilter = { q: '', st: '' };
+    const MAP_PREF = 'aw_mapa_pref';
+    const mapPref = (() => { try { return Object.assign({ extra: true, pend: false }, JSON.parse(localStorage.getItem(MAP_PREF) || '{}')); } catch (e) { return { extra: true, pend: false }; } })();
+    const saveMapPref = () => { try { localStorage.setItem(MAP_PREF, JSON.stringify(mapPref)); } catch (e) { /* sem armazenamento */ } };
+    const filled = (v) => v !== undefined && v !== null && String(v).trim() !== '';
+    const numOf = (v) => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
+    const isWeightUn = (un) => /^(KG|KGS|G|GR|TON|TN|T|L|LT|LTS|ML)$/i.test(String(un || '').trim());
+    const fmtHM = (iso) => (iso ? String(iso).slice(11, 16) : '');
+    const fmtDH = (iso) => (iso ? `${fmtDate(iso)} ${fmtHM(iso)}` : '---');
 
-    function rowStats(m) {
+    // Situação de um item: pendente, contado (para o cego), igual, dentro da tolerância, falta ou sobra
+    function rowState(r, blind) {
+        if (!r.desc || !String(r.desc).trim()) return { state: 'empty', diff: 0 };
+        if (!filled(r.qty)) return { state: 'pending', diff: 0 };
+        if (blind || !filled(r.qty_nf)) return { state: 'counted', diff: 0 };
+        const q = numOf(r.qty), nf = numOf(r.qty_nf);
+        const diff = Math.round((q - nf) * 1000) / 1000;
+        if (!diff) return { state: 'ok', diff: 0 };
+        // Tolerância cadastrada (Mercado > Tolerâncias) só faz sentido para peso/volume
+        if (isWeightUn(r.un) && AW.mercado && typeof AW.mercado.tolCheck === 'function') {
+            try {
+                const t = AW.mercado.tolCheck(r.desc, r.forn, q, nf);
+                if (t && t.valido && !t.fora) return { state: 'tol', diff, tol: t };
+            } catch (e) { /* sem regra de tolerância */ }
+        }
+        return { state: diff < 0 ? 'falta' : 'sobra', diff };
+    }
+
+    function rowStats(m, blindOpt) {
+        const blind = blindOpt === undefined ? isBlind() : blindOpt;
         const rows = (m.rows || []).filter(r => r.desc && String(r.desc).trim());
-        const counted = rows.filter(r => r.qty !== undefined && r.qty !== null && String(r.qty).trim() !== '');
-        let falta = 0, sobra = 0, ok = 0;
-        counted.forEach(r => {
-            if (r.qty_nf === '' || r.qty_nf === undefined) return;
-            const d = (parseFloat(r.qty) || 0) - (parseFloat(r.qty_nf) || 0);
-            if (d < 0) falta++; else if (d > 0) sobra++; else ok++;
+        const out = { total: rows.length, counted: 0, falta: 0, sobra: 0, ok: 0, tol: 0, avaria: 0 };
+        rows.forEach(r => {
+            const s = rowState(r, blind).state;
+            if (s !== 'pending') out.counted++;
+            if (s === 'falta' || s === 'sobra' || s === 'ok' || s === 'tol') out[s]++;
+            if (numOf(r.avaria) > 0) out.avaria++;
         });
-        return { total: rows.length, counted: counted.length, falta, sobra, ok, pct: rows.length ? Math.round(counted.length / rows.length * 100) : 0 };
+        out.pct = rows.length ? Math.round(out.counted / rows.length * 100) : 0;
+        out.div = out.falta + out.sobra;
+        return out;
     }
 
     function openMap(id) {
@@ -208,112 +241,179 @@
     }
     AW.openMap = openMap;
 
+    function currentMap() { return (window.mapData || []).find(x => x.id === window.currentMapId) || null; }
+    const truckOf = (m) => (Array.isArray(window.patioData) ? window.patioData : []).find(t => t.id === m.id) || null;
+    function dockOf(m) {
+        try {
+            const list = AW.store && typeof AW.store.all === 'function' ? AW.store.all('mkDocas') : [];
+            const d = (list || []).find(x => x && x.patioId === m.id);
+            return d ? d.id : '';
+        } catch (e) { return ''; }
+    }
+    function prodOf(r) {
+        const list = Array.isArray(window.productsData) ? window.productsData : [];
+        if (r.CODPROD) { const p = list.find(x => String(x.CODPROD || x.codigo || '') === String(r.CODPROD)); if (p) return p; }
+        if (r.cod) { const p = list.find(x => String(x.codigo || '') === String(r.cod)); if (p) return p; }
+        const n = String(r.desc || '').toUpperCase().trim();
+        return n ? list.find(x => String(x.nome || '').toUpperCase() === n) || null : null;
+    }
+    const isMobile = () => window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+    const canCount = (m) => !!(window.isMapEditableForUser && window.isMapEditableForUser(m) && (window.isAdmin || window.isConferente));
+
     function enhanceMapLayout() {
         const sheet = $('mapSheet');
         if (!sheet || sheet.__aw) return;
         sheet.__aw = true;
+        const layout = $('mcxLayout');
 
-        // Lista: busca e filtro por situação
-        const head = document.querySelector('#view-mapas .mc-sidebar-header');
-        if (head && !$('mcListSearch')) {
+        // Lista: busca, situação e todas as datas
+        const filters = document.querySelector('#view-mapas .mcx-side-filters');
+        if (filters && !$('mcListSearch')) {
             const box = document.createElement('div');
             box.className = 'mc-list-tools';
-            box.innerHTML = `<div class="sk-search"><i class="fas fa-magnifying-glass"></i><input id="mcListSearch" placeholder="Placa, fornecedor, NF, nº único..."></div>
-                <div class="mc-chips" id="mcListChips">
-                    <button data-st="" class="active">Todos</button><button data-st="aberto">Em aberto</button><button data-st="lancado">Lançados</button><button data-st="div">Divergência</button>
+            box.innerHTML = `<label class="mcx-alldates"><input type="checkbox" id="mcAllDates"> Todas as datas</label>
+                <label class="mcx-lbl" for="mcListSearch">Pesquisa</label>
+                <div class="sx-search mcx-search"><i class="fas fa-magnifying-glass"></i><input id="mcListSearch" placeholder="Placa, fornecedor, NF, nº único, produto" autocomplete="off"></div>
+                <label class="mcx-lbl">Situação</label>
+                <div class="mc-chips mcx-chips" id="mcListChips">
+                    <button type="button" data-st="" class="active">Todos</button><button type="button" data-st="aberto">Em conferência</button><button type="button" data-st="lancado">Lançados</button><button type="button" data-st="div">Divergência</button>
                 </div>`;
-            head.appendChild(box);
-            $('mcListSearch').addEventListener('input', (e) => { mapFilter.q = e.target.value.toUpperCase().trim(); window.renderMapList(); });
+            filters.appendChild(box);
+            let t = null;
+            $('mcListSearch').addEventListener('input', (e) => { clearTimeout(t); const v = e.target.value; t = setTimeout(() => { mapFilter.q = v.toUpperCase().trim(); window.renderMapList(); }, 150); });
             $('mcListChips').addEventListener('click', (e) => {
                 const b = e.target.closest('[data-st]'); if (!b) return;
                 mapFilter.st = b.dataset.st;
                 $('mcListChips').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
                 window.renderMapList();
             });
-            const dateWrap = head.querySelector('.mc-filter-wrap');
-            if (dateWrap && !$('mcAllDates')) {
-                const all = document.createElement('label');
-                all.className = 'mc-alldates';
-                all.innerHTML = '<input type="checkbox" id="mcAllDates"> Todas as datas';
-                dateWrap.after(all);
-                $('mcAllDates').addEventListener('change', () => window.renderMapList());
-            }
+            $('mcAllDates').addEventListener('change', () => window.renderMapList());
+            const clear = $('mcxClear');
+            if (clear) clear.addEventListener('click', (e) => {
+                e.preventDefault();
+                mapFilter = { q: '', st: '' };
+                $('mcListSearch').value = '';
+                $('mcAllDates').checked = false;
+                $('mapListDateFilter').value = today();
+                $('mcListChips').querySelectorAll('button').forEach(x => x.classList.toggle('active', !x.dataset.st));
+                window.renderMapList();
+            });
         }
+        // Mostrar/esconder a lista (no celular alterna entre lista e mapa)
+        const toggleList = () => {
+            if (!layout) return;
+            if (isMobile()) layout.classList.toggle('mcx-show-list');
+            else layout.classList.toggle('nofilter');
+        };
+        ['mcxListHide', 'mcxListShow'].forEach(id => { const b = $(id); if (b) b.addEventListener('click', toggleList); });
 
-        // Faixa de informações + leitor de produto
-        const header = sheet.querySelector('.mc-sheet-header');
-        if (header && !$('mcInfo')) {
-            const info = document.createElement('div');
-            info.id = 'mcInfo';
-            info.className = 'mc-info';
-            header.after(info);
-            const scan = document.createElement('div');
-            scan.id = 'mcScan';
-            scan.className = 'mc-scan';
-            scan.innerHTML = `<i class="fas fa-barcode"></i>
-                <input id="mcScanQty" type="number" min="0" step="any" value="1" title="Quantidade por leitura">
-                <span class="mc-scan-x">×</span>
-                <input id="mcScanCode" placeholder="Bipe o código de barras do produto (EAN) ou digite o código" autocomplete="off">
-                <button class="sk-btn sm" id="mcScanBtn"><i class="fas fa-plus"></i> Contar</button>
-                <span class="mc-scan-msg" id="mcScanMsg"></span>`;
-            info.after(scan);
-            $('mcScanCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); scanProduct(); } });
-            $('mcScanBtn').onclick = scanProduct;
-        }
-
-        // Botões: controles sobem para cima da tabela; novos botões
-        const controls = sheet.querySelector('.mc-controls');
-        const table = sheet.querySelector('.table-responsive-wrapper');
-        if (controls && table && controls.nextElementSibling !== table) {
-            table.before(controls);
-            controls.classList.add('mc-controls-top');
-        }
-        const left = sheet.querySelector('.mc-controls-left');
+        // Botões extras na barra
+        const left = sheet.querySelector('.mcx-tbgroup');
         if (left && !$('btnMapAddRow')) {
-            const add = document.createElement('button');
-            add.className = 'mc-btn'; add.id = 'btnMapAddRow';
-            add.innerHTML = '<i class="fas fa-plus"></i> Linha';
-            add.onclick = addRow;
-            left.appendChild(add);
-            const pr = document.createElement('button');
-            pr.className = 'mc-btn'; pr.id = 'btnMapPrint';
-            pr.innerHTML = '<i class="fas fa-print"></i> Imprimir';
-            pr.onclick = printMap;
-            left.appendChild(pr);
-            const sk = document.createElement('button');
-            sk.className = 'mc-btn'; sk.id = 'btnMapSankhya'; sk.style.display = 'none';
-            sk.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> Enviar ao Sankhya';
-            sk.onclick = sendMapToSankhya;
-            left.appendChild(sk);
+            const mk = (id, cls, html, title, fn) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = cls; b.id = id; b.innerHTML = html; if (title) b.title = title;
+                b.onclick = fn; left.appendChild(b); return b;
+            };
+            mk('btnMapAddRow', 'sx-tbtxt', '<i class="fas fa-plus"></i> Linha', 'Adicionar um item que veio sem estar na nota', addRow);
+            mk('btnMapPrint', 'sx-tbtxt', '<i class="fas fa-clipboard-list"></i> Folha de contagem', 'Imprimir a folha em branco para contar no papel (sem a quantidade da nota)', () => printMap('folha'));
+            mk('btnMapReceipt', 'sx-tb', '<i class="fas fa-print"></i>', 'Imprimir o comprovante do mapa', () => printMap('comprovante'));
+            const sk = mk('btnMapSankhya', 'sx-tbtxt', '<i class="fas fa-cloud-arrow-up"></i> Enviar ao Sankhya', '', sendMapToSankhya);
+            sk.style.display = 'none';
+        }
+
+        // Barra acima da grade: progresso e opções
+        const bar = $('mcxGridBar');
+        if (bar && !bar.__aw) {
+            bar.__aw = true;
+            bar.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-opt]');
+                if (!b) return;
+                mapPref[b.dataset.opt] = !mapPref[b.dataset.opt];
+                saveMapPref();
+                const m = currentMap();
+                if (m) renderRowsPlus(m);
+            });
         }
     }
 
-    function currentMap() { return (window.mapData || []).find(x => x.id === window.currentMapId) || null; }
+    function stepsHtml(m, st, blind) {
+        const sig = m.signatures || {};
+        const cDone = st.total > 0 && st.counted === st.total;
+        const divPend = m.divergence && (!m.divergence.status || m.divergence.status === 'PENDENTE');
+        const steps = [];
+        steps.push(['Contagem', cDone ? 'done' : 'active', `${st.counted} de ${st.total}`]);
+        steps.push(['Conferência', !cDone ? 'todo' : (m.launched || sig.receb ? 'done' : 'active'), !cDone ? 'com a nota' : (m.launched || sig.receb ? 'comparada' : 'recebimento')]);
+        let dv;
+        if (!cDone && !m.launched) dv = ['todo', 'depois da contagem'];
+        else if (divPend) dv = ['warn', 'pendente'];
+        else if (m.launched) dv = ['done', m.divergence ? 'tratada' : 'nenhuma'];
+        else if (blind) dv = ['active', 'recebimento'];
+        else if (st.div) dv = ['warn', `${st.div} item(ns)`];
+        else dv = ['done', st.tol ? `${st.tol} na tolerância` : 'nenhuma'];
+        steps.push(['Divergências', dv[0], dv[1]]);
+        const ns = (sig.conf ? 1 : 0) + (sig.receb ? 1 : 0);
+        steps.push(['Assinatura', ns === 2 ? 'done' : (cDone || ns ? 'active' : 'todo'), `${ns} de 2`]);
+        steps.push(['Lançado', m.launched ? 'done' : 'todo', m.launched ? (m.lancadoEm ? fmtDH(m.lancadoEm) : 'sim') : 'não']);
+        const ico = { done: 'fa-check', warn: 'fa-exclamation', active: 'fa-circle', todo: 'fa-circle' };
+        return steps.map(([t, s, d], i) => `<li class="mcx-step ${s}"><span class="mcx-step-n">${s === 'done' || s === 'warn' ? `<i class="fas ${ico[s]}"></i>` : i + 1}</span><span class="mcx-step-tx"><b>${esc(t)}</b><small>${esc(d)}</small></span></li>`).join('');
+    }
+
+    function conferenceTime(m, st) {
+        const t = truckOf(m);
+        const ini = m.inicioContagem || (t && t.entrada) || '';
+        if (!ini) return { txt: '---', sub: 'ainda não começou' };
+        if (m.launched && !m.lancadoEm && !m.fimContagem) return { txt: '---', sub: 'lançado sem registro de horário' };
+        const end = m.lancadoEm || m.fimContagem || nowBR();
+        const ms = new Date(end) - new Date(ini);
+        const txt = isNaN(ms) || ms < 0 ? '---' : dur(ms);
+        const sub = `início ${fmtHM(ini)}${m.lancadoEm ? ' · lançado ' + fmtHM(m.lancadoEm) : m.fimContagem ? ' · contagem até ' + fmtHM(m.fimContagem) : ' · em andamento'}`;
+        return { txt, sub };
+    }
 
     function renderMapInfo(m) {
         const info = $('mcInfo');
         if (!info || !m) return;
-        const st = rowStats(m);
+        const blind = isBlind();
+        const st = rowStats(m, blind);
         const nfs = Array.from(new Set((m.rows || []).map(r => r.nf).filter(Boolean)));
         const forns = Array.from(new Set((m.rows || []).map(r => r.forn).filter(Boolean)));
-        const blind = isBlind();
+        const truck = truckOf(m);
+        const doca = dockOf(m);
+        const conf = m.conferente || (m.signatures && m.signatures.conf && !String(m.signatures.conf).startsWith('data:') ? m.signatures.conf : '');
+        const tm = conferenceTime(m, st);
+        const title = $('mcxTitle'), sub = $('mcxSub');
+        if (title) title.textContent = `Mapa cego${m.NUNICO ? ' nº ' + m.NUNICO : ''}`;
+        if (sub) sub.textContent = `${m.setor || 'Sem setor'} · ${fmtDate(m.date)}${m.origem === 'NFE' ? ' · itens pelo XML da nota' : ' · mapa manual'}`;
+        const steps = $('mcxSteps'); if (steps) steps.innerHTML = stepsHtml(m, st, blind);
         info.innerHTML = `
-            <div class="mc-info-cell"><span>Nº único</span><b class="mono">${esc(m.NUNICO || '---')}</b>${m.NUNOTA ? `<small>NUNOTA Sankhya ${esc(m.NUNOTA)}</small>` : ''}</div>
-            <div class="mc-info-cell wide"><span>Fornecedor</span><b>${esc(forns[0] || 'Diversos')}</b>${forns.length > 1 ? `<small>+${forns.length - 1} fornecedor(es)</small>` : (m.CODPARC ? `<small>CODPARC ${esc(m.CODPARC)}</small>` : '')}</div>
-            <div class="mc-info-cell"><span>Nota(s)</span><b>${esc(nfs.join(', ') || '---')}</b>${m.origem === 'NFE' ? '<small><i class="fas fa-file-code"></i> pelo XML</small>' : '<small>manual</small>'}</div>
-            <div class="mc-info-cell"><span>Placa</span><b class="mono">${esc(m.placa || '---')}</b>${m.motorista ? `<small>${esc(m.motorista)}</small>` : ''}</div>
-            <div class="mc-info-cell grow"><span>Contagem</span>
-                <div class="mc-prog"><div class="sk-progress"><i style="width:${st.pct}%"></i></div><b>${st.counted}/${st.total}</b></div>
-                <small>${st.total - st.counted ? `${st.total - st.counted} item(ns) sem contagem` : 'todos os itens contados'}${!blind && st.counted ? ` · <span class="ok">${st.ok} ok</span> · <span class="danger">${st.falta} falta</span> · <span class="info">${st.sobra} sobra</span>` : ''}</small>
-            </div>`;
-        const scan = $('mcScan');
-        if (scan) {
-            const editable = window.isMapEditableForUser && window.isMapEditableForUser(m);
-            const canCount = window.isAdmin || window.isConferente;
-            scan.hidden = !(editable && canCount && (m.rows || []).some(r => r.desc));
+            <div class="mcx-cell wide"><span>Fornecedor</span><b title="${esc(forns.join(' / '))}">${esc(forns[0] || 'Diversos')}</b><small>${forns.length > 1 ? `+${forns.length - 1} fornecedor(es)` : (m.CODPARC ? 'Parceiro ' + esc(m.CODPARC) : '&nbsp;')}</small></div>
+            <div class="mcx-cell"><span>Nota(s)</span><b>${esc(nfs.join(', ') || '---')}</b><small>${m.NUNOTA ? 'NUNOTA ' + esc(m.NUNOTA) : nfs.length > 1 ? nfs.length + ' notas' : '&nbsp;'}</small></div>
+            <div class="mcx-cell"><span>Placa</span><b class="mono">${esc(m.placa || '---')}</b><small>${esc(m.motorista || (truck && truck.motorista) || ' ')}</small></div>
+            <div class="mcx-cell"><span>Doca</span><b>${esc(doca || '---')}</b><small>${esc(truck && truck.transportadora ? truck.transportadora : ' ')}</small></div>
+            <div class="mcx-cell"><span>Conferente</span><b>${esc(conf || '---')}</b><small>${m.signatures && m.signatures.conf ? 'assinou' : 'sem assinatura'}</small></div>
+            <div class="mcx-cell"><span>Tempo de conferência</span><b>${esc(tm.txt)}</b><small>${esc(tm.sub)}</small></div>`;
+
+        // Barra da grade
+        const bar = $('mcxGridBar');
+        if (bar) {
+            const legend = blind ? '' : `<span class="mcx-leg ok"><i></i>${st.ok} igual</span>${st.tol ? `<span class="mcx-leg tol"><i></i>${st.tol} na tolerância</span>` : ''}<span class="mcx-leg falta"><i></i>${st.falta} falta</span><span class="mcx-leg sobra"><i></i>${st.sobra} sobra</span>`;
+            bar.innerHTML = `
+                <div class="mcx-prog"><b>${st.counted} de ${st.total}</b><span>itens contados</span><div class="sk-progress"><i style="width:${st.pct}%"></i></div></div>
+                <div class="mcx-legend">${legend}${st.avaria ? `<span class="mcx-leg av"><i></i>${st.avaria} com avaria</span>` : ''}</div>
+                <span class="sx-grow"></span>
+                <button type="button" class="sx-tbtxt ${mapPref.pend ? 'on' : ''}" data-opt="pend" title="Mostrar só os itens que faltam contar"><i class="fas fa-list-check"></i> Só pendentes</button>
+                <button type="button" class="sx-tbtxt ${mapPref.extra ? 'on' : ''}" data-opt="extra" title="Mostrar as colunas de lote, validade e avaria"><i class="fas fa-tags"></i> Lote e validade</button>`;
         }
+
+        // Assinaturas: cada um vê o próprio botão
+        const editable = window.isMapEditableForUser && window.isMapEditableForUser(m);
+        const bc = $('mcxSigConfBtn'), br = $('mcxSigRecebBtn');
+        if (bc) bc.style.display = editable && (window.isConferente || window.isAdmin) ? '' : 'none';
+        if (br) br.style.display = editable && window.isRecebimento ? '' : 'none';
+
         const add = $('btnMapAddRow');
-        if (add) add.style.display = window.isMapEditableForUser && window.isMapEditableForUser(m) ? '' : 'none';
+        if (add) add.style.display = editable ? '' : 'none';
         const sk = $('btnMapSankhya');
         if (sk) {
             const c = AW.sankhya && AW.sankhya.cfg.get();
@@ -321,50 +421,14 @@
         }
     }
 
-    function scanProduct() {
-        const m = currentMap();
-        const inp = $('mcScanCode'), msg = $('mcScanMsg');
-        if (!m || !inp) return;
-        const raw = inp.value.trim();
-        if (!raw) return;
-        const code = raw.toUpperCase();
-        const dig = raw.replace(/\D+/g, '');
-        const qty = parseFloat($('mcScanQty').value) || 1;
-        const prodCat = AW.sankhya && dig ? AW.sankhya.find.produtoPorBarras(dig) : null;
-        const hits = (m.rows || []).filter(r => r.desc && (
-            (dig && r.ean && r.ean === dig) ||
-            (r.cod && String(r.cod).toUpperCase() === code) ||
-            (r.CODPROD && String(r.CODPROD) === code) ||
-            (prodCat && r.CODPROD && parseInt(r.CODPROD, 10) === parseInt(prodCat.CODPROD, 10))
-        ));
-        if (!hits.length) {
-            msg.className = 'mc-scan-msg danger';
-            msg.innerHTML = `<i class="fas fa-circle-xmark"></i> ${esc(raw)} não está neste mapa`;
-            if (window.playBeep) try { window.playBeep(); } catch (e) { /* sem som */ }
-            inp.select();
-            return;
-        }
-        // Vários itens com o mesmo código: soma no primeiro que ainda não foi contado
-        const row = hits.find(r => r.qty === '' || r.qty === undefined) || hits[0];
-        const novo = Math.round(((parseFloat(row.qty) || 0) + qty) * 1000) / 1000;
-        row.qty = String(novo);
-        if (typeof window.saveAll === 'function') window.saveAll();
-        window.renderRows(m);
-        msg.className = 'mc-scan-msg ok';
-        msg.innerHTML = `<i class="fas fa-circle-check"></i> ${esc(row.desc)}: <b>${nf2(novo, null)}</b>`;
-        const tr = document.querySelector(`#mapBody tr[data-row="${CSS.escape(row.id)}"]`);
-        if (tr) { tr.classList.add('flash'); tr.scrollIntoView({ block: 'nearest' }); setTimeout(() => tr.classList.remove('flash'), 900); }
-        inp.value = '';
-        inp.focus();
-    }
-
     function addRow() {
         const m = currentMap();
         if (!m || !(window.isMapEditableForUser && window.isMapEditableForUser(m))) return;
         m.rows.push({ id: m.id + '_n_' + Date.now(), desc: '', qty: '', qty_nf: '', nf: (m.rows[0] || {}).nf || '', forn: (m.rows[0] || {}).forn || '', owners: {} });
         if (typeof window.saveAll === 'function') window.saveAll();
-        window.renderRows(m);
-        const last = document.querySelector('#mapBody tr:last-child input[data-f="desc"]');
+        mapPref.pend = false;
+        renderRowsPlus(m);
+        const last = document.querySelector('#mapBody tr:last-child input[data-f="desc"]:not([readonly])') || document.querySelector('#mapBody tr:last-child input[data-f]:not([readonly])');
         if (last) last.focus();
     }
 
@@ -378,100 +442,184 @@
         b.disabled = false;
     }
 
-    function printMap() {
+    // Impressão: "folha" = papel em branco para contar; "comprovante" = mapa como está
+    function printMap(kind) {
         const m = currentMap();
         if (!m) return;
-        const blind = isBlind() || confirm('Imprimir como mapa cego (sem a quantidade da nota)?\n\nOK = cego, para o conferente.\nCancelar = completo, com a quantidade da NF.');
-        const rows = (m.rows || []).filter(r => r.desc);
-        const st = rowStats(m);
-        const sig = (s) => !s ? '' : (String(s).startsWith('data:image/') ? `<img src="${s}" style="max-height:40px">` : esc(s));
-        const w = window.open('', '_blank', 'width=900,height=700');
+        const blind = isBlind();
+        const folha = kind === 'folha';
+        const rows = (m.rows || []).filter(r => r.desc && String(r.desc).trim());
+        const st = rowStats(m, blind);
+        const truck = truckOf(m);
+        const doca = dockOf(m);
+        const nfs = Array.from(new Set(rows.map(r => r.nf).filter(Boolean)));
+        const forns = Array.from(new Set(rows.map(r => r.forn).filter(Boolean)));
+        const sigImg = (s) => !s ? '' : (String(s).startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : `<span class="sname">${esc(s)}</span>`);
+        const showNf = !folha && !blind;
+        const lbl = { ok: 'Igual', tol: 'Na tolerância', falta: 'Falta', sobra: 'Sobra', counted: 'Contado', pending: 'Não contado' };
+        const body = rows.map((r, i) => {
+            const s = rowState(r, blind);
+            const p = prodOf(r);
+            const fator = Number(r.fator || (p && p.fator)) || 0;
+            const un = esc(r.un || (p && p.un) || '') + (fator > 1 ? `<small> x${esc(fator)}</small>` : '');
+            if (folha) return `<tr><td class="c">${i + 1}</td><td>${esc(r.CODPROD || r.cod || '')}</td><td>${esc(r.desc)}</td><td class="c">${un}</td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box wide"></td></tr>`;
+            return `<tr><td class="c">${i + 1}</td><td>${esc(r.CODPROD || r.cod || '')}</td><td>${esc(r.desc)}${nfs.length > 1 ? `<small> NF ${esc(r.nf || '')}</small>` : ''}</td><td class="c">${un}</td>
+                ${showNf ? `<td class="n">${esc(r.qty_nf)}</td>` : ''}<td class="n b">${esc(r.qty || '')}</td>
+                ${showNf ? `<td class="n ${s.state}">${s.diff ? (s.diff > 0 ? '+' : '') + nf2(s.diff, null) : ''}</td><td class="${s.state}">${lbl[s.state] || ''}</td>` : ''}
+                <td>${esc(r.lote || '')}</td><td>${r.validade ? fmtDate(r.validade) : ''}</td><td class="n">${esc(r.avaria || '')}</td></tr>`;
+        }).join('');
+        const head = folha
+            ? '<th>#</th><th>Código</th><th>Descrição</th><th>Un.</th><th>Qtd. contada</th><th>Lote</th><th>Validade</th><th>Avaria</th><th>Observação</th>'
+            : `<th>#</th><th>Código</th><th>Descrição</th><th>Un.</th>${showNf ? '<th>Qtd. NF</th>' : ''}<th>Qtd. contada</th>${showNf ? '<th>Diferença</th><th>Situação</th>' : ''}<th>Lote</th><th>Validade</th><th>Avaria</th>`;
+        const extraRows = folha ? Array.from({ length: Math.max(0, 3) }, (_, i) => `<tr><td class="c">${rows.length + i + 1}</td><td></td><td></td><td></td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box"></td><td class="box wide"></td></tr>`).join('') : '';
+        const sig = m.signatures || {};
+        const resumo = folha ? '' : `<div class="resumo"><span><b>${st.counted}</b> de <b>${st.total}</b> itens contados</span>${showNf ? `<span><b>${st.ok}</b> iguais</span>${st.tol ? `<span><b>${st.tol}</b> na tolerância</span>` : ''}<span class="falta"><b>${st.falta}</b> com falta</span><span class="sobra"><b>${st.sobra}</b> com sobra</span>` : ''}${st.avaria ? `<span><b>${st.avaria}</b> com avaria</span>` : ''}<span>Situação: <b>${m.launched ? 'Lançado em ' + esc(fmtDH(m.lancadoEm || '')) + (m.lancadoPor ? ' por ' + esc(m.lancadoPor) : '') : 'Em conferência'}</b></span>${showNf && m.divergence ? `<span class="falta">Divergência: <b>${esc(m.divergence.status || 'PENDENTE')}</b></span>` : ''}</div>`;
+        const w = window.open('', '_blank', 'width=1000,height=760');
         if (!w) { toast('O navegador bloqueou a janela de impressão.', 'warn'); return; }
-        w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa cego ${esc(m.NUNICO || '')}</title>
+        w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${folha ? 'Folha de contagem' : 'Comprovante do mapa cego'} ${esc(m.NUNICO || '')}</title>
         <style>
-            body{font-family:Inter,Arial,sans-serif;color:#111;margin:24px;font-size:12px}
-            header{display:flex;align-items:center;gap:16px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
-            header img{height:44px} h1{font-size:18px;margin:0} small{color:#555}
-            .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 16px;margin-bottom:12px}
-            .meta div span{display:block;font-size:10px;color:#666;text-transform:uppercase}
-            table{width:100%;border-collapse:collapse} th,td{border:1px solid #999;padding:6px 8px;text-align:left}
-            th{background:#eee;font-size:10px;text-transform:uppercase} td.n{text-align:right} td.blank{height:22px}
-            .sigs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}
-            .sigs div{border-top:1px solid #111;padding-top:4px;text-align:center;min-height:50px}
-            @media print{body{margin:10mm}}
+            *{box-sizing:border-box} body{font-family:Inter,Arial,sans-serif;color:#111;margin:18px;font-size:11.5px}
+            header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}
+            header img{height:40px} h1{font-size:17px;margin:0} header small{color:#555} header .num{margin-left:auto;text-align:right;font-size:11px;color:#555} header .num b{display:block;font-size:20px;color:#111}
+            .meta{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #999;margin-bottom:10px}
+            .meta div{padding:5px 8px;border-right:1px solid #ccc;border-bottom:1px solid #ccc;min-height:34px} .meta div span{display:block;font-size:9px;color:#666;text-transform:uppercase;letter-spacing:.04em}
+            .aviso{border:1px dashed #999;padding:6px 8px;margin-bottom:10px;font-size:11px;color:#333}
+            table{width:100%;border-collapse:collapse} th,td{border:1px solid #888;padding:5px 6px;text-align:left;vertical-align:middle}
+            th{background:#eee;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em} td.n{text-align:right;font-variant-numeric:tabular-nums} td.c{text-align:center} td.b{font-weight:700}
+            td.box{height:26px;min-width:70px} td.box.wide{min-width:140px} td small{color:#666}
+            td.falta,.resumo .falta{color:#b42318;font-weight:700} td.sobra,.resumo .sobra{color:#1d4ed8;font-weight:700} td.tol{color:#a16207}
+            .resumo{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0;padding:6px 8px;border:1px solid #999;background:#f6f6f6}
+            .horas{display:flex;gap:30px;margin-top:14px;font-size:11px} .horas span{border-bottom:1px solid #111;min-width:120px;display:inline-block}
+            .sigs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px}
+            .sigs div{border-top:1px solid #111;padding-top:4px;text-align:center;min-height:46px;font-size:11px} .sigs img{max-height:44px;display:block;margin:0 auto -4px} .sname{display:block;font-weight:700;margin-top:-20px;margin-bottom:4px}
+            footer{margin-top:16px;font-size:9.5px;color:#777;text-align:right}
+            @media print{body{margin:8mm} @page{size:A4 ${folha ? 'landscape' : 'portrait'};margin:8mm}}
         </style></head><body>
-        <header><img src="${location.origin}/Imgs/wilson/logo-wilson.png" onerror="this.remove()"><div><h1>Mapa cego ${blind ? '' : '(completo)'} · Nº ${esc(m.NUNICO || '---')}</h1><small>Conferência de recebimento · impresso em ${new Date().toLocaleString('pt-BR')}</small></div></header>
+        <header><img src="${location.origin}/Imgs/wilson/logo-wilson.png" onerror="this.remove()" alt=""><div><h1>${folha ? 'Folha de contagem · mapa cego' : 'Comprovante de conferência'}</h1><small>${folha ? 'Conte a carga e anote. A quantidade da nota não aparece nesta folha.' : 'Conferência de recebimento'}</small></div><div class="num">Nº único<b>${esc(m.NUNICO || '---')}</b></div></header>
         <div class="meta">
-            <div><span>Data</span>${fmtDate(m.date)}</div><div><span>Placa</span>${esc(m.placa || '')}</div><div><span>Setor</span>${esc(m.setor || '')}</div><div><span>Itens</span>${st.total}</div>
-            <div><span>Fornecedor</span>${esc((rows[0] || {}).forn || '')}</div><div><span>Nota(s)</span>${esc(Array.from(new Set(rows.map(r => r.nf).filter(Boolean))).join(', '))}</div>
-            <div><span>Motorista</span>${esc(m.motorista || '')}</div><div><span>Situação</span>${m.launched ? 'Lançado' : 'Rascunho'}</div>
+            <div><span>Data</span>${fmtDate(m.date)}</div><div><span>Placa</span>${esc(m.placa || '')}</div><div><span>Doca</span>${esc(doca || '')}</div><div><span>Setor</span>${esc(m.setor || '')}</div>
+            <div><span>Fornecedor</span>${esc(forns.join(' / '))}</div><div><span>Nota(s)</span>${esc(nfs.join(', '))}</div><div><span>Motorista</span>${esc(m.motorista || (truck && truck.motorista) || '')}</div><div><span>Conferente</span>${esc(m.conferente || '')}</div>
         </div>
-        <table><thead><tr><th>#</th><th>Código</th><th>Descrição</th><th>Un.</th>${blind ? '' : '<th>Qtd. NF</th>'}<th>Qtd. contada</th><th>NF</th></tr></thead><tbody>
-        ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.CODPROD || r.cod || '')}</td><td>${esc(r.desc)}</td><td>${esc(r.un || '')}</td>${blind ? '' : `<td class="n">${esc(r.qty_nf)}</td>`}<td class="n ${r.qty ? '' : 'blank'}">${blind && !m.launched ? '' : esc(r.qty || '')}</td><td>${esc(r.nf || '')}</td></tr>`).join('')}
-        </tbody></table>
-        <div class="sigs"><div>${sig(m.signatures && m.signatures.receb)}<br>Recebimento</div><div>${sig(m.signatures && m.signatures.conf)}<br>Conferente</div></div>
+        ${folha ? '<div class="aviso">Anote a quantidade contada na unidade indicada. Em "Avaria" informe a quantidade danificada. Itens que vieram e não estão na lista: use as linhas em branco.</div>' : resumo}
+        <table><thead><tr>${head}</tr></thead><tbody>${body}${extraRows}</tbody></table>
+        ${folha ? '<div class="horas">Início da contagem: <span></span> Fim: <span></span></div>' : ''}
+        <div class="sigs"><div>${folha ? '' : sigImg(sig.conf)}Conferente</div><div>${folha ? '' : sigImg(sig.receb)}Recebimento</div></div>
+        <footer>Impresso em ${esc(new Date().toLocaleString('pt-BR'))}${window.loggedUser && window.loggedUser.username ? ' por ' + esc(window.loggedUser.username) : ''}</footer>
         <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
         </body></html>`);
         w.document.close();
     }
 
-    // Linhas do mapa com código, unidade e situação por linha
+    // Grade do mapa: grande e rápida de digitar; o cego não vê a quantidade da nota
+    function gridCtx(m) {
+        const blind = isBlind();
+        const rows = m.rows || [];
+        const nfs = new Set(rows.map(r => r.nf).filter(Boolean));
+        const forns = new Set(rows.map(r => r.forn).filter(Boolean));
+        const editable = window.isMapEditableForUser(m);
+        return {
+            m, blind, editable,
+            hasCod: rows.some(r => r.CODPROD || r.cod),
+            showNfCol: nfs.size > 1 || (editable && !m.origem && (window.isRecebimento || window.isAdmin)) || rows.some(r => r.desc && !r.nf),
+            showFornCol: forns.size > 1 || (editable && !m.origem && (window.isRecebimento || window.isAdmin)),
+            extra: !!mapPref.extra || rows.some(r => filled(r.lote) || filled(r.validade) || filled(r.avaria))
+        };
+    }
+    function roFor(ctx, r, f, role) {
+        let v = !ctx.editable;
+        if (ctx.editable && !window.isAdmin) {
+            if (role === 'conf' && !window.isConferente) v = true;
+            if (role === 'receb' && !window.isRecebimento) v = true;
+        }
+        // Itens do XML: descrição, NF, fornecedor e quantidade da nota vêm da nota fiscal
+        if (r.chave && (f === 'desc' || f === 'qty_nf' || f === 'nf' || f === 'forn') && r.desc && !window.isAdmin) v = true;
+        return v;
+    }
+    function stHtml(s) {
+        return {
+            empty: '', pending: '<span class="mcx-st pend" title="Falta contar"><i class="far fa-circle"></i><em>Contar</em></span>',
+            counted: '<span class="mcx-st cnt" title="Contado"><i class="fas fa-check"></i><em>Contado</em></span>',
+            ok: '<span class="mcx-st ok" title="Igual à nota"><i class="fas fa-circle-check"></i><em>Igual</em></span>',
+            tol: `<span class="mcx-st tol" title="Diferença dentro da tolerância (${esc(s.tol ? '±' + nf2(s.tol.perc, 2) + '%' : '')})"><i class="fas fa-circle-half-stroke"></i><em>Tolerância</em></span>`,
+            falta: '<span class="mcx-st falta" title="Contou menos que a nota"><i class="fas fa-arrow-down"></i><em>Falta</em></span>',
+            sobra: '<span class="mcx-st sobra" title="Contou mais que a nota"><i class="fas fa-arrow-up"></i><em>Sobra</em></span>'
+        }[s.state] || '';
+    }
+    function rowHtml(ctx, r, idx) {
+        const s = rowState(r, ctx.blind);
+        const p = prodOf(r);
+        const fator = Number(r.fator || (p && p.fator)) || 0;
+        const un = r.un || (p && p.un) || '';
+        const cell = (f, role, cls, label, opts) => {
+            const o = opts || {};
+            const val = r[f] !== undefined && r[f] !== null ? r[f] : '';
+            const ro = roFor(ctx, r, f, role);
+            const type = o.type || 'text';
+            const im = o.num ? ' inputmode="decimal" autocomplete="off"' : ' autocomplete="off"';
+            return `<td class="${cls || ''}" data-l="${esc(label)}"><input type="${type}" class="cell" data-f="${f}" value="${esc(val)}" ${ro ? 'readonly tabindex="-1"' : ''}${im}${o.ph && !ro ? ` placeholder="${esc(o.ph)}"` : ''} aria-label="${esc(label)}"></td>`;
+        };
+        const dif = s.diff ? `${s.diff > 0 ? '+' : ''}${nf2(s.diff, null)}` : (s.state === 'ok' ? '0' : '');
+        return `<tr class="mcx-row st-${s.state}" data-row="${esc(r.id)}">
+            <td class="mcx-c-n" data-l="#">${r.desc ? idx + 1 : ''}</td>
+            ${ctx.hasCod ? `<td class="mcx-c-cod mono" data-l="Código" title="${r.cod && r.CODPROD && String(r.cod) !== String(r.CODPROD) ? 'Código no fornecedor: ' + esc(r.cod) : ''}">${esc(r.CODPROD || r.cod || '')}</td>` : ''}
+            ${cell('desc', 'receb', 'mcx-c-desc', 'Descrição')}
+            <td class="mcx-c-un" data-l="Unidade" title="${fator > 1 ? 'Fator de conversão: 1 ' + esc(un) + ' = ' + esc(fator) + ' ' + esc((p && p.unEstoque) || 'unidades') : ''}"><b>${esc(un || '---')}</b>${fator > 1 ? `<small>x${esc(fator)}</small>` : ''}</td>
+            ${ctx.blind ? '' : cell('qty_nf', 'receb', 'num mcx-c-nf', 'Qtd. NF', { num: true })}
+            ${cell('qty', 'conf', 'num mcx-c-qty', 'Qtd. contada', { num: true, ph: 'contar' })}
+            ${ctx.blind ? '' : `<td class="num mcx-c-dif" data-l="Diferença">${dif}</td>`}
+            ${ctx.extra ? cell('lote', 'conf', 'mcx-c-lote', 'Lote', {}) + cell('validade', 'conf', 'mcx-c-val', 'Validade', { type: 'date' }) + cell('avaria', 'conf', 'num mcx-c-av', 'Avaria', { num: true, ph: '0' }) : ''}
+            ${ctx.showNfCol ? cell('nf', 'receb', 'mcx-c-nfn', 'Nota fiscal') : ''}
+            ${ctx.showFornCol ? cell('forn', 'receb', 'mcx-c-forn', 'Fornecedor') : ''}
+            <td class="mcx-c-st" data-l="Situação">${stHtml(s)}</td>
+        </tr>`;
+    }
+
     function renderRowsPlus(m) {
         const tb = $('mapBody');
         if (!tb || !m) return;
         const table = tb.closest('table');
-        const blind = isBlind();
-        const hasCod = (m.rows || []).some(r => r.CODPROD || r.cod);
-        const hasUn = (m.rows || []).some(r => r.un);
-        const thead = table.querySelector('thead');
-        thead.innerHTML = `<tr><th class="mc-c-n">#</th>${hasCod ? '<th class="mc-c-cod">Código</th>' : ''}<th>Descrição dos materiais</th>${hasUn ? '<th class="mc-c-un">Un.</th>' : ''}<th class="mc-c-q">Qtd. NF</th><th class="mc-c-q">Qtd. contada</th><th class="mc-c-nf">Nota fiscal</th><th>Fornecedor</th><th class="mc-c-st"></th></tr>`;
-        const editable = window.isMapEditableForUser(m);
-        tb.innerHTML = '';
-        (m.rows || []).forEach((r, idx) => {
-            const tr = document.createElement('tr');
-            tr.dataset.row = r.id;
-            const filled = r.qty !== undefined && r.qty !== null && String(r.qty).trim() !== '';
-            const hasNf = r.qty_nf !== undefined && r.qty_nf !== '' && r.qty_nf !== null;
-            let state = 'empty', diff = 0;
-            if (r.desc) {
-                state = filled ? 'counted' : 'pending';
-                if (filled && hasNf && !blind) {
-                    diff = (parseFloat(r.qty) || 0) - (parseFloat(r.qty_nf) || 0);
-                    state = diff < 0 ? 'falta' : diff > 0 ? 'sobra' : 'ok';
-                }
-            }
-            tr.className = 'mc-row mc-' + state;
-            const ro = (role) => {
-                let v = !editable;
-                if (editable && !window.isAdmin) {
-                    if (role === 'conf' && !window.isConferente) v = true;
-                    if (role === 'receb' && !window.isRecebimento) v = true;
-                }
-                return v;
-            };
-            const cell = (f, role, extra) => {
-                let val = r[f] !== undefined && r[f] !== null ? r[f] : '';
-                let readonly = ro(role);
-                if (f === 'qty_nf' && blind) { val = '---'; readonly = true; }
-                // Itens do XML: descrição, NF e quantidade da nota vêm da nota fiscal
-                if (r.chave && (f === 'desc' || f === 'qty_nf' || f === 'nf' || f === 'forn') && r.desc && !window.isAdmin) readonly = true;
-                return `<td class="${extra || ''}"><input type="text" class="cell" data-f="${f}" value="${esc(val)}" ${readonly ? 'readonly' : ''} ${f === 'qty' || f === 'qty_nf' ? 'inputmode="decimal"' : ''}></td>`;
-            };
-            const stIcon = { empty: '', pending: '<i class="fas fa-circle-dot" title="Falta contar"></i>', counted: '<i class="fas fa-check" title="Contado"></i>', ok: '<i class="fas fa-circle-check" title="Igual à nota"></i>', falta: `<span title="Contou menos que a nota"><i class="fas fa-arrow-down"></i> ${nf2(diff, null)}</span>`, sobra: `<span title="Contou mais que a nota"><i class="fas fa-arrow-up"></i> +${nf2(diff, null)}</span>` }[state];
-            tr.innerHTML = `<td class="mc-c-n">${r.desc ? idx + 1 : ''}</td>
-                ${hasCod ? `<td class="mc-c-cod mono" title="${r.cod ? 'Cód. no fornecedor: ' + esc(r.cod) : ''}">${esc(r.CODPROD || r.cod || '')}</td>` : ''}
-                ${cell('desc', 'receb', 'mc-desc')}
-                ${hasUn ? `<td class="mc-c-un">${esc(r.un || '')}</td>` : ''}
-                ${cell('qty_nf', 'receb', 'mc-c-q num')}
-                ${cell('qty', 'conf', 'mc-c-q num mc-count')}
-                ${cell('nf', 'receb', 'mc-c-nf')}
-                ${cell('forn', 'receb')}
-                <td class="mc-c-st">${stIcon}</td>`;
-            tb.appendChild(tr);
-        });
+        const ctx = gridCtx(m);
+        table.classList.toggle('mcx-blind', ctx.blind);
+        table.querySelector('thead').innerHTML = `<tr><th class="mcx-c-n">#</th>${ctx.hasCod ? '<th class="mcx-c-cod">Código</th>' : ''}<th class="mcx-c-desc">Descrição dos materiais</th><th class="mcx-c-un">Un.</th>${ctx.blind ? '' : '<th class="num mcx-c-nf">Qtd. NF</th>'}<th class="num mcx-c-qty">Qtd. contada</th>${ctx.blind ? '' : '<th class="num mcx-c-dif">Diferença</th>'}${ctx.extra ? '<th class="mcx-c-lote">Lote</th><th class="mcx-c-val">Validade</th><th class="num mcx-c-av">Avaria</th>' : ''}${ctx.showNfCol ? '<th class="mcx-c-nfn">Nota fiscal</th>' : ''}${ctx.showFornCol ? '<th class="mcx-c-forn">Fornecedor</th>' : ''}<th class="mcx-c-st">Situação</th></tr>`;
+        const rows = m.rows || [];
+        tb.innerHTML = rows.map((r, idx) => rowHtml(ctx, r, idx)).join('') ||
+            `<tr class="empty"><td colspan="12">Este mapa ainda não tem itens.${ctx.editable ? ' Use "+ Linha" para incluir.' : ''}</td></tr>`;
+        applyPendFilter(m);
         renderMapInfo(m);
     }
 
+    function applyPendFilter(m) {
+        const tb = $('mapBody');
+        if (!tb) return;
+        const pend = !!mapPref.pend;
+        let shown = 0;
+        tb.querySelectorAll('tr[data-row]').forEach(tr => {
+            const r = (m.rows || []).find(x => x.id === tr.dataset.row);
+            const hide = pend && r && r.desc && filled(r.qty) && !tr.contains(document.activeElement);
+            tr.hidden = !!hide;
+            if (!hide) shown++;
+        });
+        let note = tb.querySelector('tr.mcx-allcounted');
+        if (pend && !shown) {
+            if (!note) { note = document.createElement('tr'); note.className = 'empty mcx-allcounted'; note.innerHTML = '<td colspan="12"><i class="fas fa-circle-check"></i> Todos os itens já foram contados.</td>'; tb.appendChild(note); }
+        } else if (note) note.remove();
+    }
+
+    // Atualiza só a linha mexida (não redesenha a grade, para não perder o foco do Tab)
+    function refreshRow(tr, m) {
+        const r = (m.rows || []).find(x => x.id === tr.dataset.row);
+        if (!r) return;
+        const s = rowState(r, isBlind());
+        tr.className = 'mcx-row st-' + s.state;
+        const dif = tr.querySelector('.mcx-c-dif');
+        if (dif) dif.textContent = s.diff ? `${s.diff > 0 ? '+' : ''}${nf2(s.diff, null)}` : (s.state === 'ok' ? '0' : '');
+        const stc = tr.querySelector('.mcx-c-st');
+        if (stc) stc.innerHTML = stHtml(s);
+        const n = tr.querySelector('.mcx-c-n');
+        if (n && r.desc && !n.textContent) n.textContent = (m.rows.indexOf(r) + 1);
+    }
+
+    let listTimer = null;
     function bindMapBody() {
         const tb = $('mapBody');
         if (!tb || tb.__aw) return;
@@ -480,37 +628,63 @@
             const inp = e.target.closest('input[data-f]');
             const tr = e.target.closest('tr[data-row]');
             if (!inp || !tr || inp.readOnly) return;
+            const f = inp.dataset.f;
             let v = inp.value;
-            if (inp.dataset.f === 'qty' || inp.dataset.f === 'qty_nf') v = v.replace(',', '.').trim();
-            if (inp.dataset.f === 'desc') v = v.toUpperCase();
-            window.updateRow(tr.dataset.row, inp.dataset.f, v);
+            if (f === 'qty' || f === 'qty_nf' || f === 'avaria') {
+                v = v.replace(/\s+/g, '').replace(',', '.');
+                if (v !== '' && (isNaN(parseFloat(v)) || parseFloat(v) < 0)) {
+                    toast('Digite só números (use vírgula para decimais).', 'warn');
+                    const m0 = currentMap(); const r0 = m0 && m0.rows.find(x => x.id === tr.dataset.row);
+                    inp.value = r0 && r0[f] != null ? r0[f] : '';
+                    return;
+                }
+                if (v !== '') v = String(parseFloat(v));
+                inp.value = v;
+            }
+            if (f === 'desc' || f === 'lote' || f === 'forn') v = v.toUpperCase();
+            if (f === 'desc' || f === 'lote' || f === 'forn') inp.value = v;
+            window.updateRow(tr.dataset.row, f, v);
             const m = currentMap();
-            if (m) renderRowsPlus(m);
+            if (!m) return;
+            refreshRow(tr, m);
+            renderMapInfo(m);
+            clearTimeout(listTimer);
+            listTimer = setTimeout(() => window.renderMapList(), 400);
         });
-        // Enter desce para a próxima linha na mesma coluna (como numa planilha)
+        // Enter e setas descem/sobem na mesma coluna (como numa planilha)
         tb.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter') return;
+            if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
             const inp = e.target.closest('input[data-f]');
-            if (!inp) return;
+            if (!inp || (inp.type === 'date' && e.key !== 'Enter')) return;
             e.preventDefault();
             inp.dispatchEvent(new Event('change', { bubbles: true }));
             const f = inp.dataset.f;
-            const tr = $('mapBody').querySelector(`tr[data-row="${CSS.escape(inp.closest('tr').dataset.row)}"]`);
-            const next = tr && tr.nextElementSibling && tr.nextElementSibling.querySelector(`input[data-f="${f}"]:not([readonly])`);
-            if (next) next.focus(), next.select();
+            const up = e.key === 'ArrowUp';
+            let tr = inp.closest('tr');
+            while ((tr = up ? tr.previousElementSibling : tr.nextElementSibling)) {
+                if (tr.hidden) continue;
+                const next = tr.querySelector(`input[data-f="${f}"]:not([readonly])`);
+                if (next) { next.focus(); next.select && next.select(); tr.scrollIntoView({ block: 'nearest' }); return; }
+            }
+            if (!up) { inp.blur(); const m = currentMap(); if (m) { applyPendFilter(m); const st = rowStats(m); if (st.total && st.counted === st.total) toast('Todos os itens foram contados.', 'ok'); } }
         });
+        tb.addEventListener('focusin', (e) => {
+            const inp = e.target.closest('input[data-f]');
+            if (inp && !inp.readOnly && inp.type !== 'date') setTimeout(() => { try { inp.select(); } catch (err) { /* sem seleção */ } }, 0);
+        });
+        tb.addEventListener('focusout', () => { const m = currentMap(); if (m && mapPref.pend) setTimeout(() => applyPendFilter(m), 0); });
         tb.addEventListener('click', (e) => {
             const inp = e.target.closest('input[data-f="desc"]');
             if (inp && inp.readOnly && inp.value && window.showProductCodePopup) window.showProductCodePopup(inp.value);
         });
     }
 
-    function mapMatches(m) {
+    function mapMatches(m, blind) {
         if (mapFilter.st === 'aberto' && m.launched) return false;
         if (mapFilter.st === 'lancado' && !m.launched) return false;
-        if (mapFilter.st === 'div' && !(m.divergence || (!isBlind() && rowStats(m).falta + rowStats(m).sobra > 0))) return false;
+        if (mapFilter.st === 'div' && !(m.divergence || (!blind && rowStats(m, blind).div > 0))) return false;
         if (mapFilter.q) {
-            const hay = [m.placa, m.setor, m.NUNICO, m.NUNOTA, m.motorista].concat((m.rows || []).map(r => `${r.forn} ${r.nf} ${r.desc}`)).join(' ').toUpperCase();
+            const hay = [m.placa, m.setor, m.NUNICO, m.NUNOTA, m.motorista, m.conferente, dockOf(m)].concat((m.rows || []).map(r => `${r.forn} ${r.nf} ${r.desc} ${r.CODPROD || ''} ${r.cod || ''}`)).join(' ').toUpperCase();
             if (!hay.includes(mapFilter.q)) return false;
         }
         return true;
@@ -521,26 +695,35 @@
         if (!l) return;
         const fd = ($('mapListDateFilter') || {}).value || today();
         const all = $('mcAllDates') && $('mcAllDates').checked;
-        const maps = (window.mapData || []).filter(m => (all || mapFilter.q ? true : m.date === fd) && window.hasSectorAccess(m.setor) && mapMatches(m))
-            .slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id))).slice(0, 300);
+        const blind = isBlind();
+        const base = (window.mapData || []).filter(m => (all || mapFilter.q ? true : m.date === fd) && window.hasSectorAccess(m.setor));
+        const maps = base.filter(m => mapMatches(m, blind))
+            .slice().sort((a, b) => (a.launched === b.launched ? 0 : a.launched ? 1 : -1) || String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id))).slice(0, 300);
+        const foot = $('mcxListFoot');
+        if (foot) {
+            const abertos = base.filter(m => !m.launched).length;
+            foot.innerHTML = `<b>${maps.length}</b> mapa(s)${maps.length !== base.length ? ` de ${base.length}` : ''} · <b>${abertos}</b> em conferência`;
+        }
         if (!maps.length) {
-            l.innerHTML = `<div class="sk-empty sm"><i class="fas fa-clipboard"></i><p>${mapFilter.q || mapFilter.st ? 'Nenhum mapa com esse filtro.' : 'Nenhum mapa para esta data.'}</p></div>`;
+            l.innerHTML = `<div class="sk-empty sm"><i class="fas fa-clipboard"></i><p>${mapFilter.q || mapFilter.st ? 'Nenhum mapa com esse filtro.' : 'Nenhum mapa para esta data.'}</p>${!all && !mapFilter.q ? '<small>Marque "Todas as datas" para ver os anteriores.</small>' : ''}</div>`;
             return;
         }
-        const blind = isBlind();
         l.innerHTML = maps.map(m => {
-            const st = rowStats(m);
+            const st = rowStats(m, blind);
             const nfs = Array.from(new Set((m.rows || []).map(r => r.nf).filter(Boolean)));
-            const div = !blind && (st.falta || st.sobra);
-            const tone = m.divergence && m.divergence.status === 'PENDENTE' ? 'danger' : div ? 'warn' : m.launched ? 'ok' : 'muted';
-            return `<div class="mc-item mc-card ${window.currentMapId === m.id ? 'selected' : ''} tone-${tone}" data-id="${esc(m.id)}">
+            const divPend = m.divergence && (!m.divergence.status || m.divergence.status === 'PENDENTE');
+            const div = !blind && st.div;
+            const tone = divPend && !blind ? 'danger' : div ? 'warn' : m.launched ? 'ok' : 'muted';
+            const doca = dockOf(m);
+            const sit = m.launched ? '<span class="sk-chip ok">Lançado</span>' : st.counted === st.total && st.total ? '<span class="sk-chip info">Contado</span>' : st.counted ? '<span class="sk-chip warn">Contando</span>' : '<span class="sk-chip muted">A contar</span>';
+            return `<div class="mc-card mcx-card ${window.currentMapId === m.id ? 'selected' : ''} tone-${tone}" data-id="${esc(m.id)}" tabindex="0" role="button">
                 <div class="mc-card-top"><b>${esc((m.rows || [])[0] && m.rows[0].forn || 'Diversos')}</b><span class="mono">${esc(m.NUNICO || '')}</span></div>
-                <small>${esc(m.placa)} · ${esc(m.setor)}${all || mapFilter.q ? ' · ' + fmtDate(m.date) : ''}${nfs.length ? ' · NF ' + esc(nfs.slice(0, 3).join(', ')) + (nfs.length > 3 ? '…' : '') : ''}</small>
+                <small><span class="mono">${esc(m.placa || '---')}</span> · ${esc(m.setor || '')}${doca ? ' · ' + esc(doca) : ''}${all || mapFilter.q ? ' · ' + fmtDate(m.date) : ''}${nfs.length ? ' · NF ' + esc(nfs.slice(0, 3).join(', ')) + (nfs.length > 3 ? '…' : '') : ''}</small>
                 <div class="mc-card-prog"><div class="sk-progress"><i style="width:${st.pct}%"></i></div><span>${st.counted}/${st.total}</span></div>
                 <div class="mc-card-tags">
-                    ${m.launched ? '<span class="sk-chip ok">Lançado</span>' : '<span class="sk-chip muted">Rascunho</span>'}
+                    ${sit}
                     ${m.origem === 'NFE' ? '<span class="sk-chip info">XML</span>' : ''}
-                    ${m.divergence && m.divergence.status === 'PENDENTE' ? '<span class="sk-chip danger">Divergência</span>' : (div ? `<span class="sk-chip warn">${st.falta ? st.falta + ' falta' : ''}${st.falta && st.sobra ? ' / ' : ''}${st.sobra ? st.sobra + ' sobra' : ''}</span>` : '')}
+                    ${!blind && divPend ? '<span class="sk-chip danger">Divergência</span>' : (div ? `<span class="sk-chip warn">${st.falta ? st.falta + ' falta' : ''}${st.falta && st.sobra ? ' / ' : ''}${st.sobra ? st.sobra + ' sobra' : ''}</span>` : '')}
                     ${m.changeCount ? `<span class="sk-chip info" title="Alterado depois de lançado">Alterado ${m.changeCount}x</span>` : ''}
                     ${m.manualSignature ? '<span class="sk-chip muted">Ass. manual</span>' : ''}
                     ${m.NUNOTA ? '<span class="sk-chip ok" title="Já está no Sankhya">Sankhya</span>' : ''}
@@ -553,8 +736,20 @@
         const l = $('mapList');
         if (!l || l.__aw) return;
         l.__aw = true;
-        l.addEventListener('click', (e) => { const c = e.target.closest('.mc-card'); if (c) window.loadMap(c.dataset.id); });
+        const open = (c) => { const lay = $('mcxLayout'); if (lay) lay.classList.remove('mcx-show-list'); window.loadMap(c.dataset.id); };
+        l.addEventListener('click', (e) => { const c = e.target.closest('.mc-card'); if (c) open(c); });
+        l.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('.mc-card'); if (c) { e.preventDefault(); open(c); } });
         l.addEventListener('contextmenu', (e) => { const c = e.target.closest('.mc-card'); if (c) { e.preventDefault(); window.openMapContextMenu(e.pageX, e.pageY, c.dataset.id); } });
+    }
+
+    // Ao abrir o mapa, o conferente já cai no primeiro item a contar (só com teclado físico)
+    function focusFirstPending(m) {
+        if (!canCount(m) || !(window.matchMedia && window.matchMedia('(pointer: fine)').matches)) return;
+        setTimeout(() => {
+            const r = (m.rows || []).find(x => x.desc && !filled(x.qty));
+            const inp = r && document.querySelector(`#mapBody tr[data-row="${CSS.escape(r.id)}"] input[data-f="qty"]:not([readonly])`);
+            if (inp) inp.focus({ preventScroll: false });
+        }, 60);
     }
 
     // =====================================================================
@@ -900,9 +1095,7 @@
             window.loadMap = function (id) {
                 const r = orig.apply(this, arguments);
                 const m = currentMap();
-                if (m) renderMapInfo(m);
-                const sc = $('mcScanCode');
-                if (sc && !$('mcScan').hidden && window.isConferente) setTimeout(() => sc.focus(), 50);
+                if (m && m.id === id) { renderMapInfo(m); focusFirstPending(m); }
                 return r;
             };
             window.loadMap.__aw = true;

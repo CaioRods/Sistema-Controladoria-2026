@@ -7,7 +7,9 @@
 //   - nada é gravado no Supabase (as gravações do app_data são descartadas);
 //   - o cache do navegador fica separado (prefixo "awdemo:"), então o cache real
 //     não é sujado;
-//   - envios para /api (Sankhya) são bloqueados.
+//   - envios para /api (Sankhya) são bloqueados;
+//   - com várias empresas (erp-tenant.js), cada empresa tem a sua demonstração
+//     no navegador (o cache fica em "t:<empresa>:...").
 // Usuários, grupos e chat continuam vindo do servidor (só leitura), para o login
 // e as permissões funcionarem normalmente.
 // Liga/desliga: Configurações > Modo demonstração, Ctrl+K "demonstração",
@@ -53,7 +55,8 @@
     function clearDemoCache() {
         try {
             const keys = [];
-            for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith(PREFIX)) keys.push(k); }
+            // com várias empresas, o cache fictício fica em "t:<empresa>:awdemo:..." (erp-tenant.js)
+            for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && (k.startsWith(PREFIX) || /^t:[a-z0-9-]+:awdemo:/.test(k))) keys.push(k); }
             keys.forEach(k => rawRemove.call(LS, k));
             rawRemove.call(LS, STORE);
         } catch (e) { /* nada */ }

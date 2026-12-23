@@ -3,10 +3,33 @@ node_modules_old/
 node_modules 2/
 dist/
 .DS_Store
+Thumbs.db
+
+# Bancos locais (o modo antigo com servidor/SQLite) — nunca versionar
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.db
+
+# Variáveis de ambiente e segredos (o modelo .env.example continua versionado)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Backups com dados reais (têm senhas antigas) — nunca enviar ao GitHub
 backup/
+*.dump
+*.backup
+
+# Material de trabalho local (não faz parte do produto)
+icones/
+readmes/
+
+# Vercel / ferramentas
+.vercel/
+coverage/
+*.log

@@ -9,6 +9,8 @@
  *    restauração de uma lista e o histórico de gravações do servidor.
  *
  * Tudo é opcional: sem a migração 003 aplicada, nada muda no sistema.
+ * Com a 004 (várias empresas): as fotos vão para "anexos/<id da empresa>/...",
+ * e as cópias e o histórico mostrados são só da empresa atual (o banco filtra).
  * ===================================================================== */
 (function () {
     'use strict';
@@ -16,6 +18,8 @@
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isDemo = () => !!(window.AWDemo && window.AWDemo.active);
+    const tenant = () => window.AWTenant || null;
+    const readOnly = () => { const t = tenant(); return !!(t && typeof t.podeGravar === 'function' && !t.podeGravar()); };
     const isAdmin = () => { const u = window.loggedUser || {}; return u.role === 'admin' || window.isAdmin === true; };
     const toast = (m, t) => { try { if (AW.toast) AW.toast(m, t); } catch (e) { /* sem aviso */ } };
     const label = (k) => { try { return (AW.futuro && AW.futuro.label) ? AW.futuro.label(k) : k; } catch (e) { return k; } };
@@ -49,7 +53,7 @@
     }
     async function upload(dataUrl, pasta) {
         const c = client();
-        if (!c || !c.storage || isDemo() || storageState === 'off' || !isData(dataUrl)) return null;
+        if (!c || !c.storage || isDemo() || readOnly() || storageState === 'off' || !isData(dataUrl)) return null;
         const key = sig(dataUrl);
         if (uploaded.has(key)) return uploaded.get(key);
         if (failed.has(key)) return null;
@@ -57,7 +61,10 @@
         if (!blob) return null;
         const ext = blob.type.split('/')[1] || 'jpg';
         const d = new Date();
-        const path = `${pasta}/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}/${randomId()}.${ext === 'jpeg' ? 'jpg' : ext}`;
+        // várias empresas: cada uma na sua pasta (a regra do Storage exige)
+        const t = tenant();
+        const raiz = t && t.id ? t.id + '/' : '';
+        const path = `${raiz}${pasta}/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}/${randomId()}.${ext === 'jpeg' ? 'jpg' : ext}`;
         try {
             const r = await c.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
             if (r.error) throw r.error;
@@ -290,7 +297,9 @@
         const dias = Array.from(new Set(ui.rows.map(r => r.dia))).sort();
         const total = ui.rows.reduce((s, r) => s + (r.size || 0), 0);
         const sum = $('svSum');
+        const emp = tenant();
         if (sum) sum.innerHTML = [
+            ['Empresa', esc((emp && emp.nome) || '---')],
             ['Gravação com versão', ver === true ? '<span class="sk-chip ok">Ativa</span>' : ver === false ? '<span class="sk-chip warn">Não aplicada</span>' : '<span class="sk-chip muted">Aguardando gravação</span>'],
             ['Fotos no Storage', storageState === 'ok' ? '<span class="sk-chip ok">Ativo</span>' : storageState === 'off' ? '<span class="sk-chip warn">Indisponível</span>' : '<span class="sk-chip muted">Aguardando foto</span>'],
             ['Dias com cópia', dias.length ? `${dias.length} (${fmtDia(dias[0])} a ${fmtDia(dias[dias.length - 1])})` : '---'],
@@ -334,6 +343,7 @@
             if (e.target.closest('#svRestore')) {
                 const row = rowsFor().rows.find(r => r.id === ui.sel);
                 if (!row) return;
+                if (readOnly()) return tenant().avisarSomenteLeitura();
                 if (!confirm(`Restaurar "${label(row.key)}" para a cópia de ${fmtDia(row.dia)}?\n\nTodos os computadores passam a ver a lista como estava nesse dia. A versão de agora fica guardada como cópia de hoje, então dá para desfazer.`)) return;
                 const r = await client().rpc('app_data_restore', { p_key: row.key, p_dia: row.dia });
                 if (r.error) return toast('Não foi possível restaurar: ' + r.error.message, 'err');

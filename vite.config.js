@@ -1,5 +1,34 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import fs from 'fs';
+
+// Páginas do sistema. As que ainda não existem no disco ficam de fora do build
+// sozinhas (assim uma página nova entra no build assim que o arquivo é criado,
+// sem quebrar o build antes disso). Para criar uma página nova: acrescente aqui
+// e a rota amigável no vercel.json.
+const PAGINAS = [
+    'index.html',
+    'pages/login.html',
+    'pages/home.html',
+    // comercial / jurídico / conta (agente COMERCIAL)
+    'pages/vendas.html',
+    'pages/cadastro.html',
+    'pages/termos.html',
+    'pages/privacidade.html',
+    'pages/dpa.html',
+    'pages/conta.html',
+    'pages/superadmin.html',
+    // setores (agente SETORES): painel público da fila do pátio / portaria
+    'pages/fila.html'
+];
+
+const input = {};
+PAGINAS.forEach((p) => {
+    const abs = path.resolve(__dirname, 'frontend', p);
+    if (!fs.existsSync(abs)) return;
+    // Nomear as chaves com 'pages/' força o Vite a recriar a subpasta dentro de /dist
+    input[p.replace(/\.html$/, '')] = abs;
+});
 
 export default defineConfig({
   root: 'frontend', // Onde estão seus HTML/JS
@@ -8,12 +37,7 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     rollupOptions: {
-        input: {
-            // Nomeando as chaves explicitamente com 'pages/' força o Vite a recriar a subpasta dentro de /dist
-            'index': path.resolve(__dirname, 'frontend/index.html'),
-            'pages/login': path.resolve(__dirname, 'frontend/pages/login.html'),
-            'pages/home': path.resolve(__dirname, 'frontend/pages/home.html')
-        },
+        input,
         output: {
             manualChunks(id) {
                 if (id.includes('node_modules')) {

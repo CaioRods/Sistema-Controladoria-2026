@@ -2,6 +2,13 @@
 // MÓDULO ADMINISTRATIVO: USUÁRIOS, RELATÓRIOS E DASHBOARD
 // =========================================================
 
+// Escapa texto de usuário antes de ir para innerHTML
+const _ah = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valor dentro de onclick="fn(...)": vira texto JS e depois HTML (aspas e barras não quebram o atributo)
+const _ja = (v) => _ah(JSON.stringify(String(v == null ? '' : v)));
+// Imagem só de origem conhecida (foto enviada ou endereço https)
+const _aimg = (v) => { const x = String(v || ''); return /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+|https:\/\/[^\s"'<>]+|blob:[^\s"'<>]+)$/i.test(x) ? _ah(x) : ''; };
+
 window.renderProfileArea = function() {
     const container = document.getElementById('profileContent');
     if (!container) return;
@@ -68,7 +75,7 @@ window.renderProfileArea = function() {
         const isSelected = av.color === avatarColor;
         return `
             <div class="avatar-selector-item ${isSelected ? 'selected' : ''}" 
-                 onclick="window.selectProfileAvatar('', '${av.color}')" 
+                 onclick="window.selectProfileAvatar('', ${_ja(av.color)})" 
                  style="background-color: ${av.color};">
                 ${avatarEmoji}
             </div>
@@ -86,7 +93,7 @@ window.renderProfileArea = function() {
             <div class="settings-card">
                 <h4><i class="fas fa-user-cog"></i> Controle de Contas (Encarregado)</h4>
                 <div style="margin-bottom:20px; background:rgba(0,0,0,0.02); padding:15px; border-radius:6px; border:1px solid var(--border-color);">
-                    <h5 style="margin-top:0;">Criar Conta para Funcionário (Setor: ${window.loggedUser.sector})</h5>
+                    <h5 style="margin-top:0;">Criar Conta para Funcionário (Setor: ${_ah(window.loggedUser.sector)})</h5>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
                         <div>
                             <label style="font-size:0.8rem; color:var(--text-muted);">Nome Completo</label>
@@ -161,7 +168,7 @@ window.renderProfileArea = function() {
                 <div style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px;">
                     <strong>Status:</strong> <span style="color: #10b981; font-weight: 600;"><i class="fas fa-check-circle"></i> Operacional</span>
                     <strong>Último Sinc:</strong> <span>${new Date().toLocaleTimeString()}</span>
-                    <strong>Setor Ativo:</strong> <span>${(window.loggedUser.sector || '').toUpperCase()}</span>
+                    <strong>Setor Ativo:</strong> <span>${_ah((window.loggedUser.sector || '').toUpperCase())}</span>
                 </div>
             </div>
         `;
@@ -187,8 +194,8 @@ window.renderProfileArea = function() {
                     </div>
 
                     <div class="profile-avatar-wrapper" style="margin-top: -45px; z-index: 10;">
-                        <div class="profile-avatar-circle" id="profileAvatarCircle" onclick="window.toggleAvatarSelector()" style="background-color: ${avatarPhoto ? 'transparent' : avatarColor}; overflow: hidden;">
-                            ${avatarPhoto ? `<img src="${avatarPhoto}" style="width: 100%; height: 100%; object-fit: cover;" />` : avatarEmoji}
+                        <div class="profile-avatar-circle" id="profileAvatarCircle" onclick="window.toggleAvatarSelector()" style="background-color: ${avatarPhoto ? 'transparent' : _ah(avatarColor)}; overflow: hidden;">
+                            ${avatarPhoto ? `<img src="${_aimg(avatarPhoto)}" style="width: 100%; height: 100%; object-fit: cover;" />` : _ah(avatarEmoji)}
                             <div class="profile-avatar-badge"><i class="fas fa-camera"></i></div>
                         </div>
                         
@@ -204,10 +211,10 @@ window.renderProfileArea = function() {
                     </div>
 
                     <div class="profile-name-area">
-                        <h3>${window.loggedUser.fullname || window.loggedUser.username}</h3>
+                        <h3>${_ah(window.loggedUser.fullname || window.loggedUser.username)}</h3>
                         <div class="profile-badge-group">
-                            <span class="profile-badge role-${roleClass}">${window.loggedUser.role || 'Usuário'}</span>
-                            <span class="profile-badge sector-badge">${window.loggedUser.sector || 'Geral'}${window.loggedUser.subType ? ' (' + window.loggedUser.subType + ')' : ''}</span>
+                            <span class="profile-badge role-${roleClass}">${_ah(window.loggedUser.role || 'Usuário')}</span>
+                            <span class="profile-badge sector-badge">${_ah(window.loggedUser.sector || 'Geral')}${window.loggedUser.subType ? ' (' + _ah(window.loggedUser.subType) + ')' : ''}</span>
                         </div>
                     </div>
 
@@ -439,7 +446,7 @@ window.updateSidebarAvatar = function() {
     
     if (photo) {
         sidebarAvatar.style.backgroundColor = 'transparent';
-        sidebarAvatar.innerHTML = `<img src="${photo}" style="width: 100%; height: 100%; object-fit: cover;" />`;
+        sidebarAvatar.innerHTML = `<img src="${_aimg(photo)}" style="width: 100%; height: 100%; object-fit: cover;" />`;
     } else {
         sidebarAvatar.style.backgroundColor = color;
         sidebarAvatar.innerHTML = `<span style="font-size: 0.8rem; font-weight: 700; color: #fff; letter-spacing: 0.02em;">${emoji}</span>`;
@@ -603,8 +610,8 @@ window.generateAdvancedReport = function() {
     html += '</tr></thead><tbody>';
 
     window.filteredReportData.forEach((i, idx) => {
-        html += `<tr onclick="window.openReportDetails(${idx}, '${t}')" class="interactive-row">`;
-        html += `<td><input type="checkbox" class="rep-check" onclick="event.stopPropagation(); window.toggleReportSelection('${i.id}')"></td>`;
+        html += `<tr onclick="window.openReportDetails(${idx}, ${_ja(t)})" class="interactive-row">`;
+        html += `<td><input type="checkbox" class="rep-check" onclick="event.stopPropagation(); window.toggleReportSelection(${_ja(i.id)})"></td>`;
         
         if (t === 'patio') {
             const isSaiu = i.status === 'SAIU';
@@ -920,10 +927,10 @@ window.renderCadastros = function() {
                             html += `
                                 <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.015); border:1px solid rgba(0,0,0,0.05); padding:8px; border-radius:6px; font-size:0.85rem;">
                                     <div style="flex:1; padding-right:10px; word-break:break-word;">
-                                        <span style="font-weight:bold; color:var(--text-main);">${sName}</span>
-                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-link"></i> ${cName}</span>
+                                        <span style="font-weight:bold; color:var(--text-main);">${_ah(sName)}</span>
+                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-link"></i> ${_ah(cName)}</span>
                                     </div>
-                                    <button onclick="window.handleUnlinkRelation('supplier_carrier', '${supId}', '${c.id}')" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
+                                    <button onclick="window.handleUnlinkRelation('supplier_carrier', ${_ja(supId)}, ${_ja(c.id)})" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
                                 </div>
                             `;
                         });
@@ -945,10 +952,10 @@ window.renderCadastros = function() {
                             html += `
                                 <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.015); border:1px solid rgba(0,0,0,0.05); padding:8px; border-radius:6px; font-size:0.85rem;">
                                     <div style="flex:1; padding-right:10px; word-break:break-word;">
-                                        <span style="font-weight:bold; color:var(--text-main);">${dName}</span>
-                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-truck"></i> Transp: ${cName}</span>
+                                        <span style="font-weight:bold; color:var(--text-main);">${_ah(dName)}</span>
+                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-truck"></i> Transp: ${_ah(cName)}</span>
                                     </div>
-                                    <button onclick="window.handleUnlinkRelation('carrier_driver', '${cId}', '${d.id}')" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
+                                    <button onclick="window.handleUnlinkRelation('carrier_driver', ${_ja(cId)}, ${_ja(d.id)})" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
                                 </div>
                             `;
                         });
@@ -970,10 +977,10 @@ window.renderCadastros = function() {
                             html += `
                                 <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.015); border:1px solid rgba(0,0,0,0.05); padding:8px; border-radius:6px; font-size:0.85rem;">
                                     <div style="flex:1; padding-right:10px; word-break:break-word;">
-                                        <span style="font-weight:bold; color:var(--text-main);">${dName}</span>
-                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-building"></i> Forn: ${sName}</span>
+                                        <span style="font-weight:bold; color:var(--text-main);">${_ah(dName)}</span>
+                                        <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-building"></i> Forn: ${_ah(sName)}</span>
                                     </div>
-                                    <button onclick="window.handleUnlinkRelation('supplier_driver', '${supId}', '${d.id}')" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
+                                    <button onclick="window.handleUnlinkRelation('supplier_driver', ${_ja(supId)}, ${_ja(d.id)})" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
                                 </div>
                             `;
                         });
@@ -995,9 +1002,9 @@ window.renderCadastros = function() {
                             <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.015); border:1px solid rgba(0,0,0,0.05); padding:8px; border-radius:6px; font-size:0.85rem;">
                                 <div style="flex:1; padding-right:10px; word-break:break-word;">
                                     <span style="font-weight:bold; color:var(--text-main);">${pNum}</span>
-                                    <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-user"></i> Motorista: ${dName}</span>
+                                    <span style="color:#888; font-size:0.75rem; display:block;"><i class="fas fa-user"></i> Motorista: ${_ah(dName)}</span>
                                 </div>
-                                <button onclick="window.handleUnlinkRelation('driver_plate', '${p.driverId}', '${p.id}')" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
+                                <button onclick="window.handleUnlinkRelation('driver_plate', ${_ja(p.driverId)}, ${_ja(p.id)})" class="btn-icon-remove" style="padding:4px 8px; background:#fee2e2; border-radius:4px; border:none; color:#ef4444; cursor:pointer;" title="Desvincular"><i class="fas fa-unlink"></i></button>
                             </div>
                         `;
                     }
@@ -1075,7 +1082,7 @@ window.renderCadastros = function() {
                                         </div>
                                         ${detailsHtml}
                                     </div>
-                                    <button class="btn btn-save" style="width:100%; font-weight:bold; padding:8px; margin-top:5px;" onclick="window.openUnifiedApproval('${r.id}')">
+                                    <button class="btn btn-save" style="width:100%; font-weight:bold; padding:8px; margin-top:5px;" onclick="window.openUnifiedApproval(${_ja(r.id)})">
                                         <i class="fas fa-search"></i> Analisar & Aprovar
                                     </button>
                                 </div>
@@ -1136,8 +1143,8 @@ window.renderCadastros = function() {
             <tr>
                 ${cols}
                 <td>
-                    <button class="btn btn-save btn-small" onclick="window.openCadModal('${type}','${item.id}')"><i class="fas fa-edit"></i></button>
-                    <button class="btn-icon-remove" style="margin-left:4px" onclick="window.deleteCad('${type}','${item.id}')"><i class="fas fa-trash"></i></button>
+                    <button class="btn btn-save btn-small" onclick="window.openCadModal(${_ja(type)},${_ja(item.id)})"><i class="fas fa-edit"></i></button>
+                    <button class="btn-icon-remove" style="margin-left:4px" onclick="window.deleteCad(${_ja(type)},${_ja(item.id)})"><i class="fas fa-trash"></i></button>
                 </td>
             </tr>
         `;
@@ -1257,8 +1264,8 @@ window.renderProductsView = function() {
             <td><b>${p.cargasCount || 0}</b></td>
             <td>${_rh(p.lastSupplier || '---')}</td>
             <td>
-                <button class="btn-icon-edit" onclick="window.openCadModal('produto','${p.id}')" title="Editar"><i class="fas fa-pen"></i></button>
-                <button class="btn-icon-remove" onclick="window.deleteCad('produto', '${p.id}')"><i class="fas fa-trash"></i></button>
+                <button class="btn-icon-edit" onclick="window.openCadModal('produto',${_ja(p.id)})" title="Editar"><i class="fas fa-pen"></i></button>
+                <button class="btn-icon-remove" onclick="window.deleteCad('produto', ${_ja(p.id)})"><i class="fas fa-trash"></i></button>
             </td>
         </tr>
     `).join('');
@@ -1283,8 +1290,8 @@ window.renderProductsView = function() {
                         </div>
                     </div>
                     <div class="prod-card-actions">
-                        <button class="btn-prod-action btn-prod-edit" onclick="window.openCadModal('produto','${p.id}')" title="Editar"><i class="fas fa-edit"></i></button>
-                        <button class="btn-prod-action btn-prod-del" onclick="window.deleteCad('produto', '${p.id}')" title="Excluir"><i class="fas fa-trash"></i></button>
+                        <button class="btn-prod-action btn-prod-edit" onclick="window.openCadModal('produto',${_ja(p.id)})" title="Editar"><i class="fas fa-edit"></i></button>
+                        <button class="btn-prod-action btn-prod-del" onclick="window.deleteCad('produto', ${_ja(p.id)})" title="Excluir"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
             </div>
@@ -1389,7 +1396,7 @@ window.renderRequests = function() {
                          Solicitado por: <b>${_rh(req.requester || req.user || '---')}</b>
                      </div>
                      <p style="margin:0; font-size:0.85rem; color:var(--text-muted); line-height:1.4;">${detailsHtml}</p>
-                     <button class="btn btn-save btn-small" style="width:100%; font-weight:700; margin-top:5px; border-radius:8px;" onclick="window.openUnifiedApproval('${req.id}')">
+                     <button class="btn btn-save btn-small" style="width:100%; font-weight:700; margin-top:5px; border-radius:8px;" onclick="window.openUnifiedApproval(${_ja(req.id)})">
                          <i class="fas fa-clipboard-check"></i> Analisar e Aprovar
                      </button>
                 </div>
@@ -1440,7 +1447,7 @@ window.renderRequests = function() {
                             </span>
                             <span style="font-size:0.75rem; background:rgba(0,0,0,0.04); color:var(--text-muted); padding:2px 6px; border-radius:10px; font-weight:bold;">${statusLabel}</span>
                         </div>
-                        <p style="margin:2px 0; font-size:0.85rem; color:var(--text-muted);">${detailsText}</p>
+                        <p style="margin:2px 0; font-size:0.85rem; color:var(--text-muted);">${_ah(detailsText)}</p>
                         <small style="color:#888; font-size:0.75rem;"><i class="far fa-clock"></i> Solicitante: <b>${_rh(req.requester || req.user || '---')}</b></small>
                     </div>
                 `;
@@ -1789,16 +1796,16 @@ window.renderAdminDashboard = function() {
                 return `
                     <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border-color); padding:12px; border-radius:8px; font-size:0.85rem; box-shadow: var(--shadow-sm);">
                         <div>
-                            <span style="font-weight:bold; color:var(--text-main); font-size:0.95rem;">${g.name}</span>
+                            <span style="font-weight:bold; color:var(--text-main); font-size:0.95rem;">${_ah(g.name)}</span>
                             <div style="color:var(--text-muted); font-size:0.75rem; margin-top:4px;">
-                                <span>Função: <b>${g.role}</b></span> | 
-                                <span>Setor: <b>${g.sector}</b></span> | 
-                                <span>Sub: <b>${subName}</b></span>
+                                <span>Função: <b>${_ah(g.role)}</b></span> | 
+                                <span>Setor: <b>${_ah(g.sector)}</b></span> | 
+                                <span>Sub: <b>${_ah(subName)}</b></span>
                             </div>
                         </div>
                         <div style="display:flex; gap:6px;">
-                            <button onclick="window.editGroup('${g.id}')" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
-                            <button onclick="window.deleteGroup('${g.id}')" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>
+                            <button onclick="window.editGroup(${_ja(g.id)})" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
+                            <button onclick="window.deleteGroup(${_ja(g.id)})" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                 `;
@@ -1910,7 +1917,7 @@ window.renderPermissionsMatrix = function() {
         } else {
             groups.forEach(g => {
                 const perms = g.permissions || {};
-                let cells = `<td><strong>${g.name}</strong> <span style="font-size: 0.7rem; color: var(--text-muted); display:block; margin-top:2px;">${g.role} / ${g.sector}</span></td>`;
+                let cells = `<td><strong>${_ah(g.name)}</strong> <span style="font-size: 0.7rem; color: var(--text-muted); display:block; margin-top:2px;">${_ah(g.role)} / ${_ah(g.sector)}</span></td>`;
                 permissionCols.forEach(col => {
                     const isAllowed = !!perms[col.key];
                     const badgeClass = isAllowed ? 'perm-badge-allow' : 'perm-badge-deny';
@@ -1939,7 +1946,7 @@ window.renderPermissionsMatrix = function() {
             window.loggedUser = prevLogged;
             if (prevLogged) window.resolveUserPermissions();
 
-            let cells = `<td><strong>${u.username}</strong> <span style="font-size: 0.7rem; color: var(--text-muted); display:block; margin-top:2px;">${u.group ? 'Grupo: ' + u.group : 'Manual / Default'}</span></td>`;
+            let cells = `<td><strong>${_ah(u.username)}</strong> <span style="font-size: 0.7rem; color: var(--text-muted); display:block; margin-top:2px;">${u.group ? 'Grupo: ' + _ah(u.group) : 'Manual / Default'}</span></td>`;
             permissionCols.forEach(col => {
                 const isAllowed = resolved[col.key];
                 const badgeClass = isAllowed ? 'perm-badge-allow' : 'perm-badge-deny';
@@ -2089,7 +2096,7 @@ window.editGroup = function(groupId) {
     if (roleSel) roleSel.value = grp.role;
     if (sectorSel) sectorSel.value = grp.sector;
     if (subSel) subSel.value = grp.subType || '';
-    if (title) title.innerHTML = `<i class="fas fa-edit"></i> Editar Grupo: ${grp.name}`;
+    if (title) title.innerHTML = `<i class="fas fa-edit"></i> Editar Grupo: ${_ah(grp.name)}`;
 
     const grpPerms = grp.permissions || {};
     container.querySelectorAll('.perm-checkbox').forEach(cb => {
@@ -2215,8 +2222,8 @@ window.renderUsersListPanel = function(container) {
                         </div>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <button onclick="window.editUser('${safeName}')" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
-                        ${iAmAdmin && !isMe ? `<button onclick="window.deleteUser('${safeName}')" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}
+                        <button onclick="window.editUser(${_ja(p.username)})" class="btn btn-save btn-small" style="padding:6px 10px;" title="Editar"><i class="fas fa-edit"></i></button>
+                        ${iAmAdmin && !isMe ? `<button onclick="window.deleteUser(${_ja(p.username)})" class="btn-icon-remove" style="padding:6px 10px;" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}
                     </div>
                 </div>
             `;

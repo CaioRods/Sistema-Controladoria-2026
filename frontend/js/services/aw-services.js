@@ -21,6 +21,8 @@
 
     // ---------------------------------------------------------------------
     // Configuração (fica no navegador; o administrador ajusta em Configurações)
+    // Com várias empresas, esta e as demais chaves "aw_*" do navegador ficam
+    // separadas por empresa automaticamente (erp-tenant.js).
     // ---------------------------------------------------------------------
     const CFG_KEY = 'aw_integracao_cfg';
     const defaults = {
@@ -92,6 +94,16 @@
     };
     const listeners = new Set();
 
+    // Empresa em somente leitura/suspensa: não altera nem grava (só avisa).
+    // Na demonstração nada vai ao servidor, então segue liberado.
+    function bloqueado() {
+        const T = window.AWTenant;
+        if (!T || typeof T.podeGravar !== 'function' || T.podeGravar()) return false;
+        if (window.AWDemo && window.AWDemo.active) return false;
+        if (typeof T.avisarSomenteLeitura === 'function') T.avisarSomenteLeitura();
+        return true;
+    }
+
     function list(name) {
         const c = COLLECTIONS[name];
         if (!Array.isArray(window[c.global])) window[c.global] = [];
@@ -130,6 +142,7 @@
         find(name, fn) { return list(name).find(fn) || null; },
         filter(name, fn) { return list(name).filter(fn); },
         upsert(name, item) {
+            if (bloqueado()) return item;
             const arr = list(name);
             if (!item.id) item.id = name.toUpperCase() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             item.atualizadoEm = new Date().toISOString();
@@ -141,6 +154,7 @@
             return item;
         },
         remove(name, id) {
+            if (bloqueado()) return;
             const c = COLLECTIONS[name];
             window[c.global] = list(name).filter(x => x.id !== id);
             persistLocal(name);
@@ -148,6 +162,7 @@
             emit(name);
         },
         onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+        podeGravar() { const T = window.AWTenant; return !T || typeof T.podeGravar !== 'function' || T.podeGravar() || !!(window.AWDemo && window.AWDemo.active); },
 
         // Chamado pelo data-sync ao carregar tudo do Supabase
         hydrate(data) {
@@ -180,6 +195,8 @@
         // Chamado pelo saveAll()
         syncAll() {
             if (AW.config.hasApi()) return;
+            const T = window.AWTenant;
+            if (T && typeof T.podeGravar === 'function' && !T.podeGravar() && !(window.AWDemo && window.AWDemo.active)) return;
             Object.keys(COLLECTIONS).forEach(name => {
                 if (typeof window.saveToServer === 'function') window.saveToServer(COLLECTIONS[name].key, list(name));
             });

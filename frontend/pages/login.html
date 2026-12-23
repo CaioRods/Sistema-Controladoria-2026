@@ -1,19 +1,26 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-aw-pagina="login">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Entrar · Controladoria AW</title>
+    <title>Entrar · Controladoria</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/login.css">
     <link rel="stylesheet" href="../css/estilo_geral.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/wilson-posts.css?v=4.5.0">
+    <link rel="stylesheet" href="../css/wilson-posts.css?v=4.8.0">
     <link rel="stylesheet" href="../css/login-erp.css?v=4.7.0">
-    <link rel="shortcut icon" href="../Imgs/logo.png" type="image/x-icon">
+    <link rel="stylesheet" href="../css/erp-marca.css?v=1.0.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#c2413b">
+    <script src="../js/erp-observa.js?v=4.1.0"></script>
+    <link rel="icon" id="awFavicon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
+    <!-- Marca da empresa (white-label): cor e textos antes de desenhar -->
+    <script src="../js/erp-marca.js?v=1.0.0"></script>
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=3.8.0"></script>
+    <script src="../js/config.js?v=4.1.0"></script>
+    <script src="../js/erp-tenant.js?v=1.0.0"></script>
     <script>
         if (!window.supabaseClient) {
             const socketScript = document.createElement('script');
@@ -59,7 +66,7 @@
                     <path d="M0,10 L10,0 M1,1 L9,9" />
                 </svg></div>
         </div>
-        <div class="app-title">CONTROLADORIA AW - LOGIN</div>
+        <div class="app-title"><span data-marca="sistema-maiusc">CONTROLADORIA</span> - LOGIN</div>
     </header>
 
     <div id="loading-screen" class="loading-screen hidden">
@@ -83,24 +90,24 @@
         <aside class="auth-brand">
             <div class="auth-brand-art" data-wilson-post="login"></div>
             <div class="auth-brand-top">
-                <img src="../Imgs/logo-sf.png" alt="" class="auth-brand-logo">
+                <img src="/Imgs/produto/icone.svg" alt="" class="auth-brand-logo" data-marca-logo="claro">
                 <div>
-                    <div class="auth-brand-name">Controladoria AW</div>
-                    <div class="auth-brand-sub">Alimentos Wilson</div>
+                    <div class="auth-brand-name" data-marca="sistema">Controladoria</div>
+                    <div class="auth-brand-sub" data-marca="nome"></div>
                 </div>
             </div>
             <div class="auth-brand-mid">
                 <h1>Recebimento, pesagem e expedição em um só lugar.</h1>
-                <p>Sistema interno da Controladoria · Alimentos Wilson, desde 1945.</p>
+                <p data-marca="frase">Pátio, pesagem, conferência e expedição com rastreio de ponta a ponta.</p>
             </div>
-            <div class="auth-brand-foot">© Alimentos Wilson · Controladoria AW v4.0</div>
+            <div class="auth-brand-foot" data-marca="copyright">Controladoria v4.0</div>
         </aside>
 
         <main class="auth-panel">
             <div class="modal auth-card">
-                <img src="../Imgs/logo-dark.png" alt="Controladoria AW" class="auth-card-logo">
+                <img src="/Imgs/produto/icone.svg" alt="" class="auth-card-logo" data-marca-logo="escuro">
                 <h2>Entrar no sistema</h2>
-                <p class="auth-hint">Use o usuário e a senha fornecidos pela Controladoria.</p>
+                <p class="auth-hint">Use o usuário e a senha fornecidos pelo administrador do sistema.</p>
 
                 <label class="auth-label" for="loginUser">Usuário</label>
                 <div class="auth-field">
@@ -129,7 +136,7 @@
     <div id="modalRegistro" class="overlay">
         <div class="modal-content auth-request">
             <h3>Solicitar acesso</h3>
-            <p class="auth-hint">A Controladoria analisa o pedido e cria sua conta com uma senha provisória.</p>
+            <p class="auth-hint">O administrador analisa o pedido e cria sua conta com uma senha provisória.</p>
             <form id="formRegistro">
                 <label class="auth-label" for="regNome">Nome completo</label>
                 <input type="text" id="regNome" placeholder="Ex.: Maria Souza" required>
@@ -161,9 +168,9 @@
         </div>
     </div>
 
-    <script src="../js/wilson-posts.js?v=4.5.0"></script>
-    <script src="../js/auth.js?v=3.8.0"></script>
-    <script src="../js/login.js?v=3.8.0"></script>
+    <script src="../js/wilson-posts.js?v=4.8.0"></script>
+    <script src="../js/auth.js?v=4.1.0"></script>
+    <script src="../js/login.js?v=4.1.0"></script>
     
     <script>
         // Lógica de Loading
