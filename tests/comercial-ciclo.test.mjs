@@ -131,3 +131,23 @@ test('comercial: ciclo de vida completo do cliente (PGlite 000..008 + 014)', { s
         await b.fechar();
     }
 });
+
+test('comercial: dono cria empresa pelo painel (sem aceites em nome do cliente)', { skip: motivo || false, timeout: 120000 }, async () => {
+    const b = await novoBanco({ ate: '008' });
+    try {
+        await b.executar(path.join(MIGRACOES, '014_comercial_ciclo.sql'));
+        const sb = clienteSupabase(b);
+        const r = await ON.criarEmpresa({
+            empresa: 'Gama Distribuidora', cnpj: '11.444.777/0001-61', responsavel: 'Rui Lima', email: 'rui@gama.com.br',
+            usuario: 'admin', senha: 'senha1234', plano: 'essencial', modalidade: 'teste'
+        }, { sb, agora: dia('2026-12-24'), peloPainel: true });
+        assert.equal(r.http, 201, 'criar pelo painel: ' + (r.erro || ''));
+        const t = await b.one('select id, status, origem from public.tenants where slug = $1', [r.slug]);
+        assert.equal(t.status, 'teste');
+        assert.equal(t.origem, 'painel');
+        assert.equal((await b.one('select count(*)::int n from public.termos_aceites where tenant_id = $1', [t.id])).n, 0, 'nenhum aceite registrado em nome do cliente');
+        assert.equal((await b.one('select count(*)::int n from public.profiles where tenant_id = $1 and role = $2', [t.id, 'admin'])).n, 1, 'primeiro administrador criado');
+        const sem = await ON.criarEmpresa({ empresa: 'Delta', cnpj: '11.444.777/0001-61', responsavel: 'Rui Lima', email: 'rui@gama.com.br', usuario: 'x', senha: 'senha1234', plano: 'essencial' }, { sb, peloPainel: true });
+        assert.ok(sem.http >= 400, 'dados inválidos ou CNPJ repetido são recusados');
+    } finally { await b.fechar(); }
+});

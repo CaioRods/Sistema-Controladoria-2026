@@ -39,13 +39,9 @@ async function fazerLogin() {
         return;
     }
 
-    // A empresa é obrigatória (ou no formato usuario@empresa)
-    if (!empIn && userIn.indexOf('@') < 0) {
-        avisoLogin('Informe o código da sua empresa.', 'erro');
-        const ce = document.getElementById('loginEmpresa');
-        if (ce) ce.focus();
-        return;
-    }
+    // Sem empresa (tela do Solquio) e sem "usuario@empresa": só o dono do sistema
+    // entra (vai para o painel); as demais contas recebem o pedido do código da empresa.
+    const soDono = !empIn && !/^[^@\s]+@[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/i.test(userIn);
     if (empresaUi && empresaUi.input && !empresaUi.input.checkValidity()) {
         avisoLogin(empresaUi.input.validationMessage || 'Empresa não encontrada. Confira o código da empresa.', 'erro');
         empresaUi.input.focus();
@@ -59,7 +55,8 @@ async function fazerLogin() {
 
     setLoginBusy(true);
     try {
-        const user = await window.AWAuth.signIn(userIn, passIn, empIn);
+        const user = await window.AWAuth.signIn(userIn, passIn, empIn, { soDono });
+        if (user.dono) { window.location.href = '/pages/superadmin.html'; return; }
         if (user.mustChangePassword) {
             sessionStorage.setItem('must_change_pw', user.username);
         } else {
@@ -68,6 +65,12 @@ async function fazerLogin() {
         irParaHome();
     } catch (e) {
         document.getElementById('loginPass').value = '';
+        if (e && e.code === 'precisa_empresa') {
+            avisoLogin(e.message || 'Informe o código da sua empresa.', 'erro');
+            const ce = document.getElementById('loginEmpresa');
+            if (ce) ce.focus();
+            return;
+        }
         alert('ERRO: ' + e.message);
     } finally {
         setLoginBusy(false);
@@ -76,6 +79,8 @@ async function fazerLogin() {
 
 // Volta para a página de onde a pessoa veio (só caminhos internos do Modo campo); senão, a home
 function destinoDepoisDoLogin() {
+    // Dono do sistema que entrou pela tela do produto: volta para o painel
+    try { if (sessionStorage.getItem('aw_dono_sistema') === '1') return '/pages/superadmin.html'; } catch (e) { /* segue */ }
     try {
         const v = new URL(window.location.href).searchParams.get('volta') || '';
         if (/^\/campo(\/|\?|$)/.test(v)) return v;

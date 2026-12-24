@@ -229,6 +229,7 @@ ok(C.calcularStatusEmpresa({ assinatura: { status: 'piloto' }, tenant: { teste_a
     ok(ON.validarCadastro(base).length === 0, 'cadastro válido passa');
     ok(ON.validarCadastro(Object.assign({}, base, { aceites: { termos: true } })).some(e => /aceitar/.test(e)), 'sem aceitar DPA/privacidade é recusado');
     ok(ON.validarCadastro(Object.assign({}, base, { senha: '1234' })).length === 1, 'senha fraca é recusada');
+    ok(ON.validarCadastro(Object.assign({}, base, { aceites: {} }), { semAceites: true }).length === 0, 'pelo painel do dono não exige aceites');
     ok(ON.validarCadastro(Object.assign({}, base, { cnpj: '123' })).some(e => /CNPJ/.test(e)), 'CNPJ inválido é recusado');
     ok(ON.slugDe('Indústria Beta Ltda') === 'beta', 'código da empresa sem acento e sem "Ltda/Indústria"');
 }

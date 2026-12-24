@@ -1,4 +1,5 @@
 import { supabaseAdmin, contexto, lerCorpo, erro, ipDe, asaasClient, STATUS_EMPRESA } from '../billing/_comum.js';
+import { criarEmpresa } from '../onboarding.js';
 
 // =========================================================================
 // Painel do dono do SaaS — ações (todas registradas em super_acoes)
@@ -11,6 +12,10 @@ import { supabaseAdmin, contexto, lerCorpo, erro, ipDe, asaasClient, STATUS_EMPR
 //   { acao: "suporte", tenant_id, motivo, chamado_id? }
 //        -> abre um acesso de suporte de 1 hora (registrado e visível ao
 //           administrador da empresa) e devolve o endereço para entrar.
+//   { acao: "criar_empresa", empresa, cnpj, responsavel, email, telefone?, setor?,
+//     usuario, senha, plano, modalidade: "teste"|"piloto" }
+//        -> cria a empresa, o primeiro administrador e a assinatura (sem cobrar).
+//           Os aceites dos termos ficam para o administrador da empresa.
 //   { acao: "excluir", tenant_id, confirmar_slug, motivo? }
 //        -> apaga AGORA os dados da empresa (migração 014,
 //           platform_tenant_excluir_agora). Exige digitar o código da empresa.
@@ -31,6 +36,16 @@ export default async function handler(req, res) {
 
     const b = lerCorpo(req);
     const motivo = String(b.motivo || '').trim().slice(0, 500);
+
+    // Criar empresa não tem tenant_id ainda: trata antes da conferência abaixo
+    if (b.acao === 'criar_empresa') {
+        const r = await criarEmpresa(b, { sb, peloPainel: true });
+        if (!r.ok) return erro(res, r.http || 400, r.erro || 'Não foi possível criar a empresa.');
+        const nova = (await sb.from('tenants').select('id').eq('slug', r.slug).maybeSingle()).data;
+        await sb.from('super_acoes').insert({ admin_id: ctx.user.id, admin_email: ctx.user.email, tenant_id: nova ? nova.id : null, acao: 'criar_empresa',
+            antes: null, depois: { slug: r.slug, plano: r.plano, modalidade: r.modalidade, usuario: r.usuario }, motivo: motivo || null, ip: ipDe(req) });
+        return res.status(201).json(r);
+    }
     const tid = String(b.tenant_id || '');
     if (!/^[0-9a-f-]{36}$/i.test(tid)) return erro(res, 400, 'Empresa inválida.');
     const t = (await sb.from('tenants').select('*').eq('id', tid).maybeSingle()).data;

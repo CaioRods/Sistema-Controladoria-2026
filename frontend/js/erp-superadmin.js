@@ -1,5 +1,5 @@
 /* =====================================================================
- * Controladoria — painel do dono do SaaS (pages/superadmin.html)
+ * Solquio — painel do dono do SaaS (pages/superadmin.html)
  *
  * Empresas (status, plano, valor, uso), MRR, inadimplência, chamados,
  * pedidos de demonstração (leads), acessos do suporte, avisos de cobrança
@@ -23,7 +23,7 @@
     const ST_CH = { aberto: ['Aberto', 'info'], em_andamento: ['Em andamento', 'warn'], aguardando_cliente: ['Aguardando cliente', 'red'], resolvido: ['Resolvido', 'ok'], fechado: ['Fechado', ''] };
     const ST_LEAD = ['novo', 'contatado', 'demo_agendada', 'piloto', 'ganho', 'perdido'];
     const chip = (m, k) => { const s = m[k] || [k || '---', '']; return `<span class="awp-chip ${s[1]}">${esc(s[0])}</span>`; };
-    const ui = { d: null, aba: 'empresas', sel: null, q: '', st: '', exemplo: false };
+    const ui = { d: null, aba: 'empresas', sel: null, q: '', st: '', exemplo: false, novo: false, criada: null };
 
     function exemplo() {
         const h = new Date(); const d = (n) => { const x = new Date(h); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -86,14 +86,38 @@
         const linhas = lista.map(e => `<tr data-sel="${esc(e.id)}" class="${ui.sel === e.id ? 'sel' : ''}" style="cursor:pointer">
             <td><b>${esc(e.nome)}</b><br><small style="color:var(--text-muted)">${esc(e.slug)}</small></td><td>${chip(ST, e.status)}${e.travado ? ' <i class="fas fa-lock" title="Status travado pelo dono" style="color:var(--text-faint)"></i>' : ''}</td>
             <td>${esc(e.plano)}</td><td>${esc(e.assinatura || '---')}</td><td class="num">${e.isento ? 'Isenta' : brl(e.valor)}</td><td class="num">${esc(e.usuarios || 0)}</td>
-            <td class="num" style="${e.em_atraso ? 'color:var(--danger);font-weight:600' : ''}">${e.em_atraso ? brl(e.em_atraso) : '---'}</td><td>${e.teste_ate ? dataBR(e.teste_ate) : '---'}</td></tr>`).join('');
+            <td class="num" style="${e.em_atraso ? 'color:var(--danger);font-weight:600' : ''}">${e.em_atraso ? brl(e.em_atraso) : '---'}</td><td>${e.teste_ate ? dataBR(e.teste_ate) : '---'}</td>
+            <td class="num"><button class="awp-btn sec sm" data-acao="entrar" data-id="${esc(e.id)}" title="Entrar na empresa (acesso de suporte registrado)"><i class="fas fa-right-to-bracket"></i> Entrar</button></td></tr>`).join('');
         const sel = (ui.d.empresas || []).find(e => e.id === ui.sel);
         return `<div class="aws-barra"><input id="awsBusca" placeholder="Buscar empresa, código, CNPJ ou e-mail" value="${esc(ui.q)}">
             <select id="awsSt"><option value="">Todas as situações</option>${Object.keys(ST).map(k => `<option value="${k}"${ui.st === k ? ' selected' : ''}>${esc(ST[k][0])}</option>`).join('')}</select>
-            <a class="awp-btn sec sm" href="/pages/cadastro.html" target="_blank" rel="noopener"><i class="fas fa-plus"></i> Nova empresa (cadastro)</a></div>
-            <div class="aws-lado"><div class="aws-grade-wrap"><table class="awc-tab"><thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Assinatura</th><th class="num">Mensalidade</th><th class="num">Usuários</th><th class="num">Em atraso</th><th>Teste até</th></tr></thead>
-            <tbody>${linhas || '<tr><td colspan="8"><div class="awc-vazio">Nenhuma empresa.</div></td></tr>'}</tbody></table></div>
-            <div class="aws-det">${sel ? detalheEmpresa(sel) : '<div class="awc-bloco l12"><div class="awc-vazio"><i class="fas fa-hand-pointer"></i>Escolha uma empresa para ver os detalhes e as ações.</div></div>'}</div></div>`;
+            <button class="awp-btn sm" data-acao="nova-empresa"><i class="fas fa-plus"></i> Nova empresa</button></div>
+            <div class="aws-lado"><div class="aws-grade-wrap"><table class="awc-tab"><thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Assinatura</th><th class="num">Mensalidade</th><th class="num">Usuários</th><th class="num">Em atraso</th><th>Teste até</th><th></th></tr></thead>
+            <tbody>${linhas || '<tr><td colspan="9"><div class="awc-vazio">Nenhuma empresa.</div></td></tr>'}</tbody></table></div>
+            <div class="aws-det">${ui.novo ? formNova() : sel ? detalheEmpresa(sel) : '<div class="awc-bloco l12"><div class="awc-vazio"><i class="fas fa-hand-pointer"></i>Escolha uma empresa para ver os detalhes e as ações.</div></div>'}</div></div>`;
+    }
+
+    function formNova() {
+        const planos = (ui.d.planos || []).length ? ui.d.planos : [{ id: 'essencial', nome: 'Essencial' }, { id: 'profissional', nome: 'Profissional' }, { id: 'corporativo', nome: 'Corporativo' }];
+        const c = ui.criada;
+        const campo = (id, rot, attrs) => `<div class="awp-campo"><label for="${id}">${rot}</label><input id="${id}" ${attrs || ''}></div>`;
+        return `<div class="awc-bloco l12"><div class="awc-bloco-cab"><i class="fas fa-building-circle-check"></i> Nova empresa</div><div class="awc-bloco-corpo" style="display:grid;gap:8px">
+            ${c ? `<div class="awp-msg ok">Empresa criada. Código da empresa: <b>${esc(c.slug)}</b> · administrador: <b>${esc(c.usuario)}</b> · ${esc(c.modalidade)} até ${dataBR(c.teste_ate)}. Passe o código, o usuário e a senha ao cliente.</div>` : ''}
+            <form id="awsNovaForm" autocomplete="off" style="display:grid;gap:8px">
+            ${campo('awsNEmpresa', 'Nome da empresa', 'required minlength="2" maxlength="120"')}
+            ${campo('awsNCnpj', 'CNPJ', 'required inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00"')}
+            ${campo('awsNSetor', 'Setor (opcional)', 'maxlength="80" placeholder="Ex.: alimentos, logística"')}
+            ${campo('awsNResp', 'Responsável', 'required minlength="3" maxlength="120"')}
+            ${campo('awsNEmail', 'E-mail do responsável', 'type="email" required')}
+            ${campo('awsNTel', 'Telefone (opcional)', 'maxlength="30"')}
+            <h3 style="font-size:13px;margin:6px 0 0">Primeiro administrador</h3>
+            ${campo('awsNUsuario', 'Usuário', 'required pattern="[A-Za-z0-9._-]{3,30}" placeholder="Ex.: admin"')}
+            ${campo('awsNSenha', 'Senha inicial', 'type="password" required minlength="8" autocomplete="new-password" placeholder="8+ caracteres, letras e números"')}
+            <div class="awc-acoes"><select id="awsNPlano" style="padding:6px">${planos.map(p => `<option value="${esc(p.id)}"${p.id === 'profissional' ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
+                <select id="awsNModal" style="padding:6px"><option value="teste">Teste grátis</option><option value="piloto">Piloto</option></select></div>
+            <p class="awc-nota">A empresa começa em teste, sem cobrança. O administrador aceita os termos de uso no primeiro acesso.</p>
+            <div class="awc-acoes"><button type="submit" class="awp-btn sm"><i class="fas fa-check"></i> Criar empresa</button><button type="button" class="awp-btn sec sm" data-acao="cancelar-nova">Fechar</button></div>
+            </form></div></div>`;
     }
 
     function detalheEmpresa(e) {
@@ -193,8 +217,12 @@
         raiz.addEventListener('click', async (e) => {
             const ab = e.target.closest('[data-aba]');
             if (ab) { ui.aba = ab.getAttribute('data-aba'); desenhar(); return; }
+            const btn = e.target.closest('[data-acao]');
+            if (btn && btn.getAttribute('data-acao') === 'nova-empresa') { ui.novo = true; ui.criada = null; desenhar(); const n = $('awsNEmpresa'); if (n) n.focus(); return; }
+            if (btn && btn.getAttribute('data-acao') === 'cancelar-nova') { ui.novo = false; ui.criada = null; desenhar(); return; }
+            if (btn && btn.getAttribute('data-acao') === 'entrar') { await entrarSuporte(btn.getAttribute('data-id')); return; }
             const tr = e.target.closest('tr[data-sel]');
-            if (tr) { ui.sel = tr.getAttribute('data-sel'); desenhar(); return; }
+            if (tr) { ui.sel = tr.getAttribute('data-sel'); ui.novo = false; desenhar(); return; }
             const ch = e.target.closest('tr[data-ch]');
             if (ch) { ui.selCh = Number(ch.getAttribute('data-ch')) || ch.getAttribute('data-ch'); desenhar(); return; }
             const b = e.target.closest('[data-acao]');
@@ -236,6 +264,17 @@
                 toast('Preços salvos.', 'ok'); recarregar();
             }
         });
+        raiz.addEventListener('submit', async (e) => {
+            if (e.target.id !== 'awsNovaForm') return;
+            e.preventDefault();
+            const v = (id) => ($(id) ? $(id).value.trim() : '');
+            const corpo = { acao: 'criar_empresa', empresa: v('awsNEmpresa'), cnpj: v('awsNCnpj'), setor: v('awsNSetor'), responsavel: v('awsNResp'),
+                email: v('awsNEmail'), telefone: v('awsNTel'), usuario: v('awsNUsuario'), senha: $('awsNSenha').value, plano: v('awsNPlano'), modalidade: v('awsNModal') };
+            const bt = e.target.querySelector('button[type="submit"]'); if (bt) bt.disabled = true;
+            const r = await acao(corpo);
+            if (bt) bt.disabled = false;
+            if (r && r.ok) { ui.criada = r; await carregar(); const nova = (ui.d.empresas || []).find(x => x.slug === r.slug); if (nova) ui.sel = nova.id; desenhar(); }
+        });
         raiz.addEventListener('change', async (e) => {
             const s = e.target.closest('select[data-lead]');
             if (!s) return;
@@ -243,6 +282,14 @@
             const r = await client().from('leads').update({ status: s.value, atualizado_em: new Date().toISOString() }).eq('id', Number(s.getAttribute('data-lead')));
             toast(r.error ? r.error.message : 'Etapa atualizada.', r.error ? 'err' : 'ok');
         });
+    }
+
+    async function entrarSuporte(tid) {
+        const emp = (ui.d.empresas || []).find(x => String(x.id) === String(tid));
+        const m = prompt('Entrar em ' + (emp ? emp.nome : 'empresa') + '. Motivo do acesso (fica registrado e visível para a empresa):', 'Atendimento ao cliente');
+        if (!m) return;
+        const r = await acao({ acao: 'suporte', tenant_id: tid, motivo: m });
+        if (r && r.url) { try { sessionStorage.setItem('aw_suporte', (r.url.split('suporte=')[1] || '')); } catch (er) { /* segue */ } location.href = r.url; }
     }
 
     async function recarregar() { await carregar(); desenhar(); }
@@ -254,6 +301,12 @@
         $('awsApp').innerHTML = '<div class="awc-vazio"><i class="fas fa-spinner fa-spin"></i>Carregando...</div>';
         await recarregar();
         const at = $('awsAtualizar'); if (at) at.addEventListener('click', recarregar);
+        const sair = $('awsSair');
+        if (sair) sair.addEventListener('click', async () => {
+            try { if (window.AWAuth && window.AWAuth.signOut) await window.AWAuth.signOut(); else if (client()) await client().auth.signOut(); } catch (e) { /* segue */ }
+            try { sessionStorage.clear(); } catch (e) { /* segue */ }
+            location.href = '/pages/login.html';
+        });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

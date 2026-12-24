@@ -40,7 +40,7 @@ export function slugDe(nome) {
         .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '') || 'empresa';
 }
 
-export function validarCadastro(b) {
+export function validarCadastro(b, { semAceites = false } = {}) {
     const e = [];
     const empresa = String(b.empresa || '').trim();
     if (empresa.length < 2) e.push('Informe o nome da empresa.');
@@ -54,17 +54,20 @@ export function validarCadastro(b) {
     if (!['essencial', 'profissional', 'corporativo'].includes(b.plano)) e.push('Escolha um plano.');
     if (!['teste', 'piloto'].includes(b.modalidade || 'teste')) e.push('Modalidade inválida.');
     const ac = b.aceites || {};
-    if (!DOCS.every(d => ac[d] === true)) e.push('É preciso aceitar os Termos de Uso, a Política de Privacidade e o Acordo de Tratamento de Dados.');
+    if (!semAceites && !DOCS.every(d => ac[d] === true)) e.push('É preciso aceitar os Termos de Uso, a Política de Privacidade e o Acordo de Tratamento de Dados.');
     return e;
 }
 
 // deps: { sb (service role), agora, enviar, ip, ua }
-export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarEmail, ip = null, ua = null } = {}) {
-    const erros = validarCadastro(b);
+// peloPainel: empresa criada pelo dono do sistema (painel). Os aceites ficam para
+// o administrador da empresa (não registra aceite em nome do cliente) e não há
+// limite por IP nem aviso ao comercial.
+export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarEmail, ip = null, ua = null, peloPainel = false } = {}) {
+    const erros = validarCadastro(b, { semAceites: peloPainel });
     if (erros.length) return { http: 400, erro: erros.join(' '), erros };
 
     // Limite simples contra abuso: 3 empresas por IP por hora
-    if (ip) {
+    if (ip && !peloPainel) {
         const desde = new Date(agora.getTime() - 3600000).toISOString();
         const r = await sb.from('termos_aceites').select('id', { count: 'exact', head: true }).eq('ip', ip).eq('origem', 'cadastro').gte('aceito_em', desde);
         if ((r.count || 0) >= 9) return { http: 429, erro: 'Muitos cadastros seguidos deste endereço. Tente mais tarde ou fale com o comercial.' };
@@ -101,7 +104,7 @@ export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarE
             marca: { nome }, teste_ate: testeAte,
             razao_social: String(b.razao_social || nome).trim().slice(0, 160), cnpj,
             email_contato: String(b.email).trim().toLowerCase(), telefone: String(b.telefone || '').slice(0, 30),
-            responsavel: String(b.responsavel).trim().slice(0, 120), setor_atuacao: String(b.setor || '').slice(0, 80), origem: 'cadastro'
+            responsavel: String(b.responsavel).trim().slice(0, 120), setor_atuacao: String(b.setor || '').slice(0, 80), origem: peloPainel ? 'painel' : 'cadastro'
         }).select('*').single();
         if (t.error) throw t.error;
         const tenant = t.data;
@@ -138,7 +141,8 @@ export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarE
         });
         if (a.error) throw a.error;
 
-        // 4. aceites
+        // 4. aceites (pelo painel: o administrador da empresa aceita depois)
+        if (!peloPainel) {
         const vers = (await sb.from('termos_versoes').select('documento, versao, publicado_em').eq('vigente', true)).data || [];
         const linhas = DOCS.map(d => {
             const v = vers.filter(x => x.documento === d).sort((x, y) => String(y.publicado_em).localeCompare(String(x.publicado_em)))[0];
@@ -147,11 +151,12 @@ export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarE
         });
         const ac = await sb.from('termos_aceites').insert(linhas);
         if (ac.error) throw ac.error;
+        }
 
         // 5. e-mails (não bloqueiam)
         await enviar({ tipo: 'boas_vindas', para: String(b.email).trim(), tenantId: tenant.id,
             dados: { nome: String(b.responsavel).trim(), empresa: nome, slug, usuario, teste_ate: testeAte, piloto } }, { sb }).catch(() => {});
-        if (process.env.COMERCIAL_EMAIL) {
+        if (process.env.COMERCIAL_EMAIL && !peloPainel) {
             await enviar({ tipo: 'lead_recebido', para: process.env.COMERCIAL_EMAIL, tenantId: tenant.id,
                 dados: { nome: b.responsavel, email: b.email, telefone: b.telefone, empresa: nome, interesse: piloto ? 'piloto (cadastro)' : 'teste (cadastro)' } }, { sb }).catch(() => {});
         }

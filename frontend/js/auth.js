@@ -446,11 +446,24 @@
 
     // Entra e devolve o usuário da sessão (ou lança erro com mensagem amigável).
     // empresa: código da empresa (opcional; vazio = empresa padrão).
-    async function signIn(username, password, empresa) {
-        const sep = separarEmpresa(username, empresa);
+    // Dono do sistema (tabela platform_admins). Sem a 004 ou sem linha: false.
+    async function ehDonoDoSistema(uid) {
+        try {
+            const r = await client().from('platform_admins').select('user_id').eq('user_id', uid).maybeSingle();
+            return !!(r && !r.error && r.data);
+        } catch (e) { return false; }
+    }
+
+    // opcoes.soDono: entrada pela tela do produto (sem empresa). Só o dono do
+    // sistema passa; qualquer outra conta sai e recebe o pedido do código da empresa.
+    async function signIn(username, password, empresa, opcoes) {
+        const soDono = !!(opcoes && opcoes.soDono);
+        const emailDireto = soDono && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(username || '').trim());
+        const sep = emailDireto ? { usuario: String(username).trim().toLowerCase(), empresa: '' } : separarEmpresa(username, empresa);
         const T = tenant();
         let dominio = EMAIL_DOMAIN;
-        if (T && typeof T.resolverLogin === 'function') {
+        if (emailDireto) { /* e-mail completo: entra com ele mesmo */ }
+        else if (T && typeof T.resolverLogin === 'function') {
             const info = await T.resolverLogin(sep.empresa);
             dominio = info.dominio || EMAIL_DOMAIN;
         } else if (sep.empresa && sep.empresa !== 'wilson') {
@@ -458,10 +471,31 @@
         }
 
         const { data, error } = await client().auth.signInWithPassword({
-            email: usernameToEmail(sep.usuario, dominio),
+            email: emailDireto ? sep.usuario : usernameToEmail(sep.usuario, dominio),
             password
         });
-        if (error) throw new Error(friendlyError(error));
+        if (error) {
+            if (soDono && !emailDireto) {
+                const er = new Error('Usuário ou senha inválidos. Se a sua conta é de uma empresa cliente, informe o código da empresa.');
+                er.code = 'precisa_empresa'; throw er;
+            }
+            throw new Error(friendlyError(error));
+        }
+
+        if (soDono) {
+            const dono = await ehDonoDoSistema(data.user.id);
+            if (!dono) {
+                try { await client().auth.signOut(); } catch (e) { /* segue */ }
+                const er = new Error('Informe o código da sua empresa.'); er.code = 'precisa_empresa'; throw er;
+            }
+            const perfilDono = await fetchProfile(data.user.id);
+            if (!perfilDono || !perfilDono.active) {
+                // Dono sem perfil em empresa: entra só no painel do sistema
+                await segundoFator();
+                sessionStorage.setItem('aw_dono_sistema', '1');
+                return { dono: true, semPerfil: true, username: sep.usuario };
+            }
+        }
 
         // Verificação em duas etapas: quem ativou o aplicativo autenticador
         // confirma o código ANTES de baixar os dados (o banco só libera com aal2).
@@ -493,6 +527,7 @@
 
         const user = buildSessionUser(profile, await fetchUsersBlob());
         sessionStorage.setItem('loggedInUser', JSON.stringify(user));
+        if (soDono) { sessionStorage.setItem('aw_dono_sistema', '1'); return Object.assign({ dono: true }, user); }
         return user;
     }
 
