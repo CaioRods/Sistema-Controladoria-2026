@@ -2,7 +2,7 @@
 
 # API pública e webhooks
 
-**Controladoria** · leitura dos dados da empresa por API e avisos automáticos por webhook
+**Solquio** · leitura dos dados da empresa por API e avisos automáticos por webhook
 
 ![versão](https://img.shields.io/badge/API-v1-2f6f4f) ![escopo](https://img.shields.io/badge/escopo-somente%20leitura-555) ![formato](https://img.shields.io/badge/OpenAPI-3.1-6b7280)
 

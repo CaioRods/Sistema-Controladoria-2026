@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Controladoria - API pública de leitura",
+    "title": "Solquio - API pública de leitura",
     "version": "1.0.0",
     "description": "Leitura dos dados da empresa dona do token. Paginação por cursor, ordem (atualizado_em, id). Webhooks: ver docs/API.md. Desenvolvido por Caio Victor Rodrigues."
   },

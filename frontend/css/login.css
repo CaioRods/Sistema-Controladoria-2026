@@ -50,7 +50,7 @@ body::after {
     border-radius: 15px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
     width: 350px;
-    border-top: 5px solid #D32F2F;
+    border-top: 5px solid var(--primary, #D32F2F);
 }
 
 .logo-img {
@@ -84,14 +84,14 @@ select {
 input:focus,
 select:focus {
     outline: none;
-    border-color: #D32F2F;
+    border-color: var(--primary, #D32F2F);
     background: #fff;
 }
 
 button {
     width: 100%;
     padding: 12px;
-    background-color: #D32F2F;
+    background-color: var(--primary, #D32F2F);
     border: none;
     border-radius: 6px;
     color: #fff;
@@ -110,7 +110,7 @@ button:hover {
 }
 
 .links a {
-    color: #D32F2F;
+    color: var(--primary, #D32F2F);
     text-decoration: none;
     cursor: pointer;
 }
@@ -163,7 +163,7 @@ button:hover {
 
 .fab-login:hover {
     transform: scale(1.1);
-    background: #D32F2F;
+    background: var(--primary, #D32F2F);
 }
 
 .account-item {

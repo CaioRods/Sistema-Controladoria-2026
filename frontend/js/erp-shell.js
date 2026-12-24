@@ -249,7 +249,7 @@ window.awInitials = function (u, fallback) {
         renderHome();
         if ($('bcModule')) $('bcModule').textContent = 'Início';
         if ($('pageTitle')) $('pageTitle').textContent = 'Página inicial';
-        document.title = `Início · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
+        document.title = `Início · ${MARCA() ? MARCA().sistema() : 'Solquio'}`;
         saveTabs();
         renderTabs();
     }
@@ -269,7 +269,7 @@ window.awInitials = function (u, fallback) {
         if (mod) mod.textContent = m ? m.group : 'Início';
         const pt = $('pageTitle');
         if (pt && m) pt.textContent = m.title;
-        if (m) document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
+        if (m) document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Solquio'}`;
     }
 
     // ---------------- Navegação ----------------

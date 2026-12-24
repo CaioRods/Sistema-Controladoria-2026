@@ -7,15 +7,15 @@
     <meta name="robots" content="noindex">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.1.0">
     <link rel="icon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
     <script src="../js/erp-observa.js?v=4.1.0"></script>
-    <script src="../js/erp-produto.js?v=1.0.0"></script>
+    <script src="../js/erp-produto.js?v=1.1.0"></script>
 </head>
 <body class="awp" data-pagina="conta">
     <header class="awp-top">
         <div class="awp-top-in">
-            <a class="awp-logo" href="/pages/home.html"><i class="fas fa-truck-ramp-box"></i><span data-produto>Controladoria</span></a>
+            <a class="awp-logo" href="/pages/home.html"><img src="/Imgs/produto/icone.svg" alt="" width="26" height="26" style="border-radius:6px;vertical-align:middle"><span data-produto>Solquio</span></a>
             <nav class="awp-nav" style="display:flex;position:static;flex-direction:row;padding:0;border:0;background:transparent">
                 <button class="awp-tema" id="awcTema" title="Tema claro/escuro" aria-label="Alternar tema"><i class="fas fa-moon"></i></button>
                 <a class="awp-btn sec sm" href="/pages/home.html"><i class="fas fa-arrow-left"></i> Voltar ao sistema</a>
@@ -42,8 +42,8 @@
             window.AWPublico.aplicarTema();
             pinta();
             b.addEventListener('click', function () { window.AWPublico.alternarTema(); pinta(); });
-            document.querySelectorAll('[data-produto]').forEach(function (el) { el.textContent = (window.AW_PRODUTO || {}).nome || 'Controladoria'; });
-            document.title = document.title.replace('{produto}', (window.AW_PRODUTO || {}).nome || 'Controladoria');
+            document.querySelectorAll('[data-produto]').forEach(function (el) { el.textContent = (window.AW_PRODUTO || {}).nome || 'Solquio'; });
+            document.title = document.title.replace('{produto}', (window.AW_PRODUTO || {}).nome || 'Solquio');
         })();
     </script>
 </body>

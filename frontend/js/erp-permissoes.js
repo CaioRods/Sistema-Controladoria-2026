@@ -446,7 +446,7 @@
             const st = await mfa.estado();
             // fator começado e não confirmado: remove para começar de novo
             for (const p of (st.pendentes || [])) { try { await m.unenroll({ factorId: p.id }); } catch (e) { /* segue */ } }
-            const r = await withTimeout(m.enroll({ factorType: 'totp', friendlyName: 'Controladoria ' + new Date().toISOString().slice(0, 10) }), 12000);
+            const r = await withTimeout(m.enroll({ factorType: 'totp', friendlyName: 'Solquio ' + new Date().toISOString().slice(0, 10) }), 12000);
             if (r.error) throw r.error;
             return { factorId: r.data.id, qr: r.data.totp && r.data.totp.qr_code, segredo: r.data.totp && r.data.totp.secret };
         },

@@ -154,7 +154,7 @@ export async function entregar(entrega, { enviar = enviarHttps, timeoutMs = TIME
   const corpo = typeof entrega.corpo === 'string' ? entrega.corpo : JSON.stringify(entrega.corpo || {});
   const cab = {
     'Content-Type': 'application/json; charset=utf-8',
-    'User-Agent': 'Controladoria-Webhooks/1.0',
+    'User-Agent': 'Solquio-Webhooks/1.0',
     'X-AW-Evento': String(entrega.tipo || ''),
     'X-AW-Entrega': String(entrega.id),
     'X-AW-Tentativa': String((Number(entrega.tentativas) || 0) + 1),

@@ -17,16 +17,20 @@
 
     // Fonte única: js/erp-produto.js (carregado antes). Isto é só a reserva.
     window.AW_PRODUTO = window.AW_PRODUTO || {
-        nome: 'Controladoria',
+        nome: 'Solquio',
         site: '',
         suporte: '',
         versao: window.AW_VERSAO || '4.1.0',
         // Domínio próprio -> empresa (o login já abre com a marca dela)
-        dominiosEmpresa: { 'controladoria-seven.vercel.app': 'wilson' }
+        dominiosEmpresa: {}
     };
     const P = window.AW_PRODUTO;
 
-    const COR_PADRAO = '#c2413b';
+    const COR_PADRAO = '#c2413b';           // vermelho da Wilson (o CSS já tem)
+    const COR_PRODUTO = '#e08a3c';          // laranja do Solquio
+    const LOGO_PRODUTO = '/Imgs/produto/icone.svg';
+    // Login: empresa escolhida na tela ({ slug, nome, marca }). Sem escolha = marca do produto.
+    let escolhaLogin = null;
     const CACHE = 'aw_marca_cache';
     const CHAVE = 'aw_marca';
     const html = document.documentElement;
@@ -141,25 +145,38 @@
             return v && typeof v === 'object' ? v : null;
         } catch (e) { return null; }
     }
+    // No login a empresa só vale quando vem no endereço (?empresa=, domínio próprio)
+    // ou quando a pessoa escolhe/digita na tela. Sem isso, a tela é do produto.
     function slugLogin() {
+        if (escolhaLogin) return escolhaLogin.slug;
         try {
             const q = new URLSearchParams(location.search).get('empresa');
             if (q && /^[a-z0-9-]{2,40}$/i.test(q)) return q.toLowerCase();
         } catch (e) { /* sem parâmetro */ }
         const d = P.dominiosEmpresa && P.dominiosEmpresa[location.hostname];
-        if (d) return d;
-        const c = lerCache();
-        return c && c.slug ? c.slug : '';
+        return d || '';
     }
 
     function resolver() {
         const t = window.AWTenant;
         let slug, nomeTenant = '', marcaTenant = null;
-        if (t && t.slug) { slug = String(t.slug).toLowerCase(); nomeTenant = t.nome || ''; marcaTenant = t.marca || null; }
-        else if (ehLogin()) slug = slugLogin();
+        if (ehLogin()) {
+            slug = slugLogin();
+            if (escolhaLogin) { nomeTenant = escolhaLogin.nome || ''; marcaTenant = escolhaLogin.marca || null; }
+        } else if (t && t.slug) { slug = String(t.slug).toLowerCase(); nomeTenant = t.nome || ''; marcaTenant = t.marca || null; }
         else slug = 'wilson';   // contrato: sem a migração 004 a empresa é a Wilson
 
         const ehWilson = slug === 'wilson';
+        if (!slug) {
+            // Marca do produto (login sem empresa escolhida)
+            return {
+                slug: '', ehWilson: false, campanhas: false, nome: '',
+                sistema: P.nome, sistemaCurto: P.nome,
+                frase: 'Pátio, pesagem, conferência e expedição com rastreio de ponta a ponta.',
+                cor: COR_PRODUTO, logoProprio: '', rodapeProprio: '', sistemaProprio: '', fraseProprio: '',
+                rodape: P.nome, logoClaro: LOGO_PRODUTO, logoEscuro: LOGO_PRODUTO, favicon: LOGO_PRODUTO
+            };
+        }
         const cache = lerCache();
         // No login não há tenant: usa o que este computador já viu dessa empresa
         const doCache = (!t || !t.slug) && cache && cache.slug === slug ? cache : null;
@@ -177,7 +194,7 @@
         const base = ehWilson ? WILSON : null;
         const nome = nomeProprio || txt(nomeTenant, 80) || (base ? base.nome : '');
         const sistema = sistemaProprio || (base ? base.sistema : P.nome);
-        const cor = corPropria || (base ? base.cor : COR_PADRAO);
+        const cor = corPropria || (base ? base.cor : COR_PRODUTO);
         return {
             slug: slug || '',
             ehWilson,
@@ -343,7 +360,7 @@
         // Título da aba
         const titulo = document.title || '';
         if (ehLogin()) document.title = 'Entrar · ' + m.sistema;
-        else if (!titulo || /^(Controladoria( AW)?)$/.test(titulo)) document.title = m.sistema;
+        else if (!titulo || /^(Controladoria( AW)?|Solquio)$/.test(titulo)) document.title = m.sistema;
         varrerTextos();
         atualizarArtes();
         html.classList.add('awm-pronta');
@@ -354,7 +371,7 @@
         html.setAttribute('data-aw-marca', atual.slug || 'produto');
         html.classList.toggle('awm-wilson', atual.campanhas);
         if (document.body) aplicarDom();
-        if (!ehLogin() || window.AWTenant) gravarCache(atual);
+        if (!ehLogin()) gravarCache(atual);
         try { document.dispatchEvent(new CustomEvent('aw:marca', { detail: api })); } catch (e) { /* navegador antigo */ }
         return atual;
     }
@@ -390,6 +407,11 @@
         rodapeImpressaoHtml: (extra) => `<div class="awm-print-foot" style="margin-top:14px;border-top:1px solid #ccc;padding-top:6px;font:11px Arial,Helvetica,sans-serif;color:#555">${esc(atual.rodape)}${extra ? ' · ' + esc(extra) : ''}</div>`,
         arte,
         aplicar,
+        // Login: empresa escolhida na tela (null = volta para a marca do produto)
+        escolherEmpresaLogin: (info) => {
+            escolhaLogin = info && info.slug ? { slug: String(info.slug).toLowerCase(), nome: info.nome || '', marca: info.marca || null } : null;
+            return aplicar();
+        },
         atual: () => Object.assign({}, atual)
     };
     window.AW = window.AW || {};
@@ -596,7 +618,7 @@
         $('awmPadrao').addEventListener('click', () => {
             $('awmNome').value = atual.ehWilson ? WILSON.nome : (window.AWTenant && window.AWTenant.nome) || '';
             $('awmSistema').value = '';
-            $('awmCor').value = atual.ehWilson ? WILSON.cor : COR_PADRAO;
+            $('awmCor').value = atual.ehWilson ? WILSON.cor : COR_PRODUTO;
             $('awmCorHex').value = $('awmCor').value;
             $('awmRodape').value = '';
             rascunhoLogo = '';

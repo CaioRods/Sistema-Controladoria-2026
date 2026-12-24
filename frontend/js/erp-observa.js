@@ -200,7 +200,7 @@
     // ---------------------------------------------------------------------
     // Versão na barra de status, manifest e service worker
     // ---------------------------------------------------------------------
-    function nomeProduto() { return (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria'; }
+    function nomeProduto() { return (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Solquio'; }
     function pintarVersao() {
         const alvo = document.getElementById('sbVersao');
         if (alvo) { alvo.textContent = nomeProduto() + ' v' + VERSAO; alvo.title = 'Versão do sistema'; return; }

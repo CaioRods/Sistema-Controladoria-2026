@@ -94,7 +94,7 @@ window.alert = function(message) {
             <div class="custom-alert-box">
                 <div class="custom-alert-header">
                     <img src="../Imgs/logo-sf.png" class="custom-alert-logo" alt="Logo">
-                    <span class="custom-alert-title">${String((window.AW && window.AW.marca && window.AW.marca.sistema()) || (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
+                    <span class="custom-alert-title">${String((window.AW && window.AW.marca && window.AW.marca.sistema()) || (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Solquio').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>
                     <button class="custom-alert-close" onclick="window.closeCustomAlert()"><i class="fas fa-times"></i></button>
                 </div>
                 <div class="custom-alert-body">

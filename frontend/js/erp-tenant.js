@@ -289,15 +289,20 @@
             return padrao;
         }
         let r;
+        // A empresa padrão é conhecida aqui: sem conexão ela continua reconhecida
+        const ehPadrao = !slug || slug === PADRAO.slug;
         try { r = await comTempo(c.rpc('tenant_publico', { p_slug: slug || null }), 10000); }
-        catch (e) { throw new Error('Sem conexão com o servidor. Verifique a internet.'); }
+        catch (e) { if (ehPadrao) return padrao; throw new Error('Sem conexão com o servidor. Verifique a internet.'); }
         if (r && r.error) {
             if (semFuncao(r.error)) {
                 migrado = false;
                 if (slug && slug !== PADRAO.slug) throw new Error('Empresa não encontrada. Confira o código da empresa.');
                 return padrao;
             }
-            if (/failed to fetch|network/i.test(String(r.error.message || ''))) throw new Error('Sem conexão com o servidor. Verifique a internet.');
+            if (/failed to fetch|network/i.test(String(r.error.message || ''))) {
+                if (ehPadrao) return padrao;
+                throw new Error('Sem conexão com o servidor. Verifique a internet.');
+            }
             throw new Error(r.error.message || 'Não foi possível encontrar a empresa.');
         }
         migrado = true;

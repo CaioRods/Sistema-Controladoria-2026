@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../../frontend/public/icons/app-192.png" width="72" alt="Controladoria">
+<img src="../../frontend/public/icons/app-192.png" width="72" alt="Solquio">
 
 # Manual · Portaria e pátio
 
@@ -43,6 +43,6 @@
 
 Desenvolvido por **Caio Victor Rodrigues** · [github.com/CaioRods](https://github.com/CaioRods)
 
-<sub>Controladoria · todos os direitos reservados</sub>
+<sub>Solquio · todos os direitos reservados</sub>
 
 </div>

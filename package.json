@@ -2,7 +2,7 @@
   "name": "controladoria",
   "version": "4.1.0",
   "private": true,
-  "description": "Controladoria — gestão de pátio, recebimento, conferência e setores da empresa (SaaS)",
+  "description": "Solquio — gestão de pátio, recebimento, conferência e setores da empresa (SaaS)",
   "main": "frontend/main.js",
   "engines": {
     "node": ">=20"
@@ -23,23 +23,23 @@
   },
   "build": {
     "appId": "br.com.controladoria.app",
-    "productName": "Controladoria",
+    "productName": "Solquio",
     "directories": {
       "output": "dist"
     },
     "win": {
       "target": "nsis",
-      "icon": "frontend/Imgs/logo.png"
+      "icon": "frontend/public/Imgs/produto/icone-512.png"
     },
     "mac": {
       "target": [
         "dmg",
         "zip"
       ],
-      "icon": "frontend/Imgs/logo-512.png"
+      "icon": "frontend/public/Imgs/produto/icone-512.png"
     },
     "dmg": {
-      "icon": "frontend/Imgs/logo-512.png"
+      "icon": "frontend/public/Imgs/produto/icone-512.png"
     },
     "files": [
       "package.json",

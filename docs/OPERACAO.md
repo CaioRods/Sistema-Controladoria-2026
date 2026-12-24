@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="../frontend/public/icons/app-192.png" width="88" alt="Controladoria">
+<img src="../frontend/public/icons/app-192.png" width="88" alt="Solquio">
 
-# Controladoria · Manual de Operação
+# Solquio · Manual de Operação
 
 **Deploy, variáveis de ambiente, banco, cópias de segurança, incidentes e implantação de clientes**
 
@@ -142,7 +142,7 @@ Modelo completo em [`.env.example`](../.env.example). Onde: **V** = Vercel (serv
 | `VITE_SUPABASE_ANON_KEY` | V, N | sim | `api/sankhya`, site | chave pública (o site hoje a lê de `frontend/js/config.js`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | V | sim | onboarding, billing, super, integracao, email | **segredo**; nunca no navegador nem no Git |
 | `APP_URL` | V | sim | e-mails, Asaas | endereço público do sistema |
-| `PRODUTO_NOME` | V | não | e-mails | padrão `Controladoria` |
+| `PRODUTO_NOME` | V | não | e-mails | padrão `Solquio` |
 | `SUPORTE_EMAIL` / `COMERCIAL_EMAIL` | V | sim | e-mails, aviso de empresa nova | |
 | `ASAAS_ENV` | V | sim | billing | `sandbox`, `producao` ou `simulado` |
 | `ASAAS_API_KEY` | V | sim (fora do simulado) | billing | **segredo** |
@@ -450,6 +450,6 @@ GitHub, Sentry — com dois administradores e 2FA ativo em todos.
 
 Desenvolvido por **Caio Victor Rodrigues** · [github.com/CaioRods](https://github.com/CaioRods)
 
-<sub>Controladoria · todos os direitos reservados</sub>
+<sub>Solquio · todos os direitos reservados</sub>
 
 </div>

@@ -439,7 +439,7 @@
             logo: safeUrl(m.logoUrl),
             cor: /^#[0-9a-f]{3,8}$/i.test(m.cor || '') ? m.cor : '#c2413b',
             rodape: m.rodape || '',
-            produto: prod.nome || 'Controladoria'
+            produto: prod.nome || 'Solquio'
         };
     }
     const PRINT_CSS = `

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="../frontend/public/icons/app-192.png" width="88" alt="Controladoria">
+<img src="../frontend/public/icons/app-192.png" width="88" alt="Solquio">
 
-# Controladoria · Como colocar no ar e começar a vender
+# Solquio · Como colocar no ar e começar a vender
 
 **Guia do dono, passo a passo: banco, Vercel, Asaas, dono do sistema, empresa nova e checklist de venda**
 
@@ -270,6 +270,6 @@ Cada empresa só vê os próprios dados (regra no banco). Usuários iguais em em
 
 Desenvolvido por **Caio Victor Rodrigues** · [github.com/CaioRods](https://github.com/CaioRods)
 
-<sub>Controladoria · todos os direitos reservados</sub>
+<sub>Solquio · todos os direitos reservados</sub>
 
 </div>

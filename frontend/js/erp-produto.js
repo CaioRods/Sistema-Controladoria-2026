@@ -10,11 +10,11 @@
     'use strict';
     if (window.AW_PRODUTO) return;
     window.AW_PRODUTO = {
-        nome: 'Controladoria',
+        nome: 'Solquio',
         site: '',
         suporte: '',
         versao: window.AW_VERSAO || '4.1.0',
         // Domínio próprio -> empresa (o login já abre com a marca dela)
-        dominiosEmpresa: { 'controladoria-seven.vercel.app': 'wilson' }
+        dominiosEmpresa: {}
     };
 })();

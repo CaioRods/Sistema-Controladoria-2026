@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../../frontend/public/icons/app-192.png" width="72" alt="Controladoria">
+<img src="../../frontend/public/icons/app-192.png" width="72" alt="Solquio">
 
 # Manual · Conferente
 
@@ -38,6 +38,6 @@ O modo campo (`/campo`) é para portaria, almoxarifado e manutenção. O mapa ce
 
 Desenvolvido por **Caio Victor Rodrigues** · [github.com/CaioRods](https://github.com/CaioRods)
 
-<sub>Controladoria · todos os direitos reservados</sub>
+<sub>Solquio · todos os direitos reservados</sub>
 
 </div>

@@ -11,7 +11,7 @@
 // =========================================================================
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const produto = () => process.env.PRODUTO_NOME || 'Controladoria';
+const produto = () => process.env.PRODUTO_NOME || 'Solquio';
 const suporte = () => process.env.SUPORTE_EMAIL || '';
 // Só links http(s): qualquer outra coisa vira vazio (sem "javascript:")
 const linkSeguro = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? String(u) : '');

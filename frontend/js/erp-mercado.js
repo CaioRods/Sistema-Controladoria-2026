@@ -112,7 +112,7 @@
             table{width:100%;border-collapse:collapse;margin-top:6px} td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}
             th{background:#f1f1f1} .num{text-align:right} .sign{display:flex;gap:30px;margin-top:46px} .sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
             .foot{margin-top:24px;color:#777;font-size:10px}
-        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Controladoria')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
+        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Solquio')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
         d.close();
         setTimeout(() => {
             try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Não foi possível imprimir.', 'danger'); }

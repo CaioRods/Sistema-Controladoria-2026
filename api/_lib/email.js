@@ -15,15 +15,15 @@ import { supabaseAdmin, emailValido, dinheiro } from '../billing/_comum.js';
 //     (HTML já com escape). São carregados com import() e podem não existir.
 //
 // Provedor por variável de ambiente:
-//   EMAIL_PROVEDOR=resend  + RESEND_API_KEY + EMAIL_REMETENTE ("Controladoria <nao-responda@seudominio.com.br>")
+//   EMAIL_PROVEDOR=resend  + RESEND_API_KEY + EMAIL_REMETENTE ("Solquio <nao-responda@seudominio.com.br>")
 //   Sem chave: o e-mail NÃO sai; fica só registrado em emails_enviados (status "registrado").
-// Outras: PRODUTO_NOME (padrão "Controladoria"), APP_URL, SUPORTE_EMAIL.
+// Outras: PRODUTO_NOME (padrão "Solquio"), APP_URL, SUPORTE_EMAIL.
 //
 // Desenvolvido por Caio Victor Rodrigues.
 // =========================================================================
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const produto = () => process.env.PRODUTO_NOME || 'Controladoria';
+const produto = () => process.env.PRODUTO_NOME || 'Solquio';
 const appUrl = () => String(process.env.APP_URL || 'https://controladoria-seven.vercel.app').replace(/\/$/, '');
 const suporte = () => process.env.SUPORTE_EMAIL || '';
 const dataBR = (iso) => { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ''; };

@@ -149,7 +149,7 @@
             .sign{display:flex;gap:30px;margin-top:40px} .sign div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
             .ok{color:#15803d;font-weight:700} .bad{color:#b91c1c;font-weight:700} img{max-width:48%;margin:4px;border:1px solid #ccc}
             .foot{margin-top:24px;color:#777;font-size:10px}
-        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Controladoria')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
+        </style></head><body>${MARCA() ? MARCA().cabecalhoImpressaoHtml({}) : ''}${inner}<div class="foot">${esc(MARCA() ? MARCA().rodapeImpressao() : 'Solquio')} · impresso em ${fmtDT(nowBR())} por ${esc(user())}</div></body></html>`);
         d.close();
         setTimeout(() => {
             try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Não foi possível imprimir.', 'danger'); }
@@ -1310,7 +1310,7 @@
         renderXTabs();
         if ($('bcModule')) $('bcModule').textContent = m.group;
         if ($('pageTitle')) $('pageTitle').textContent = m.title;
-        document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Controladoria'}`;
+        document.title = `${m.title} · ${MARCA() ? MARCA().sistema() : 'Solquio'}`;
         try { m.render(); } catch (e) { console.error('[Extras] tela ' + view, e); }
     }
 

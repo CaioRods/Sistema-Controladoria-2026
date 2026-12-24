@@ -10,7 +10,7 @@
 
 /* ---------- Variáveis (mesmas do erp.css, para as páginas avulsas) ---------- */
 body.awp {
-    --primary: #c2413b; --primary-hover: #a8352f; --primary-soft: #fbe9e7; --primary-ring: rgba(194, 65, 59, .18);
+    --primary: #a9561a; --primary-hover: #8e4714; --primary-soft: #fbebdd; --primary-ring: rgba(169, 86, 26, .18);
     --bg-body: #f3f5f8; --bg-card: #ffffff; --bg-input: #ffffff; --bg-subtle: #f8fafc; --bg-hover: #f1f5f9;
     --text-main: #1e293b; --text-muted: #64748b; --text-faint: #94a3b8;
     --border-color: #e2e8f0; --border-strong: #cbd5e1;

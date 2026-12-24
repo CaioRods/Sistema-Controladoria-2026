@@ -2,7 +2,7 @@
 
 # Acesso: senha, convite, Google/Microsoft e sessão
 
-**Controladoria** · guia de instalação do tópico ACESSO (rodada 4)
+**Solquio** · guia de instalação do tópico ACESSO (rodada 4)
 
 </div>
 

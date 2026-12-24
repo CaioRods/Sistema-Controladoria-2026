@@ -9,7 +9,7 @@
 // =========================================================================
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const produto = () => process.env.PRODUTO_NOME || 'Controladoria';
+const produto = () => process.env.PRODUTO_NOME || 'Solquio';
 const suporte = () => process.env.SUPORTE_EMAIL || '';
 const linkSeguro = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? String(u).replace(/\/$/, '') : '');
 // Horário de Brasília para o e-mail (o criado_em vem do banco em UTC)

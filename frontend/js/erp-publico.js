@@ -14,7 +14,7 @@
  * ===================================================================== */
 (function () {
     'use strict';
-    const P = window.AW_PRODUTO = window.AW_PRODUTO || { nome: 'Controladoria', site: '', suporte: '' };
+    const P = window.AW_PRODUTO = window.AW_PRODUTO || { nome: 'Solquio', site: '', suporte: '' };
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -81,7 +81,7 @@
             const ancora = (h) => naVenda ? h : '/pages/vendas.html' + h;
             top.className = 'awp-top';
             top.innerHTML = `<div class="awp-top-in">
-                <a class="awp-logo" href="/pages/vendas.html"><i class="fas fa-truck-ramp-box"></i><span data-produto></span></a>
+                <a class="awp-logo" href="/pages/vendas.html"><img src="/Imgs/produto/icone.svg" alt="" width="26" height="26" style="border-radius:6px;vertical-align:middle"><span data-produto></span></a>
                 <button class="awp-menu-btn" id="awpMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
                 <nav class="awp-nav" id="awpNav">
                     <a href="${ancora('#setores')}">Setores</a>

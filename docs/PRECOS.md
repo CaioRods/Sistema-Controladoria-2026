@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="../frontend/public/icons/app-192.png" width="88" alt="Controladoria">
+<img src="../frontend/public/icons/app-192.png" width="88" alt="Solquio">
 
-# Controladoria · Planos e Preços
+# Solquio · Planos e Preços
 
 **Pátio, balança, recebimento fiscal, conferência cega e os setores da empresa em um só sistema**
 
@@ -111,6 +111,6 @@ anexo e NFS-e com o contador).
 
 Desenvolvido por **Caio Victor Rodrigues** · [github.com/CaioRods](https://github.com/CaioRods)
 
-<sub>Controladoria · todos os direitos reservados</sub>
+<sub>Solquio · todos os direitos reservados</sub>
 
 </div>

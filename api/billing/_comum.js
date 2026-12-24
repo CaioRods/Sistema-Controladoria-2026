@@ -163,7 +163,7 @@ export function asaasClient({ apiKey = process.env.ASAAS_API_KEY, env = process.
     async function chamar(metodo, caminho, corpo) {
         const r = await fetchFn(base + caminho, {
             method: metodo,
-            headers: { 'Content-Type': 'application/json', 'access_token': apiKey, 'User-Agent': 'controladoria-saas' },
+            headers: { 'Content-Type': 'application/json', 'access_token': apiKey, 'User-Agent': 'solquio-saas' },
             body: corpo ? JSON.stringify(corpo) : undefined
         });
         const txt = await r.text();

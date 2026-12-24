@@ -26,7 +26,7 @@
     const dataHora = (v) => { const d = new Date(v); return isNaN(d) ? '---' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
     const bytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : (n || 0) + ' B';
     const client = () => window.supabaseClient || null;
-    const produto = () => (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Controladoria';
+    const produto = () => (window.AW_PRODUTO && window.AW_PRODUTO.nome) || 'Solquio';
     const comTempo = (p, ms) => Promise.race([Promise.resolve(p), new Promise((_, r) => setTimeout(() => r(new Error('o servidor não respondeu')), ms || 8000))]);
     const naHome = () => !!document.querySelector('main.content-area');
     const demoAtivo = () => /[?&]demo=1\b/.test(location.search) || !!(window.AWDemo && window.AWDemo.active);

@@ -7,15 +7,15 @@
     <meta name="robots" content="noindex, nofollow">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-conta.css?v=1.1.0">
     <link rel="icon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
     <script src="../js/erp-observa.js?v=4.1.0"></script>
-    <script src="../js/erp-produto.js?v=1.0.0"></script>
+    <script src="../js/erp-produto.js?v=1.1.0"></script>
 </head>
 <body class="awp" data-pagina="superadmin">
     <header class="awp-top">
         <div class="awp-top-in">
-            <a class="awp-logo" href="/pages/superadmin.html"><i class="fas fa-tower-observation"></i><span><span data-produto>Controladoria</span> · Painel do sistema</span></a>
+            <a class="awp-logo" href="/pages/superadmin.html"><img src="/Imgs/produto/icone.svg" alt="" width="26" height="26" style="border-radius:6px;vertical-align:middle"><span><span data-produto>Solquio</span> · Painel do sistema</span></a>
             <nav class="awp-nav" style="display:flex;position:static;flex-direction:row;padding:0;border:0;background:transparent">
                 <button class="awp-tema" id="awsTema" title="Tema claro/escuro" aria-label="Alternar tema"><i class="fas fa-moon"></i></button>
                 <button class="awp-btn sec sm" id="awsAtualizar"><i class="fas fa-rotate"></i> Atualizar</button>
@@ -42,8 +42,8 @@
             var pinta = function () { b.innerHTML = '<i class="fas ' + (document.body.classList.contains('dark-mode') ? 'fa-sun' : 'fa-moon') + '"></i>'; };
             pinta();
             b.addEventListener('click', function () { window.AWPublico.alternarTema(); pinta(); });
-            document.querySelectorAll('[data-produto]').forEach(function (el) { el.textContent = (window.AW_PRODUTO || {}).nome || 'Controladoria'; });
-            document.title = document.title.replace('{produto}', (window.AW_PRODUTO || {}).nome || 'Controladoria');
+            document.querySelectorAll('[data-produto]').forEach(function (el) { el.textContent = (window.AW_PRODUTO || {}).nome || 'Solquio'; });
+            document.title = document.title.replace('{produto}', (window.AW_PRODUTO || {}).nome || 'Solquio');
         })();
     </script>
 </body>

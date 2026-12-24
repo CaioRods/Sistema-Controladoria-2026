@@ -32,9 +32,23 @@ async function fazerLogin() {
     const userIn = document.getElementById('loginUser').value.trim();
     const passIn = document.getElementById('loginPass').value;
     const empIn = empresaAtual();
+    avisoLogin('');
 
     if (!userIn || !passIn) {
         alert('Preencha usuário e senha.');
+        return;
+    }
+
+    // A empresa é obrigatória (ou no formato usuario@empresa)
+    if (!empIn && userIn.indexOf('@') < 0) {
+        avisoLogin('Informe o código da sua empresa.', 'erro');
+        const ce = document.getElementById('loginEmpresa');
+        if (ce) ce.focus();
+        return;
+    }
+    if (empresaUi && empresaUi.input && !empresaUi.input.checkValidity()) {
+        avisoLogin(empresaUi.input.validationMessage || 'Empresa não encontrada. Confira o código da empresa.', 'erro');
+        empresaUi.input.focus();
         return;
     }
 
@@ -92,73 +106,95 @@ function montarEmpresaUi() {
     if (!T || !userField || document.getElementById('awEmpresaBox')) return;
     const label = document.querySelector('label[for="loginUser"]');
     const anchor = label || userField.closest('.auth-field') || userField;
+    const marca = () => window.AW && window.AW.marca;
 
     if (!document.getElementById('awEmpresaCss')) {
         const css = document.createElement('style');
         css.id = 'awEmpresaCss';
-        css.textContent = '.aw-emp{margin:0 0 10px;font-size:12px}'
-            + '.aw-emp-linha{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-muted,#6b6b6b)}'
-            + '.aw-emp-linha b{color:var(--text-main,inherit)}'
-            + '.aw-emp a{cursor:pointer;color:var(--soft-red,#c2413b);text-decoration:underline}'
-            + '.aw-emp-dica{display:block;margin-top:4px;color:var(--text-muted,#6b6b6b)}'
-            + 'body.dark-mode .aw-emp a{color:var(--soft-red,#d9645d)}';
+        css.textContent = '.aw-emp{margin:0 0 12px;font-size:12px}'
+            + '.aw-emp-status{display:block;min-height:16px;margin-top:4px;color:var(--text-muted,#6b6b6b)}'
+            + '.aw-emp-status b{color:var(--text-main,inherit)}'
+            + '.aw-emp-status.erro{color:#b91c1c}'
+            + '.aw-emp-recentes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--text-muted,#6b6b6b)}'
+            + '.aw-emp-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border-color,#d6d3d1);border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}'
+            + '.aw-emp-chip:hover,.aw-emp-chip:focus-visible{border-color:var(--primary,#a9561a);color:var(--text-main,inherit)}'
+            + 'body.dark-mode .aw-emp-status.erro{color:#f87171}';
         document.head.appendChild(css);
     }
 
     const box = document.createElement('div');
     box.id = 'awEmpresaBox';
     box.className = 'aw-emp';
-    box.innerHTML = '<div class="aw-emp-linha" id="awEmpresaLinha"></div>'
-        + '<div id="awEmpresaCampo" hidden>'
-        + '<label class="auth-label" for="loginEmpresa">Código da empresa</label>'
+    box.innerHTML = '<label class="auth-label" for="loginEmpresa">Empresa</label>'
         + '<div class="auth-field"><i class="fas fa-building"></i>'
-        + '<input type="text" id="loginEmpresa" placeholder="Ex.: minhaempresa" autocomplete="organization" autocapitalize="none" spellcheck="false" maxlength="40"></div>'
-        + '<small class="aw-emp-dica">Informado pela sua empresa. Deixe em branco para a empresa padrão.</small>'
-        + '</div>';
+        + '<input type="text" id="loginEmpresa" placeholder="Código da sua empresa" autocomplete="organization" autocapitalize="none" spellcheck="false" maxlength="40"></div>'
+        + '<small class="aw-emp-status" id="awEmpresaStatus" aria-live="polite"></small>'
+        + '<div class="aw-emp-recentes" id="awEmpresaRecentes" hidden></div>';
     anchor.parentNode.insertBefore(box, anchor);
 
-    const linha = box.querySelector('#awEmpresaLinha');
-    const campo = box.querySelector('#awEmpresaCampo');
     const input = box.querySelector('#loginEmpresa');
-    empresaUi = { box, linha, campo, input };
-    const travado = !!(T.slugTravado && T.slugTravado());
-    input.value = T.slugLogin() || '';
-    if (travado) input.readOnly = true;
+    const status = box.querySelector('#awEmpresaStatus');
+    const recentes = box.querySelector('#awEmpresaRecentes');
+    empresaUi = { box, input };
 
-    function mostrarLinha(nome) {
-        linha.textContent = '';
-        if (nome) {
-            const i = document.createElement('i'); i.className = 'fas fa-building';
-            const t = document.createElement('span'); t.textContent = 'Empresa: ';
-            const b = document.createElement('b'); b.textContent = nome;
-            t.appendChild(b);
-            linha.appendChild(i); linha.appendChild(t);
-        }
-        if (!travado) {
-            const a = document.createElement('a');
-            a.textContent = nome ? 'trocar' : 'Entrar em outra empresa';
-            a.onclick = () => { campo.hidden = false; a.remove(); input.focus(); input.select(); };
-            linha.appendChild(a);
-        }
+    // Código no endereço (?empresa= ou subdomínio) vem preenchido e travado
+    const travado = !!(T.slugTravado && T.slugTravado());
+    const lembrado = (T.slugLogin && T.slugLogin()) || '';
+    if (travado) { input.value = lembrado; input.readOnly = true; }
+
+    function mostrar(msg, nome, erro) {
+        status.textContent = '';
+        status.className = 'aw-emp-status' + (erro ? ' erro' : '');
+        if (nome) { status.appendChild(document.createTextNode('Empresa: ')); const b = document.createElement('b'); b.textContent = nome; status.appendChild(b); }
+        else if (msg) status.textContent = msg;
     }
 
-    async function conferirNome() {
+    // Empresa usada antes neste computador: aparece como atalho, não entra sozinha
+    if (!travado && lembrado) {
+        recentes.hidden = false;
+        recentes.appendChild(document.createTextNode('Usada antes:'));
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'aw-emp-chip';
+        chip.innerHTML = '<i class="fas fa-building"></i><span></span>';
+        chip.querySelector('span').textContent = lembrado;
+        chip.addEventListener('click', () => { input.value = lembrado; conferir(); userField.focus(); });
+        recentes.appendChild(chip);
+        T.resolverLogin(lembrado).then((info) => { if (info && info.nome) chip.querySelector('span').textContent = info.nome; }).catch(() => {});
+    }
+
+    let pedido = 0;
+    async function conferir() {
         const slug = input.value.trim().toLowerCase();
+        const meu = ++pedido;
         atualizarMetodos();
-        if (!slug) { mostrarLinha(''); return; }
+        if (!slug) {
+            input.setCustomValidity('');
+            mostrar('');
+            if (marca() && marca().escolherEmpresaLogin) marca().escolherEmpresaLogin(null);
+            return;
+        }
+        if (slug.length < 3) { mostrar(''); return; }
+        mostrar('Procurando a empresa...');
         try {
             const info = await T.resolverLogin(slug);
-            mostrarLinha(info.nome);
+            if (meu !== pedido) return;
             input.setCustomValidity('');
+            mostrar('', info.nome);
+            if (marca() && marca().escolherEmpresaLogin) marca().escolherEmpresaLogin({ slug: info.slug, nome: info.nome, marca: info.marca });
         } catch (e) {
-            mostrarLinha('');
-            campo.hidden = false;
+            if (meu !== pedido) return;
             input.setCustomValidity(e.message);
+            mostrar(e.message, '', true);
+            if (marca() && marca().escolherEmpresaLogin) marca().escolherEmpresaLogin(null);
         }
     }
-    input.addEventListener('change', conferirNome);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') fazerLogin(); });
-    conferirNome();
+    let espera = null;
+    input.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(conferir, 350); });
+    input.addEventListener('change', conferir);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); userField.focus(); } });
+    if (input.value) conferir();
+    else setTimeout(() => { try { input.focus(); } catch (e) { /* ignora */ } }, 50);
 }
 
 // --- AVISOS NA TELA ---
@@ -356,12 +392,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Opção de empresa: só aparece se o banco já tem várias empresas (004)
-    if (window.AWTenant && typeof window.AWTenant.multiempresaDisponivel === 'function') {
-        // código já conhecido (URL, subdomínio ou lembrado): mostra na hora
-        if (window.AWTenant.slugLogin()) montarEmpresaUi();
-        else window.AWTenant.multiempresaDisponivel().then(ok => { if (ok) montarEmpresaUi(); }).catch(() => {});
-    }
+    // Campo da empresa: sempre na tela. A tela abre com a marca do produto e só
+    // muda para a marca da empresa quando ela é escolhida ou digitada.
+    montarEmpresaUi();
 
     // Acesso (015): botões, formulários e as voltas dos links
     const fr = document.getElementById('formRecuperar');

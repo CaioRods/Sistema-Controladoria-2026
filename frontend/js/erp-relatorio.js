@@ -252,7 +252,7 @@
         const M = W.AWMarca || AW.marca || null;
         const t = W.AWTenant || {};
         const m = t.marca || {};
-        let nome = m.nome || t.nome || '', cor = '', rodape = m.rodape || '', logo = safeUrl(m.logoUrl), sistema = (W.AW_PRODUTO && W.AW_PRODUTO.nome) || 'Controladoria';
+        let nome = m.nome || t.nome || '', cor = '', rodape = m.rodape || '', logo = safeUrl(m.logoUrl), sistema = (W.AW_PRODUTO && W.AW_PRODUTO.nome) || 'Solquio';
         try {
             if (M) {
                 if (typeof M.nome === 'function') nome = M.nome() || nome;
