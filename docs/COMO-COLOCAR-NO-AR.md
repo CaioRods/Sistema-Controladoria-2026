@@ -146,7 +146,7 @@ Vercel > Project > Settings > **Environment Variables**. Gere os segredos com
 | `AW_SENTRY_DSN` | não | DSN do Sentry; entra sozinho no `config.js` durante o build |
 | `INTEGRACAO_CHAVE` | sim, para Sankhya por empresa | segredo aleatório; **guarde uma cópia fora da Vercel** |
 | `SUPABASE_JWT_SECRET` | não | acelera a conferência do login nas funções |
-| `APP_URL` | recomendada | `https://controladoria-seven.vercel.app` ou o domínio próprio |
+| `APP_URL` | recomendada | `https://solquio-sistem.vercel.app` ou o domínio próprio |
 | `ASAAS_ENV` | para cobrar | `sandbox` nos testes, `producao` quando valer |
 | `ASAAS_API_KEY` | para cobrar | chave da conta Asaas (começa com `$aact_`) |
 | `ASAAS_WEBHOOK_TOKEN` | para cobrar | segredo de 32+ caracteres, o **mesmo** digitado no webhook do Asaas |

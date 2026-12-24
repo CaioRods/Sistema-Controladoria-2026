@@ -27,7 +27,7 @@ mostra "Esta conta não está ligada a nenhum usuário. Peça ao administrador."
 
 1. **SQL**: rode `supabase/migrations/015_acesso.sql` no SQL Editor (depois da 014). Para desfazer:
    `supabase/rollback/015_desfazer.sql`.
-2. **Vercel**: confira `APP_URL` (ex.: `https://controladoria-seven.vercel.app`), `SUPABASE_SERVICE_ROLE_KEY` e o
+2. **Vercel**: confira `APP_URL` (ex.: `https://solquio-sistem.vercel.app`), `SUPABASE_SERVICE_ROLE_KEY` e o
    provedor de e-mail (`RESEND_API_KEY`, `EMAIL_REMETENTE`). Sem provedor, o convite e o "Esqueci a senha"
    ficam só registrados e o e-mail não sai.
 3. **Supabase > Authentication > URL Configuration**: em *Redirect URLs* acrescente `<APP_URL>/login` e

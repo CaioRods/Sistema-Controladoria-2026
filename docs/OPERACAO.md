@@ -56,7 +56,7 @@ Fluxo de uma gravação: tela -> `saveToServer` -> `erp-futuro.js` (gravação c
 
 | Ambiente | Endereço | Banco | Uso |
 |---|---|---|---|
-| Produção | domínio do produto (hoje `controladoria-seven.vercel.app`) | projeto Supabase de produção | clientes |
+| Produção | domínio do produto (hoje `solquio-sistem.vercel.app`) | projeto Supabase de produção | clientes |
 | Homologação | deploys de *Preview* da Vercel (cada branch/PR) | **projeto Supabase separado** (staging) | testar antes de publicar |
 | Local | `npm run dev` / prévia | staging ou Supabase local (`supabase start`) | desenvolvimento |
 

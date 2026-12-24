@@ -98,7 +98,7 @@ function appUrl(req, env) {
     const base = String(env.APP_URL || '').replace(/\/$/, '');
     if (base) return base;
     const host = String((req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '');
-    return /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? 'https://' + host : 'https://controladoria-seven.vercel.app';
+    return /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? 'https://' + host : 'https://solquio-sistem.vercel.app';
 }
 
 async function contarRecentes(sb, filtro, desdeIso) {

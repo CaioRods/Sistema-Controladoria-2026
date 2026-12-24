@@ -24,7 +24,7 @@ import { supabaseAdmin, emailValido, dinheiro } from '../billing/_comum.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const produto = () => process.env.PRODUTO_NOME || 'Solquio';
-const appUrl = () => String(process.env.APP_URL || 'https://controladoria-seven.vercel.app').replace(/\/$/, '');
+const appUrl = () => String(process.env.APP_URL || 'https://solquio-sistem.vercel.app').replace(/\/$/, '');
 const suporte = () => process.env.SUPORTE_EMAIL || '';
 const dataBR = (iso) => { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ''; };
 
