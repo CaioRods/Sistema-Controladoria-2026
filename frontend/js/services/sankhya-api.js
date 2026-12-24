@@ -41,6 +41,7 @@
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.erro || j.statusMessage || ('HTTP ' + r.status));
         if (j.status !== undefined && String(j.status) !== '1') {
+            if (j.erro) throw new Error(j.erro); // mensagem já traduzida pelo /api/sankhya
             let msg = j.statusMessage || 'Sankhya devolveu erro';
             try { if (/^[A-Za-z0-9+/=]+$/.test(msg) && msg.length > 16) msg = decodeURIComponent(escape(atob(msg))); } catch (e) { /* mensagem já é texto */ }
             throw new Error(msg);

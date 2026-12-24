@@ -20,7 +20,7 @@
     <!-- Marca da empresa (white-label): cor e textos antes de desenhar -->
     <script src="../js/erp-marca.js?v=1.1.0"></script>
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=4.2.0"></script>
+    <script src="../js/config.js?v=4.3.0"></script>
     <script src="../js/erp-tenant.js?v=1.1.0"></script>
     <script>
         if (!window.supabaseClient) {
@@ -44,6 +44,28 @@
             width: 100%;
             z-index: 99999;
         }
+
+        /* Acesso (rodada 4): esqueci a senha, Google/Microsoft, avisos */
+        .aw-esqueci { display: flex; justify-content: flex-end; margin: -8px 0 4px; font-size: 12.5px; }
+        .aw-esqueci a { color: var(--a-primary, #c2413b); font-weight: 600; cursor: pointer; text-decoration: none; }
+        .aw-esqueci a:hover { text-decoration: underline; }
+        .aw-login-aviso { margin: 0 0 14px; padding: 9px 11px; border-radius: 3px; font-size: 13px; line-height: 1.45;
+            background: #fff4e5; color: #6b3a00; border: 1px solid #e0a050; }
+        .aw-login-aviso.ok { background: #ecfdf3; color: #14532d; border-color: #86c79f; }
+        .aw-login-aviso.erro { background: #fdecec; color: #7a1d1a; border-color: #e3a3a0; }
+        .aw-oauth { margin-top: 16px; }
+        .aw-oauth-sep { display: flex; align-items: center; gap: 10px; color: var(--a-muted, #64748b); font-size: 12px; margin-bottom: 10px; }
+        .aw-oauth-sep::before, .aw-oauth-sep::after { content: ""; flex: 1; height: 1px; background: var(--a-border, #cbd5e1); }
+        .aw-oauth-btn { width: 100%; height: 40px; margin: 0 0 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
+            border: 1px solid var(--a-border, #cbd5e1); border-radius: 3px; background: #fff; color: var(--a-text, #1e293b);
+            font: inherit; font-weight: 600; cursor: pointer; }
+        .aw-oauth-btn:hover { background: #f8fafc; }
+        .aw-oauth-btn:focus-visible { outline: 2px solid var(--a-primary, #c2413b); outline-offset: 2px; }
+        .aw-oauth-btn:disabled { opacity: .7; cursor: wait; }
+        .overlay.aw-acesso-ov { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+        .aw-acesso-ov .auth-field input { width: 100%; box-sizing: border-box; }
+        .aw-acesso-msg { min-height: 18px; font-size: 13px; margin: 2px 0 10px; color: #7a1d1a; }
+        .aw-acesso-msg.ok { color: #14532d; }
     </style>
 </head>
 
@@ -109,6 +131,7 @@
                 <img src="/Imgs/produto/icone.svg" alt="" class="auth-card-logo" data-marca-logo="escuro">
                 <h2>Entrar no sistema</h2>
                 <p class="auth-hint">Use o usuário e a senha fornecidos pelo administrador do sistema.</p>
+                <div id="awLoginAviso" class="aw-login-aviso" role="status" hidden></div>
 
                 <label class="auth-label" for="loginUser">Usuário</label>
                 <div class="auth-field">
@@ -123,7 +146,16 @@
                     <button type="button" class="auth-eye" onclick="(function(b){const i=document.getElementById('loginPass');const s=i.type==='password';i.type=s?'text':'password';b.innerHTML=s?'<i class=&quot;fas fa-eye-slash&quot;></i>':'<i class=&quot;fas fa-eye&quot;></i>';})(this)" title="Mostrar/ocultar senha" aria-label="Mostrar ou ocultar senha"><i class="fas fa-eye"></i></button>
                 </div>
 
+                <div class="aw-esqueci"><a id="lnkEsqueci" onclick="abrirRecuperar()">Esqueci a senha</a></div>
+
                 <button id="btnEntrar" class="auth-submit" onclick="fazerLogin()">Entrar</button>
+
+                <!-- Google / Microsoft: só aparecem se a empresa ligou (migração 015) -->
+                <div id="awOauth" class="aw-oauth" hidden>
+                    <div class="aw-oauth-sep">ou</div>
+                    <button type="button" class="aw-oauth-btn" id="btnOauthGoogle" data-oauth="google" hidden><i class="fab fa-google"></i> Entrar com Google</button>
+                    <button type="button" class="aw-oauth-btn" id="btnOauthAzure" data-oauth="azure" hidden><i class="fab fa-microsoft"></i> Entrar com Microsoft</button>
+                </div>
 
                 <div class="links auth-links">
                     <span>Ainda não tem acesso?</span>
@@ -169,9 +201,51 @@
         </div>
     </div>
 
+    <!-- Esqueci a senha -->
+    <div id="modalRecuperar" class="overlay aw-acesso-ov">
+        <div class="modal-content auth-request" role="dialog" aria-modal="true" aria-labelledby="recTitulo">
+            <h3 id="recTitulo">Esqueci a senha</h3>
+            <p class="auth-hint">Informe o seu usuário. Se ele tiver um e-mail cadastrado, enviamos um link para criar uma senha nova. Sem e-mail cadastrado, peça ao administrador para trocar a senha.</p>
+            <form id="formRecuperar">
+                <label class="auth-label" for="recUser">Usuário</label>
+                <div class="auth-field"><i class="fas fa-user"></i>
+                    <input type="text" id="recUser" placeholder="Ex.: Balanca" autocomplete="username" maxlength="60" required>
+                </div>
+                <div class="aw-acesso-msg" id="recMsg" role="status"></div>
+                <div class="auth-actions">
+                    <button type="button" class="auth-btn-sec" onclick="fecharRecuperar()">Fechar</button>
+                    <button type="submit" class="auth-submit" id="btnRecuperar">Enviar link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Nova senha (volta do link do e-mail: ?redefinir=1) -->
+    <div id="modalNovaSenha" class="overlay aw-acesso-ov">
+        <div class="modal-content auth-request" role="dialog" aria-modal="true" aria-labelledby="nsTitulo">
+            <h3 id="nsTitulo">Criar senha nova</h3>
+            <p class="auth-hint" id="nsDica">Escolha a senha nova. Depois entre com o seu usuário e esta senha.</p>
+            <form id="formNovaSenha">
+                <label class="auth-label" for="nsSenha">Senha nova</label>
+                <div class="auth-field"><i class="fas fa-lock"></i>
+                    <input type="password" id="nsSenha" autocomplete="new-password" minlength="6" required>
+                </div>
+                <label class="auth-label" for="nsSenha2">Repita a senha</label>
+                <div class="auth-field"><i class="fas fa-lock"></i>
+                    <input type="password" id="nsSenha2" autocomplete="new-password" minlength="6" required>
+                </div>
+                <div class="aw-acesso-msg" id="nsMsg" role="status"></div>
+                <div class="auth-actions">
+                    <button type="button" class="auth-btn-sec" onclick="fecharNovaSenha()">Cancelar</button>
+                    <button type="submit" class="auth-submit" id="btnNovaSenha">Salvar senha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="../js/wilson-posts.js?v=4.8.0"></script>
-    <script src="../js/auth.js?v=4.2.0"></script>
-    <script src="../js/login.js?v=4.1.0"></script>
+    <script src="../js/auth.js?v=4.3.0"></script>
+    <script src="../js/login.js?v=4.2.0"></script>
     
     <script>
         // Lógica de Loading

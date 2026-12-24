@@ -1,5 +1,5 @@
 // Confere a sintaxe (node --check) de todo JavaScript do produto:
-// frontend/js (scripts clássicos e módulos), frontend/public/sw.js, api/ e tests/.
+// frontend/js (scripts clássicos e módulos), frontend/public/*.js (service workers), api/, scripts/ e tests/.
 // Uso: npm run check
 // Desenvolvido por Caio Victor Rodrigues.
 import { spawnSync } from 'node:child_process';
@@ -8,8 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pastas = ['frontend/js', 'api', 'tests'];
-const soltos = ['frontend/public/sw.js', 'frontend/main.js', 'vite.config.js'];
+const pastas = ['frontend/js', 'api', 'scripts', 'tests'];
+const soltos = ['frontend/public/sw.js', 'frontend/public/campo-sw.js', 'frontend/main.js', 'vite.config.js'];
 const IGNORAR = new Set(['node_modules', 'dist', 'backup', 'fixtures']);
 
 function listar(dir, out) {

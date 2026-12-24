@@ -29,14 +29,25 @@
           limites: { usuarios: 15, docas: 4, unidades: 1 }, suporte: 'Horário comercial (chat e e-mail)', sla: '99,5% de disponibilidade mensal', destaque: false, ordem: 1 },
         { id: 'profissional', nome: 'Profissional', descricao: 'Recebimento completo com docas, qualidade, divergências e integração Sankhya.', preco_mensal: 3490, preco_a_partir: false, preco_implantacao: 7500, preco_unidade_extra: 1900,
           limites: { usuarios: 50, docas: 12, unidades: 1 }, suporte: 'Prioritário: 1ª resposta em até 4 horas úteis', sla: '99,5% de disponibilidade mensal', destaque: true, ordem: 2 },
-        { id: 'corporativo', nome: 'Corporativo', descricao: 'Várias unidades, API, SSO e auditoria completa para grandes operações.', preco_mensal: 7900, preco_a_partir: true, preco_implantacao: 15000, preco_unidade_extra: 1500,
+        { id: 'corporativo', nome: 'Corporativo', descricao: 'Para grandes operações: limites maiores, suporte 24x7 e gerente de conta.', preco_mensal: 7900, preco_a_partir: true, preco_implantacao: 15000, preco_unidade_extra: 1500,
           limites: { usuarios: null, docas: null, unidades: 3 }, suporte: '24x7 para incidente crítico (1ª resposta em 1 hora) e gerente de conta', sla: '99,9% de disponibilidade mensal', destaque: false, ordem: 3 }
     ];
     const RECURSOS = {
         essencial: ['Portaria e pátio com fila e status', 'Pesagem de entrada e saída', 'Mapa cego (conferência sem ver a nota)', 'Importação de XML da NF-e', 'Cadastros, pedidos e carregamento', 'Relatórios e painel', 'Chat interno e avisos'],
         profissional: ['Tudo do Essencial', 'Agenda de docas e recebimento', 'Qualidade no recebimento e RNC', 'Divergências NF x conferido x pesado', 'Portaria de visitantes e prestadores', 'Chamados de manutenção e TI', 'Requisições, compras e expedição', 'Integração Sankhya e importação Excel'],
-        corporativo: ['Tudo do Profissional', 'Várias unidades com visão consolidada', 'API e webhooks para o seu ERP', 'Login único (SSO) e duas etapas', 'Trilha de auditoria completa', 'Modelos de impressão próprios', 'Ambiente de homologação']
+        // { t, breve }: recurso anunciado que ainda não está pronto ("em breve"; breve = chave do data-r4 ou true)
+        corporativo: ['Tudo do Profissional', 'Limites maiores de usuários e docas', 'Suporte 24x7 para incidente crítico', 'Gerente de conta',
+            { t: 'Modelos de impressão próprios', breve: true }, { t: 'Ambiente de homologação', breve: true },
+            { t: 'API de leitura e webhooks' }, { t: 'Login com Google ou Microsoft', breve: 'sso' }]
     };
+    // Texto antigo do plano Corporativo (006), trocado pela 014: não mostrar promessa que não existe
+    const DESC_CORP_ANTIGA = 'Várias unidades, API, SSO e auditoria completa para grandes operações.';
+    const DESC_CORP = 'Para grandes operações: limites maiores, suporte 24x7 e gerente de conta.';
+    const embreve = (r4) => `<span class="awp-embreve"${typeof r4 === 'string' ? ` data-r4="${esc(r4)}"` : ''}>em breve</span>`;
+    function itemRecurso(r) {
+        if (r && typeof r === 'object') return `<li><i class="fas fa-check"></i><span>${esc(r.t)}${r.breve ? ' ' + embreve(r.breve) : ''}</span></li>`;
+        return `<li><i class="fas fa-check"></i><span>${esc(r)}</span></li>`;
+    }
     let planosCache = null;
     async function carregarPlanos() {
         if (planosCache) return planosCache;
@@ -105,18 +116,18 @@
     function cartaoPlano(p, anual) {
         const mensal = Number(p.preco_mensal);
         const valor = anual ? Math.round(mensal * 10 / 12) : mensal;
-        const rec = (RECURSOS[p.id] || []).map(r => `<li><i class="fas fa-check"></i><span>${esc(r)}</span></li>`).join('');
+        const rec = (RECURSOS[p.id] || []).map(itemRecurso).join('');
         const corp = p.id === 'corporativo';
         return `<div class="awp-plano${p.destaque ? ' dest' : ''}">
             ${p.destaque ? '<span class="awp-plano-selo">Mais escolhido</span>' : ''}
             <h3>${esc(p.nome)}</h3>
-            <div class="awp-plano-desc">${esc(p.descricao || '')}</div>
+            <div class="awp-plano-desc">${esc(p.descricao === DESC_CORP_ANTIGA ? DESC_CORP : (p.descricao || ''))}</div>
             <div class="awp-preco-de">${p.preco_a_partir ? 'a partir de' : (anual ? `<s>${brl(mensal)}</s> no pagamento anual` : '&nbsp;')}</div>
             <div class="awp-preco">${brl(valor)}<small> /mês</small></div>
             <div class="awp-plano-lim">
                 <div><b>${esc(limTxt(p.limites && p.limites.usuarios, '').trim() || 'Ilimitados')}</b>usuários</div>
                 <div><b>${esc(p.limites && p.limites.docas != null ? p.limites.docas : 'Ilimitadas')}</b>docas</div>
-                <div><b>${esc(p.limites && p.limites.unidades != null ? p.limites.unidades : '-')}</b>${p.limites && p.limites.unidades > 1 ? 'unidades' : 'unidade'}</div>
+                <div><b>${esc(p.limites && p.limites.unidades != null ? p.limites.unidades : '-')}</b>${p.limites && p.limites.unidades > 1 ? 'unidades (contas separadas)' : 'unidade'}</div>
             </div>
             <ul>${rec}</ul>
             <div class="awp-plano-sla"><i class="fas fa-headset"></i> ${esc(p.suporte || '')}<br><i class="fas fa-signal"></i> ${esc(p.sla || '')}${p.preco_implantacao ? `<br><i class="fas fa-screwdriver-wrench"></i> Implantação ${p.preco_a_partir ? 'a partir de ' : ''}${brl(p.preco_implantacao)} (uma vez)` : ''}</div>
@@ -201,9 +212,53 @@
         return n;
     }
 
+    // Verificação contra robôs (Cloudflare Turnstile), só se o servidor tiver a chave.
+    // Chave pública: window.AW_TURNSTILE_SITE_KEY (config.js) ou GET /api/onboarding?acao=config.
+    const robo = { token: '', id: null, ativo: false };
+    async function chaveTurnstile() {
+        if (window.AW_TURNSTILE_SITE_KEY) return String(window.AW_TURNSTILE_SITE_KEY);
+        if (!/^https?:$/.test(location.protocol)) return '';
+        try {
+            const r = await comTempo(fetch('/api/onboarding?acao=config', { headers: { 'Accept': 'application/json' } }), 5000);
+            if (!r.ok) return '';
+            const j = await r.json().catch(() => ({}));
+            return typeof j.turnstile === 'string' ? j.turnstile : '';
+        } catch (e) { return ''; }
+    }
+    async function ligarTurnstile(f) {
+        const chave = await chaveTurnstile();
+        if (!chave || !/^[0-9A-Za-z_-]{10,100}$/.test(chave)) return;
+        const alvo = f.querySelector('.awp-armadilha');
+        if (!alvo) return;
+        const box = document.createElement('div');
+        box.id = 'cadRobo';
+        box.className = 'awp-campo';
+        box.innerHTML = '<label>Verificação</label><div id="cadRoboWidget"></div>';
+        alvo.parentNode.insertBefore(box, alvo);
+        robo.ativo = true;
+        const desenhar = () => {
+            if (!window.turnstile || robo.id != null) return;
+            robo.id = window.turnstile.render('#cadRoboWidget', {
+                sitekey: chave, language: 'pt-br',
+                theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+                callback: (t) => { robo.token = t; },
+                'expired-callback': () => { robo.token = ''; },
+                'error-callback': () => { robo.token = ''; }
+            });
+        };
+        if (window.turnstile) return desenhar();
+        const sc = document.createElement('script');
+        sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        sc.async = true; sc.defer = true;
+        sc.onload = desenhar;
+        sc.onerror = () => { box.innerHTML = '<div class="awp-msg erro">Não foi possível carregar a verificação contra robôs. Confira a conexão e recarregue a página.</div>'; };
+        document.head.appendChild(sc);
+    }
+
     async function iniciarCadastro() {
         const f = $('awpCad');
         if (!f) return;
+        ligarTurnstile(f);
         const planos = await carregarPlanos();
         const q = new URLSearchParams(location.search);
         const escolha = $('cadPlanos');
@@ -243,6 +298,7 @@
             }
             if (n === 3) {
                 if (!['termos', 'privacidade', 'dpa'].every(d => f.elements['ac_' + d].checked)) erros.push('Marque o aceite dos três documentos.');
+                if (robo.ativo && !robo.token) erros.push('Marque a verificação contra robôs.');
             }
             aviso(erros.join(' '));
             return !erros.length;
@@ -295,6 +351,7 @@
                 versoes: { termos: '2026-12-23', privacidade: '2026-12-23', dpa: '2026-12-23' },
                 site: val('site')
             };
+            if (robo.ativo) corpo.turnstile = robo.token;
             const btn = $('cadEnviar');
             btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Criando a empresa...';
             aviso('');
@@ -318,6 +375,7 @@
                 f.reset();
             } catch (err) {
                 aviso((err && err.message) || 'Falha ao criar a empresa.');
+                if (robo.ativo && window.turnstile && robo.id != null) { try { window.turnstile.reset(robo.id); } catch (e2) { /* segue */ } robo.token = ''; }
             } finally {
                 btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Criar empresa';
             }

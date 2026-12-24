@@ -19,7 +19,10 @@ const PAGINAS = [
     'pages/conta.html',
     'pages/superadmin.html',
     // setores (agente SETORES): painel público da fila do pátio / portaria
-    'pages/fila.html'
+    'pages/fila.html',
+    // rodada 4: celular no chão de fábrica (CAMPO) e situação do sistema (OPERACAO)
+    'pages/campo.html',
+    'pages/status.html'
 ];
 
 const input = {};

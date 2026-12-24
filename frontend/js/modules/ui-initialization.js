@@ -431,8 +431,35 @@ function limparSessaoLocal() {
     } catch (e) { /* sem armazenamento */ }
 }
 
+// Bancos locais (IndexedDB "aw-*") sem o AWAuth: apaga direto, sem esperar ninguém
+async function apagarBancosAw(exceto) {
+    try {
+        const idb = window.indexedDB;
+        if (!idb || typeof idb.databases !== 'function') return;
+        const lista = await Promise.race([idb.databases(), new Promise(r => setTimeout(() => r([]), 1500))]);
+        (lista || []).forEach(d => {
+            const n = d && d.name;
+            if (typeof n === 'string' && n.startsWith('aw-') && !(exceto && exceto(n))) { try { idb.deleteDatabase(n); } catch (e) { /* segue */ } }
+        });
+    } catch (e) { /* navegador sem a função */ }
+}
+
+let saindo = false;
 window.logout = async function() {
+    if (saindo) return;
+    saindo = true;
+    let motivo = 'sair';
+    try { if (sessionStorage.getItem('aw_saida_motivo') === 'expirou') motivo = 'sessao_vencida'; sessionStorage.removeItem('aw_saida_motivo'); } catch (e) { /* segue */ }
     try { if (window.AW && window.AW.chatServidor && typeof window.AW.chatServidor.parar === 'function') window.AW.chatServidor.parar(); } catch (e) { /* segue */ }
+    // 1. Avisa os módulos ('aw:sair'), espera até 2 s; os bancos "aw-*" saem depois
+    let limpeza = null;
+    if (window.AWAuth && typeof window.AWAuth.limparAoSair === 'function') {
+        try { limpeza = window.AWAuth.limparAoSair({ motivo }); await limpeza; } catch (e) { console.warn('[Sair] aviso aos módulos', e); }
+    } else {
+        try { document.dispatchEvent(new CustomEvent('aw:sair', { detail: { motivo, esperar() {}, manter() {} } })); } catch (e) { /* segue */ }
+        await apagarBancosAw();
+    }
+    // 2. Sai da sessão e tira os dados da empresa do navegador
     if (window.AWAuth) {
         await window.AWAuth.signOut();
     } else {
@@ -441,12 +468,54 @@ window.logout = async function() {
     }
     limparSessaoLocal();
     domCache.clear();
+    const extra = motivo === 'sessao_vencida' ? '?expirou=1' : '';
     if (window.location.protocol === 'file:') {
-        window.location.href = 'login.html'; 
+        window.location.href = 'login.html' + extra;
     } else {
-        window.location.href = '/login'; 
+        window.location.href = '/login' + extra;
     }
 };
+
+// Troca de empresa: avisa os módulos ('aw:sair') e apaga os bancos locais da
+// empresa anterior. Vale para o AWTenant.entrarEmpresa (dono do sistema) e
+// para qualquer troca percebida pelo evento 'aw:tenant' (ex.: voltar do suporte).
+(function vigiarTrocaDeEmpresa() {
+    const CHAVE = 'awAcessoEmpresa';  // sem "aw_": não entra na separação por empresa
+    let emTroca = false;
+    async function trocou(deSlug, paraId) {
+        if (emTroca) return;
+        emTroca = true;
+        const fica = (n) => !!paraId && n.indexOf(String(paraId)) >= 0;
+        try {
+            if (window.AWAuth && typeof window.AWAuth.limparAoSair === 'function') await window.AWAuth.limparAoSair({ motivo: 'trocar_empresa', exceto: fica });
+            else { try { document.dispatchEvent(new CustomEvent('aw:sair', { detail: { motivo: 'trocar_empresa', esperar() {}, manter() {} } })); } catch (e) { /* segue */ } await apagarBancosAw(fica); }
+        } catch (e) { console.warn('[Empresa] limpeza na troca', e); }
+        emTroca = false;
+    }
+    // Só confia na empresa que veio do servidor (com id): sem conexão o AWTenant
+    // cai na empresa padrão e isso NÃO é troca (não apaga a fila offline de ninguém).
+    function conferir(t) {
+        if (!t || !t.slug || !t.id) return;
+        let antes = null;
+        try { antes = localStorage.getItem(CHAVE); } catch (e) { /* segue */ }
+        try { localStorage.setItem(CHAVE, t.id); } catch (e) { /* segue */ }
+        if (antes && antes !== String(t.id)) trocou(antes, t.id);
+    }
+    function embrulhar() {
+        const T = window.AWTenant;
+        if (!T || typeof T.entrarEmpresa !== 'function' || T.entrarEmpresa.__awAcesso) return;
+        const original = T.entrarEmpresa;
+        const nova = async function (slug) {
+            await trocou(T.slug, null);
+            return original.apply(this, arguments);
+        };
+        nova.__awAcesso = true;
+        T.entrarEmpresa = nova;
+    }
+    document.addEventListener('aw:tenant', (e) => { embrulhar(); conferir(e && e.detail); });
+    embrulhar();
+    if (window.AWTenant && window.AWTenant.ready && typeof window.AWTenant.ready.then === 'function') window.AWTenant.ready.then(conferir).catch(() => {});
+})();
 
 /**
  * Fecha todos os menus de contexto

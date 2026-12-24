@@ -7,6 +7,7 @@
 //   AW.setores.tela(def)      -> tela padrão sx-* (filtro, barra, grade, rodapé)
 //                                registrada em AW.extras.views
 //   AW.setores.colecao(...)   -> coleção nova no AW.store (app_data)
+//   AW.setores.numero(nome)   -> Promise do próximo número (banco pela 011 ou maior + 1)
 //   AW.setores.valida         -> CPF, CNPJ (inclusive alfanumérico), placa
 //                                antiga e Mercosul, chave de NF-e, e-mail
 //   AW.setores.tpl(txt, dados)-> mini motor de modelos ({{a.b}} sempre escapado,
@@ -124,6 +125,18 @@
         if (hasStore() && AW.store.collections[name]) return AW.store.remove(name, id);
     }
     function proximoNumero(name) { return all(name).reduce((m, x) => Math.max(m, Number(x.numero) || 0), 0) + 1; }
+    // Número dado pelo banco (migração 011: dois computadores nunca recebem o
+    // mesmo). Sem a 011, na demonstração ou sem conexão: maior número + 1.
+    async function numero(name) {
+        const local = proximoNumero(name);
+        try {
+            if (AW.acao && typeof AW.acao.numero === 'function') {
+                const n = Math.floor(Number(await AW.acao.numero(name)));
+                if (n > 0) return Math.max(n, local);
+            }
+        } catch (e) { /* segue com o número local */ }
+        return local;
+    }
     function historico(item, texto) {
         item.historico = Array.isArray(item.historico) ? item.historico.slice() : [];
         item.historico.push({ em: nowBR(), por: user(), texto: String(texto || '').slice(0, 600) });
@@ -916,7 +929,7 @@
         // empresa e permissões
         modulo, podeGravar, pode, registrarPermissoes, bloqueioGravacao,
         // dados
-        colecao, all, get, upsert, remove, proximoNumero, historico, histHtml, cfg, setCfg,
+        colecao, all, get, upsert, remove, proximoNumero, numero, historico, histHtml, cfg, setCfg,
         // motores
         valida, onlyDigits, tpl, regras, qr: QR.svg, qrEncode: QR.encode,
         // saída

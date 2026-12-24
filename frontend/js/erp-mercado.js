@@ -818,8 +818,23 @@
             <div class="sub">${esc(MARCA() ? MARCA().nome() : '')} · Recebimento · ${fmtDate(today())}<br>Fornecedor: <b>${esc(f)}</b></div>
             <p>Na conferência dos itens abaixo encontramos diferença entre a nota fiscal e o que foi recebido. Pedimos a regularização conforme a decisão indicada.</p>
             <table><thead><tr><th>Data</th><th>NF</th><th>Produto</th><th class="num">Nota</th><th class="num">Recebido</th><th class="num">Diferença</th><th>Decisão</th><th>Obs.</th></tr></thead><tbody>${byF[f].map(x => `<tr><td>${fmtDate(x.data)}</td><td>${esc(x.nf || 'S/N')}</td><td>${esc(x.produto)}</td><td class="num">${fmtN(x.esperado)}${x.un === 'kg' ? ' kg' : ''}</td><td class="num">${fmtN(x.recebido)}${x.un === 'kg' ? ' kg' : ''}</td><td class="num">${x.dif > 0 ? '+' : ''}${fmtN(x.dif)}${x.un === 'kg' ? ' kg' : ''}</td><td>${esc(x.trat ? DEC[x.trat.decisao].t : 'Em análise')}</td><td>${esc((x.trat && x.trat.obs) || '')}</td></tr>`).join('')}</tbody></table>
+            ${alertasFiscaisHtml(byF[f])}
             <div class="sign"><div>Recebimento · ${esc(MARCA() ? MARCA().nome() : '')}</div><div>Ciente do fornecedor / transportador</div></div>`).join('');
         printHtml('Aviso de divergência', html);
+    }
+    // Alertas fiscais abertos das NF citadas no aviso (só aparece se houver)
+    function alertasFiscaisHtml(itens) {
+        if (!AW.fiscal) return '';
+        const nfs = new Set(itens.map(x => String(parseInt(x.nf, 10))).filter(n => n && n !== 'NaN'));
+        if (!nfs.size) return '';
+        const notas = (AW.store && AW.store.collections && AW.store.collections.nfe ? AW.store.all('nfe') : arr('nfeData'))
+            .filter(n => n && nfs.has(String(parseInt(n.numero, 10))) && Array.isArray(n.fiscalAlertas));
+        const linhas = [];
+        notas.forEach(n => n.fiscalAlertas.filter(a => a && !a.resolvido).forEach(a => linhas.push(`<tr><td>${esc(n.numero)}</td><td>${esc(a.gravidade === 'alta' ? 'Alta' : a.gravidade === 'media' ? 'Média' : 'Baixa')}</td><td>${a.item == null ? '---' : esc(a.item)}</td><td>${esc(a.mensagem)}</td></tr>`)));
+        if (!linhas.length) return '';
+        return `<h2 style="font-size:13px;margin:14px 0 4px">Alertas fiscais da conferência da nota</h2>
+            <p style="font-size:11px">Apontamentos para conferência; não substituem a análise fiscal.</p>
+            <table><thead><tr><th>NF</th><th>Gravidade</th><th>Item</th><th>Alerta</th></tr></thead><tbody>${linhas.join('')}</tbody></table>`;
     }
     function bindDiv(v) {
         const apply = () => {

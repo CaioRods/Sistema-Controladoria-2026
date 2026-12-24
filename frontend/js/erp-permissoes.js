@@ -45,7 +45,8 @@
         assinar: 'Assinar', lancar: 'Lançar', desbloquear: 'Liberar edição', tratar: 'Tratar divergência',
         aprovar: 'Aprovar', exportar: 'Exportar', integrar: 'Enviar ao ERP', enviar: 'Enviar',
         abrir: 'Abrir', atender: 'Atender', configurar: 'Configurar', registrar: 'Registrar', solicitar: 'Solicitar',
-        inspecionar: 'Inspecionar', baixar: 'Dar baixa', autorizar: 'Autorizar'
+        inspecionar: 'Inspecionar', baixar: 'Dar baixa', autorizar: 'Autorizar',
+        inventariar: 'Inventariar', aprovar_ajuste: 'Aprovar ajuste'
     };
     const MODULOS = [
         { id: 'patio',        nome: 'Pátio',                 grupo: 'Logística',     acoes: ['ver', 'criar', 'editar', 'mover', 'liberar', 'excluir'] },
@@ -58,6 +59,8 @@
         { id: 'chamados',     nome: 'Chamados e OS',         grupo: 'Setores',       acoes: ['ver', 'criar', 'editar', 'aprovar', 'excluir'] },
         { id: 'requisicoes',  nome: 'Requisições',           grupo: 'Setores',       acoes: ['ver', 'criar', 'editar', 'aprovar', 'excluir'] },
         { id: 'compras',      nome: 'Compras',               grupo: 'Setores',       acoes: ['ver', 'criar', 'aprovar'] },
+        // Estoque (migrações 009 e 011): sem perfil com estoque.*, vale quem atende requisição (igual ao banco)
+        { id: 'estoque',      nome: 'Estoque e inventário',  grupo: 'Setores',       acoes: ['ver', 'inventariar', 'aprovar_ajuste'] },
         { id: 'expedicao',    nome: 'Expedição',             grupo: 'Setores',       acoes: ['ver', 'criar', 'editar', 'excluir'] },
         { id: 'manutencao',   nome: 'Manutenção',            grupo: 'Setores',       acoes: ['ver', 'criar', 'editar', 'excluir'] },
         { id: 'financeiro',   nome: 'Financeiro',            grupo: 'Gestão',        acoes: ['ver', 'aprovar', 'exportar'] },
@@ -151,7 +154,7 @@
     const MODULO_PLANO = {
         patio: ['patio'], mapas: ['mapas'], pesagem: ['pesagem'], carregamento: ['carregamento'],
         recebimento: ['portal-xml', 'pedidos', 'agenda', 'docas'], portaria: ['portaria'], qualidade: ['qualidade'],
-        chamados: ['chamados'], requisicoes: ['requisicoes'], compras: ['requisicoes', 'pedidos'], expedicao: ['expedicao'],
+        chamados: ['chamados'], requisicoes: ['requisicoes'], compras: ['requisicoes', 'pedidos'], estoque: ['requisicoes', 'estoque'], expedicao: ['expedicao'],
         manutencao: ['chamados'], financeiro: ['relatorios'], cadastros: ['cadastros'], produtos: ['produtos'],
         relatorios: ['relatorios', 'indicadores'], dashboard: ['dashboard'], notificacoes: ['notificacoes'], chat: ['chat'],
         usuarios: ['admin']

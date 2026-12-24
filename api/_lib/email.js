@@ -1,15 +1,18 @@
-import { supabaseAdmin, contexto, lerCorpo, erro, emailValido, dinheiro } from './billing/_comum.js';
+import { supabaseAdmin, emailValido, dinheiro } from '../billing/_comum.js';
 
 // =========================================================================
-// E-mails transacionais do SaaS
+// E-mails transacionais do SaaS (biblioteca; NÃO é rota: a pasta "_lib"
+// não vira função na Vercel)
 //
-// Uso interno (outras funções): import { enviarEmail } from './email.js'
+// Uso (outras funções):
+//   import { enviarEmail } from '../_lib/email.js'
 //   await enviarEmail({ tipo: 'boas_vindas', para, dados, tenantId })
 //
-// POST /api/email  (Authorization: Bearer <JWT do Supabase>)
-//   Só o administrador da empresa, e só o modelo "convite":
-//   { "tipo": "convite", "para": "pessoa@empresa.com", "nome": "Ana", "usuario": "ana" }
-//   (limite de 50 convites por empresa por dia)
+// Modelos:
+//   - os do comercial ficam aqui (MODELOS, formato { assunto, linhas, botao });
+//   - os de outros tópicos ficam em ./email-modelos/<topico>.js, que exportam
+//     `modelos = { '<tipo>': (dados) => ({ assunto, html, texto }) }`
+//     (HTML já com escape). São carregados com import() e podem não existir.
 //
 // Provedor por variável de ambiente:
 //   EMAIL_PROVEDOR=resend  + RESEND_API_KEY + EMAIL_REMETENTE ("Controladoria <nao-responda@seudominio.com.br>")
@@ -80,10 +83,67 @@ const MODELOS = {
         assunto: `Novo pedido de ${d.interesse || 'demonstração'}: ${d.empresa || ''}`,
         linhas: [`${d.nome || ''} (${d.email || ''}, ${d.telefone || 'sem telefone'}) da empresa ${d.empresa || ''} pediu ${d.interesse || 'demonstração'}.`, d.mensagem || ''],
         botao: { texto: 'Abrir painel', url: appUrl() + '/pages/superadmin.html' }
+    }),
+    cancelamento_confirmado: (d) => ({
+        assunto: `Cancelamento da assinatura confirmado — ${produto()}`,
+        linhas: [`A assinatura da empresa ${d.empresa || ''} foi cancelada${d.por ? ' por ' + d.por : ''}.`,
+            d.fim_em ? `O acesso continua normal até ${dataBR(d.fim_em)}. Depois disso o sistema fica em somente leitura: dá para consultar e exportar os dados.` : 'O sistema fica em somente leitura: dá para consultar e exportar os dados.',
+            'Nenhuma nova cobrança será gerada. Para voltar, basta assinar de novo na área "Minha assinatura".'],
+        botao: { texto: 'Minha assinatura', url: appUrl() + '/pages/conta.html' }
+    }),
+    assinatura_encerrada: (d) => ({
+        assunto: `Assinatura encerrada — ${produto()}`,
+        linhas: [`O ciclo pago da empresa ${d.empresa || ''} terminou e a assinatura estava cancelada. O sistema agora está em somente leitura.`,
+            'Os dados continuam guardados: dá para consultar e exportar. Para voltar a gravar, assine de novo na área "Minha assinatura".'],
+        botao: { texto: 'Minha assinatura', url: appUrl() + '/pages/conta.html' }
+    }),
+    exclusao_agendada: (d) => ({
+        assunto: `Exclusão dos dados agendada para ${dataBR(d.exclusao_em)} — ${produto()}`,
+        linhas: [`Recebemos o pedido de exclusão dos dados da empresa ${d.empresa || ''}${d.por ? ', feito por ' + d.por : ''}.`,
+            `Os dados serão apagados de forma definitiva em ${dataBR(d.exclusao_em)}. Até lá, exporte tudo o que precisar na área "Minha assinatura".`,
+            'Se o pedido foi um engano, o administrador da empresa pode cancelar a exclusão na mesma tela até essa data.',
+            'Ficam guardados apenas os registros exigidos por lei: faturas, assinatura, avisos de cobrança e os aceites dos termos.'],
+        botao: { texto: 'Exportar ou cancelar', url: appUrl() + '/pages/conta.html' }
+    }),
+    exclusao_cancelada: (d) => ({
+        assunto: `Exclusão dos dados cancelada — ${produto()}`,
+        linhas: [`O pedido de exclusão dos dados da empresa ${d.empresa || ''} foi cancelado${d.por ? ' por ' + d.por : ''}. Nada foi apagado.`],
+        botao: { texto: 'Entrar no sistema', url: appUrl() + '/login' }
+    }),
+    empresa_excluida: (d) => ({
+        assunto: `Dados da empresa excluídos — ${produto()}`,
+        linhas: [`Os dados da empresa ${d.empresa || ''} foram excluídos de forma definitiva em ${dataBR(d.excluida_em)}, como pedido.`,
+            'Guardamos apenas o mínimo exigido por lei (faturas, assinatura, avisos de cobrança e aceites dos termos). As cópias de segurança expiram no ciclo normal de 30 dias.']
     })
 };
 
+// --------------------------------------------- modelos de outros tópicos
+// Arquivos opcionais em ./email-modelos/: cada um exporta `modelos`.
+export const MODELOS_EXTRAS_ARQUIVOS = ['acesso', 'avisos'];
+let _extras = null;
+export async function carregarModelos({ recarregar = false } = {}) {
+    if (_extras && !recarregar) return _extras;
+    const todos = {};
+    for (const nome of MODELOS_EXTRAS_ARQUIVOS) {
+        try {
+            const m = await import('./email-modelos/' + nome + '.js');
+            if (m && m.modelos && typeof m.modelos === 'object') Object.assign(todos, m.modelos);
+        } catch (e) { /* o tópico ainda não criou o arquivo: segue sem ele */ }
+    }
+    _extras = todos;
+    return _extras;
+}
+export function tiposDeEmail() { return Object.keys(Object.assign({}, MODELOS, _extras || {})); }
+
+// Modelo de outro tópico (já carregado por carregarModelos) devolve
+// { assunto, html, texto } pronto; os do comercial passam pela moldura abaixo.
 export function montarEmail(tipo, dados) {
+    const x = _extras && _extras[tipo];
+    if (typeof x === 'function') {
+        const r = x(dados || {}) || {};
+        if (!r.assunto || (!r.html && !r.texto)) throw new Error('Modelo de e-mail incompleto: ' + tipo);
+        return { assunto: String(r.assunto), html: r.html || ('<pre>' + esc(r.texto) + '</pre>'), texto: r.texto || '' };
+    }
     const m = MODELOS[tipo];
     if (!m) throw new Error('Modelo de e-mail desconhecido: ' + tipo);
     const c = m(dados || {});
@@ -107,6 +167,7 @@ export async function enviarEmail({ tipo, para, dados, tenantId = null }, { sb =
     let status = 'registrado', provedor = null, provedorId = null, falha = null, assunto = null;
     try {
         if (!emailValido(para)) throw new Error('destinatário inválido');
+        await carregarModelos();
         const m = montarEmail(tipo, dados);
         assunto = m.assunto;
         const prov = String(env.EMAIL_PROVEDOR || (env.RESEND_API_KEY ? 'resend' : '')).toLowerCase();
@@ -133,23 +194,4 @@ export async function enviarEmail({ tipo, para, dados, tenantId = null }, { sb =
         } catch (e) { /* registro é melhor esforço */ }
     }
     return { status, erro: falha };
-}
-
-export default async function handler(req, res) {
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.method !== 'POST') return erro(res, 405, 'Use POST.');
-    const sb = supabaseAdmin();
-    if (!sb) return erro(res, 503, 'Servidor sem as variáveis do Supabase.');
-    const ctx = await contexto(req, sb);
-    if (!ctx || !ctx.user) return erro(res, 401, 'Entre no sistema.');
-    if (!ctx.isAdmin || !ctx.tenant) return erro(res, 403, 'Só o administrador da empresa envia convites.');
-    const b = lerCorpo(req);
-    if (b.tipo !== 'convite') return erro(res, 400, 'Só o modelo "convite" pode ser enviado por aqui.');
-    if (!emailValido(b.para)) return erro(res, 400, 'E-mail inválido.');
-    const desde = new Date(Date.now() - 86400000).toISOString();
-    const n = await sb.from('emails_enviados').select('id', { count: 'exact', head: true }).eq('tenant_id', ctx.tenant.id).eq('tipo', 'convite').gte('criado_em', desde);
-    if ((n.count || 0) >= 50) return erro(res, 429, 'Limite de 50 convites por dia atingido.');
-    const r = await enviarEmail({ tipo: 'convite', para: String(b.para).trim(), tenantId: ctx.tenant.id,
-        dados: { nome: String(b.nome || '').slice(0, 120), usuario: String(b.usuario || '').slice(0, 60), empresa: ctx.tenant.nome, slug: ctx.tenant.slug } }, { sb });
-    return res.status(r.status === 'erro' ? 502 : 200).json({ ok: r.status !== 'erro', status: r.status, erro: r.erro || undefined });
 }

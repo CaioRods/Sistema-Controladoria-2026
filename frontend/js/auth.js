@@ -13,11 +13,23 @@
 //  na tela de login, do endereço (?empresa= ou subdomínio) ou da lembrada
 //  neste computador (ver js/erp-tenant.js). Sem código = empresa padrão
 //  (Wilson), com o domínio de sempre: ninguém da Wilson precisa mudar nada.
+//
+//  Acesso (migração 015, rodada 4): "Esqueci a senha" (link no e-mail de
+//  contato, via /api/usuarios), nova senha ao voltar do link, Google e
+//  Microsoft só para quem já é usuário (identidade ligada antes), registro
+//  das entradas, prazo da sessão sem uso e evento 'aw:sair' antes de sair.
+//  Sem a 015 tudo continua só com usuário e senha, como antes.
 // =====================================================================
 
 (function () {
     const EMAIL_DOMAIN = 'controladoria-aw.local';
     const MIN_PASSWORD = 6;
+    // Último uso do sistema neste navegador: { t: ms, h: horas da empresa }.
+    // Nome sem "aw_" de propósito: não entra na separação por empresa do erp-tenant.
+    const USO_KEY = 'awAcessoUso';
+    const ACESSO_SS = 'aw_acesso';
+    const ERRO_SEM_PERFIL = 'Esta conta não está ligada a nenhum usuário. Peça ao administrador.';
+    const PROVEDORES = { google: 'Google', azure: 'Microsoft' };
 
     function client() {
         if (!window.supabaseClient) throw new Error('Supabase não configurado.');
@@ -81,7 +93,285 @@
         if (/same.*password|should be different/i.test(msg)) return 'A nova senha precisa ser diferente da atual.';
         if (/failed to fetch|network/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet.';
         if (/somente leitura/i.test(msg)) return 'Esta empresa está em modo somente leitura (assinatura pendente). Fale com o responsável pela assinatura.';
+        if (/signups? not allowed|signup is disabled|user not found|identity.*not.*linked/i.test(msg)) return ERRO_SEM_PERFIL;
+        if (/identity is already linked|already linked to another user/i.test(msg)) return 'Esta conta do Google ou da Microsoft já está ligada a outro usuário.';
+        if (/manual linking is disabled/i.test(msg)) return 'Ligar contas do Google ou da Microsoft ainda não está liberado neste servidor. Fale com o suporte.';
+        if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Este tipo de entrada não está liberado neste servidor. Fale com o suporte.';
+        if (/expired|invalid.*(token|link)|otp/i.test(msg)) return 'O link venceu ou já foi usado. Peça outro em "Esqueci a senha".';
         return msg;
+    }
+
+    // Função ou tabela da migração ainda não existe no banco
+    const semFuncao = (e) => !!e && (e.code === 'PGRST202' || e.code === '42883' || e.code === 'PGRST205' || e.code === '42P01' || e.status === 404
+        || /could not find the function|function .* does not exist|schema cache/i.test(String(e.message || '')));
+    const comTempo = (p, ms) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), ms))]);
+    const isDemo = () => !!(window.AWDemo && window.AWDemo.active);
+
+    // ------------------------------------------------------------------
+    // Prazo da sessão sem uso (tenants.sessao_horas, 015)
+    // ------------------------------------------------------------------
+    function lerUso() {
+        try { const r = JSON.parse(localStorage.getItem(USO_KEY) || 'null'); return r && typeof r.t === 'number' ? r : null; } catch (e) { return null; }
+    }
+    // horas: undefined = mantém o prazo já guardado; 0/null = sem prazo
+    function marcarUso(horas) {
+        try {
+            const r = lerUso() || {};
+            if (horas !== undefined) r.h = Number(horas) > 0 ? Number(horas) : 0;
+            r.t = Date.now();
+            localStorage.setItem(USO_KEY, JSON.stringify(r));
+        } catch (e) { /* sem armazenamento */ }
+    }
+    function sessaoVencida(agora) {
+        const r = lerUso();
+        if (!r || !(r.h > 0)) return false;
+        return (agora || Date.now()) - r.t > r.h * 3600000;
+    }
+    // Painel do pátio (TV) aberto conta como uso: ninguém mexe nele, mas ele está em uso.
+    const painelAberto = () => { try { const tv = document.getElementById('awxTv'); return !!(tv && !tv.hidden); } catch (e) { return false; } };
+    // Na home: clique/tecla marca o uso (no máximo 1 vez por minuto) e, a cada
+    // minuto, confere o prazo. Vencido: sai como o botão "Sair" faria.
+    let vigiando = false;
+    function vigiarUso(loginUrl) {
+        if (vigiando || typeof document === 'undefined' || !document.addEventListener) return;
+        vigiando = true;
+        let ultimo = 0;
+        const uso = () => { const t = Date.now(); if (t - ultimo > 60000) { ultimo = t; if (!sessaoVencida(t)) marcarUso(); } };
+        ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev => document.addEventListener(ev, uso, { passive: true, capture: true }));
+        setInterval(async () => {
+            if (painelAberto()) { marcarUso(); return; }
+            if (!sessaoVencida()) return;
+            vigiando = false;
+            if (typeof window.logout === 'function') { try { sessionStorage.setItem('aw_saida_motivo', 'expirou'); } catch (e) { /* segue */ } window.logout(); return; }
+            try { await limparAoSair({ motivo: 'sessao_vencida' }); } catch (e) { /* segue */ }
+            await signOut();
+            window.location.href = String(loginUrl || '/login') + '?expirou=1';
+        }, 60000);
+    }
+
+    // ------------------------------------------------------------------
+    // Saída: avisa os módulos ('aw:sair'), espera até 2 s e apaga os bancos
+    // locais (IndexedDB "aw-*"). Quem ainda tem algo a enviar pode pedir para
+    // manter o seu banco: evento.detail.manter('aw-campo-...').
+    // ------------------------------------------------------------------
+    async function avisarSaida(motivo, ms) {
+        const esperas = [];
+        const manter = new Set();
+        const detail = {
+            motivo: motivo || 'sair',
+            esperar(p) { if (p && typeof p.then === 'function') esperas.push(p); },
+            manter(nome) { if (nome) manter.add(String(nome)); }
+        };
+        try { document.dispatchEvent(new CustomEvent('aw:sair', { detail })); } catch (e) { /* navegador antigo */ }
+        if (esperas.length) {
+            await Promise.race([
+                Promise.all(esperas.map(p => Promise.resolve(p).catch(() => null))),
+                new Promise(r => setTimeout(r, ms == null ? 2000 : ms))
+            ]);
+        }
+        return manter;
+    }
+    function apagarBanco(nome) {
+        return new Promise((resolve) => {
+            let fim = false;
+            const ok = (v) => { if (!fim) { fim = true; resolve(v); } };
+            try {
+                const r = window.indexedDB.deleteDatabase(nome);
+                r.onsuccess = () => ok(true);
+                r.onerror = () => ok(false);
+                r.onblocked = () => ok(false);
+            } catch (e) { ok(false); }
+            setTimeout(() => ok(false), 1500);
+        });
+    }
+    // Apaga os IndexedDB do sistema (nome começando com "aw-"), menos os de `manter`
+    // e, se vier `exceto(nome)`, os que ela disser para deixar.
+    async function apagarBancosLocais(manter, exceto) {
+        const idb = window.indexedDB;
+        if (!idb || typeof idb.databases !== 'function') return [];
+        let lista = [];
+        try { lista = await comTempo(idb.databases(), 1500); } catch (e) { return []; }
+        const alvos = (lista || []).map(d => d && d.name).filter(n => typeof n === 'string' && n.startsWith('aw-')
+            && !(manter && manter.has(n)) && !(typeof exceto === 'function' && exceto(n)));
+        const res = await Promise.all(alvos.map(apagarBanco));
+        return alvos.filter((n, i) => res[i]);
+    }
+    // Chamado pelo logout (ui-initialization.js) ANTES de AWAuth.signOut().
+    // opts: { motivo: 'sair'|'trocar_empresa'|'sessao_vencida', exceto(nome) }
+    async function limparAoSair(opts) {
+        const o = opts || {};
+        const manter = await avisarSaida(o.motivo || 'sair');
+        const apagados = await apagarBancosLocais(manter, o.exceto);
+        return { apagados, mantidos: [...manter] };
+    }
+
+    // ------------------------------------------------------------------
+    // Registro da entrada e configuração de acesso da empresa (015)
+    // ------------------------------------------------------------------
+    // Devolve { permitido, motivo, metodos, sessao_horas, exigir_mfa, tem_mfa } ou null (sem a 015)
+    async function registrarEntrada(metodo) {
+        if (isDemo()) return null;
+        try {
+            const r = await comTempo(client().rpc('acesso_registrar', { p_metodo: metodo || 'senha' }), 8000);
+            if (r && r.error) return null;
+            const info = (r && r.data) || null;
+            if (info && typeof info === 'object') {
+                try { sessionStorage.setItem(ACESSO_SS, JSON.stringify(info)); } catch (e) { /* segue */ }
+                return info;
+            }
+        } catch (e) { /* sem conexão ou sem a 015: segue como antes */ }
+        return null;
+    }
+
+    // Métodos de entrada ligados na empresa (tela de login). Sem a 015: só senha.
+    async function metodosLogin(slug) {
+        try {
+            const c = window.supabaseClient;
+            if (!c || typeof c.rpc !== 'function' || isDemo()) return ['senha'];
+            const r = await comTempo(c.rpc('acesso_metodos', { p_slug: String(slug || '').trim().toLowerCase() || null }), 6000);
+            if (r && !r.error && Array.isArray(r.data)) return r.data.filter(m => m === 'senha' || PROVEDORES[m]);
+        } catch (e) { /* sem conexão */ }
+        return ['senha'];
+    }
+
+    // Configuração de acesso da empresa atual (null sem a 015)
+    async function configAcesso() {
+        try {
+            const r = await comTempo(client().rpc('acesso_config'), 8000);
+            if (r && !r.error && r.data && typeof r.data === 'object') return r.data;
+        } catch (e) { /* segue */ }
+        return null;
+    }
+
+    // ------------------------------------------------------------------
+    // Esqueci a senha / nova senha
+    // ------------------------------------------------------------------
+    function urlApi(caminho) {
+        const base = (typeof window.API_BASE_URL === 'string' && /^https?:/.test(window.API_BASE_URL) && window.location.protocol === 'file:') ? window.API_BASE_URL : '';
+        return base + caminho;
+    }
+    // Sempre responde com a mesma mensagem (não revela se o usuário existe)
+    async function recuperarSenha({ empresa, usuario }) {
+        const sep = separarEmpresa(usuario, empresa);
+        if (!sep.usuario) throw new Error('Informe o seu usuário.');
+        if (isDemo()) throw new Error('No modo demonstração não há troca de senha.');
+        let r;
+        try {
+            r = await comTempo(fetch(urlApi('/api/usuarios?acao=recuperar'), {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ empresa: sep.empresa || '', usuario: sep.usuario })
+            }), 15000);
+        } catch (e) { throw new Error('Sem conexão com o servidor. Verifique a internet.'); }
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((j && j.erro) || 'Não foi possível pedir o link agora. Tente de novo em alguns minutos.');
+        return (j && j.mensagem) || 'Se o usuário tiver um e-mail cadastrado, enviamos um link para criar uma senha nova.';
+    }
+
+    // Tela "nova senha" (voltando do link do e-mail): há sessão de recuperação?
+    async function sessaoDeRecuperacao() {
+        try {
+            const { data } = await comTempo(client().auth.getSession(), 8000);
+            return !!(data && data.session);
+        } catch (e) { return false; }
+    }
+    async function definirNovaSenha(novaSenha) {
+        if (!novaSenha || novaSenha.length < MIN_PASSWORD) throw new Error(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
+        const { data } = await client().auth.getSession();
+        if (!data || !data.session) throw new Error('O link venceu ou já foi usado. Peça outro em "Esqueci a senha".');
+        const { error } = await client().auth.updateUser({ password: novaSenha });
+        if (error) throw new Error(friendlyError(error));
+        try { await client().rpc('clear_must_change'); } catch (e) { /* segue */ }
+        // Sai: a pessoa entra de novo com o usuário e a senha nova (passa pelo 2FA e pelo registro)
+        try { await client().auth.signOut(); } catch (e) { /* segue */ }
+        return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Google e Microsoft (Supabase OAuth: 'google' e 'azure')
+    // Só entra quem já tem a identidade LIGADA ao usuário (linkIdentity).
+    // Nunca cria conta: sem perfil ativo, sai na hora.
+    // ------------------------------------------------------------------
+    function voltaDoProvedor(provedor, empresa, destino) {
+        const u = new URL(destino || '/login', window.location.origin);
+        u.searchParams.set('oauth', provedor);
+        if (empresa) u.searchParams.set('empresa', empresa);
+        return u.toString();
+    }
+    async function entrarComProvedor(provedor, empresa) {
+        if (!PROVEDORES[provedor]) throw new Error('Tipo de entrada desconhecido.');
+        const slug = String(empresa || '').trim().toLowerCase();
+        try { sessionStorage.setItem('aw_oauth_empresa', slug); } catch (e) { /* segue */ }
+        const { error } = await client().auth.signInWithOAuth({
+            provider: provedor,
+            options: { redirectTo: voltaDoProvedor(provedor, slug), scopes: provedor === 'azure' ? 'email' : undefined }
+        });
+        if (error) throw new Error(friendlyError(error));
+    }
+    // Chamado na tela de login quando volta do Google/Microsoft (?oauth=...)
+    async function concluirOAuth(provedor, empresa) {
+        const { data } = await client().auth.getSession();
+        const session = data && data.session;
+        if (!session) throw new Error('Não foi possível entrar com ' + (PROVEDORES[provedor] || 'o provedor') + '. Tente de novo.');
+        await segundoFator();
+        let profile = null;
+        try { profile = await fetchProfile(session.user.id); } catch (e) { profile = null; }
+        if (!profile || !profile.active) {
+            try { await client().auth.signOut(); } catch (e) { /* segue */ }
+            throw new Error(ERRO_SEM_PERFIL);
+        }
+        const info = await registrarEntrada(PROVEDORES[provedor] ? provedor : 'outro');
+        if (info && info.permitido === false) {
+            try { await client().auth.signOut(); } catch (e) { /* segue */ }
+            throw new Error(info.motivo === 'metodo_desligado'
+                ? 'A sua empresa não liberou a entrada com ' + (PROVEDORES[provedor] || 'este provedor') + '. Use o usuário e a senha.'
+                : ERRO_SEM_PERFIL);
+        }
+        const slug = String(empresa || (sessionStorage.getItem('aw_oauth_empresa') || '')).trim().toLowerCase();
+        try { sessionStorage.removeItem('aw_oauth_empresa'); } catch (e) { /* segue */ }
+        const T = tenant();
+        if (T && typeof T.aposLogin === 'function') {
+            await T.aposLogin(slug);
+            if (T.status === 'suspenso' && profile.role !== 'admin' && !T.isSuperAdmin) {
+                await client().auth.signOut();
+                T.aoSair();
+                throw new Error('O acesso desta empresa está suspenso. Fale com o responsável pela assinatura.');
+            }
+        }
+        marcarUso(info ? info.sessao_horas : undefined);
+        const user = buildSessionUser(profile, await fetchUsersBlob());
+        user.mustChangePassword = false; // quem entra pelo Google/Microsoft não usa a senha provisória
+        sessionStorage.setItem('loggedInUser', JSON.stringify(user));
+        return user;
+    }
+
+    // Perfil do próprio usuário: identidades ligadas e ligar/desligar
+    async function identidades() {
+        const a = client().auth;
+        if (typeof a.getUserIdentities === 'function') {
+            const r = await a.getUserIdentities();
+            if (r.error) throw new Error(friendlyError(r.error));
+            return (r.data && r.data.identities) || [];
+        }
+        const u = await a.getUser();
+        return (u.data && u.data.user && u.data.user.identities) || [];
+    }
+    async function ligarProvedor(provedor) {
+        if (!PROVEDORES[provedor]) throw new Error('Tipo de entrada desconhecido.');
+        const a = client().auth;
+        if (typeof a.linkIdentity !== 'function') throw new Error('Esta versão do sistema não liga contas. Atualize a página.');
+        const destino = new URL(window.location.pathname || '/home', window.location.origin);
+        destino.searchParams.set('ligado', provedor);
+        const { error } = await a.linkIdentity({ provider: provedor, options: { redirectTo: destino.toString() } });
+        if (error) throw new Error(friendlyError(error));
+    }
+    async function desligarProvedor(provedor) {
+        const lista = await identidades();
+        const id = lista.find(i => i.provider === provedor);
+        if (!id) return false;
+        if (lista.length < 2) throw new Error('Não dá para desligar a única forma de entrada.');
+        const { error } = await client().auth.unlinkIdentity(id);
+        if (error) throw new Error(friendlyError(error));
+        return true;
     }
 
     // "Balanca@acme" também escolhe a empresa (útil sem subdomínio).
@@ -193,6 +483,14 @@
             }
         }
 
+        // Registro da entrada e prazo da sessão (015). Sem a 015: null, segue como antes.
+        const info = await registrarEntrada('senha');
+        if (info && info.permitido === false && info.motivo === 'sem_perfil') {
+            await client().auth.signOut();
+            throw new Error('Conta desativada ou sem perfil. Fale com o administrador.');
+        }
+        marcarUso(info ? info.sessao_horas : 0);
+
         const user = buildSessionUser(profile, await fetchUsersBlob());
         sessionStorage.setItem('loggedInUser', JSON.stringify(user));
         return user;
@@ -202,9 +500,19 @@
     // limpa a sessão local e manda para o login.
     async function requireSession(loginUrl) {
         try {
+            // Prazo da empresa sem uso (015): encerra e volta ao login avisando
+            if (sessaoVencida()) {
+                try { await limparAoSair({ motivo: 'sessao_vencida' }); } catch (e) { /* segue */ }
+                await signOut();
+                const destino = String(loginUrl || '/login');
+                window.location.href = destino + (destino.includes('?') ? '&' : '?') + 'expirou=1';
+                return null;
+            }
             const { data } = await client().auth.getSession();
             const session = data && data.session;
             if (!session) throw new Error('sem sessão');
+            marcarUso();
+            vigiarUso(loginUrl);
 
             const profile = await fetchProfile(session.user.id);
             if (!profile || !profile.active) throw new Error('perfil inativo');
@@ -240,6 +548,7 @@
         try { await client().auth.signOut(); } catch (e) { /* segue mesmo offline */ }
         sessionStorage.removeItem('loggedInUser');
         sessionStorage.removeItem('aw_token');
+        try { sessionStorage.removeItem(ACESSO_SS); localStorage.removeItem(USO_KEY); } catch (e) { /* segue */ }
         try { const T = tenant(); if (T && typeof T.aoSair === 'function') T.aoSair(); } catch (e) { /* segue */ }
     }
 
@@ -346,6 +655,25 @@
         listProfiles,
         requestAccess,
         listAccessRequests,
-        setAccessRequestStatus
+        setAccessRequestStatus,
+        // acesso (015)
+        PROVEDORES,
+        ERRO_SEM_PERFIL,
+        recuperarSenha,
+        sessaoDeRecuperacao,
+        definirNovaSenha,
+        metodosLogin,
+        configAcesso,
+        registrarEntrada,
+        entrarComProvedor,
+        concluirOAuth,
+        identidades,
+        ligarProvedor,
+        desligarProvedor,
+        marcarUso,
+        sessaoVencida,
+        limparAoSair,
+        apagarBancosLocais,
+        acessoDaSessao: () => { try { return JSON.parse(sessionStorage.getItem(ACESSO_SS) || 'null'); } catch (e) { return null; } }
     };
 })();

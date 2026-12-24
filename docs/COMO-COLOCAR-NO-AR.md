@@ -24,7 +24,7 @@
 
 1. [Antes de tudo](#1-antes-de-tudo)
 2. [Publicar o site](#2-publicar-o-site)
-3. [Rodar o SQL (004 a 008)](#3-rodar-o-sql-004-a-008)
+3. [Rodar o SQL (004 a 008, depois 009 a 016)](#3-rodar-o-sql-004-a-008)
 4. [Variáveis da Vercel](#4-variáveis-da-vercel)
 5. [Conta no Asaas](#5-conta-no-asaas)
 6. [Você como dono do sistema](#6-você-como-dono-do-sistema)
@@ -48,7 +48,7 @@
 
 ## 2. Publicar o site
 
-1. Faça o merge da branch e deixe a Vercel publicar (`npm run build:vercel`).
+1. Faça o merge da branch e deixe a Vercel publicar (`npm run build`, que é o build web; o instalador do Windows é `npm run build:desktop`).
 2. Abra o sistema da Wilson e confira, **ainda sem nenhum SQL novo**:
    - o login abre com a marca da Wilson e entra normalmente;
    - Pátio, Pesagem, Mapas cegos (inclusive imprimir a folha e o comprovante), Chat e Relatórios funcionam;
@@ -81,6 +81,56 @@ Se aparecer erro de gravação, pare e veja a seção 10.
 
 Para desfazer a 004/005 existe `supabase/rollback/004_desfazer.sql` (recusa rodar se já houver outra empresa).
 
+### 3b. Rodar o SQL da rodada 4 (009 a 016)
+
+Mesma regra: site publicado primeiro, cópia de segurança antes, **um arquivo por vez, nesta ordem**, e uma gravação
+simples na Wilson depois de cada um. Todas exigem a 004 a 008 (se faltar, param com a mensagem
+"Rode 004 a 008 antes desta migração." e não mudam nada). Sem elas o sistema continua exatamente como hoje.
+
+| Ordem | Arquivo | O que faz | O que conferir |
+|---|---|---|---|
+| 1 | `009_modelo_relacional.sql` | tabelas por empresa (caminhões, mapas, notas, pedidos, estoque...) alimentadas sozinhas pelo `app_data` | depois rode `select * from migrar_app_data_para_tabelas((select id from tenants where slug='wilson'));` e confira `registros = projetados` |
+| 2 | `010_documentos_privados.sql` | pasta **privada** `documentos` no Storage, uma por empresa (XML da NF-e, PDFs) | mensagem "010 aplicada: pasta privada documentos pronta"; Storage > `documentos` aparece sem o selo *Public* |
+| 3 | `011_regras_negocio.sql` | numeração, alçada de compra, atendimento de requisição, inventário e auditoria no banco | conferência no fim do arquivo |
+| 4 | `012_fiscal.sql` | regras fiscais e divergências da NF-e | conferência no fim do arquivo |
+| 5 | `013_integracoes.sql` | tokens da API pública e webhooks | conferência no fim do arquivo |
+| 6 | `014_comercial_ciclo.sql` | cancelamento, exportação e exclusão da empresa | conferência no fim do arquivo |
+| 7 | `015_acesso.sql` | recuperar senha, convite, Google/Microsoft, 2FA obrigatório | conferência no fim do arquivo |
+| 8 | `016_avisos.sql` | avisos (sino) e preferências de e-mail | conferência no fim do arquivo |
+
+Cuidados de cada passo:
+
+- **009**: nada muda para quem usa. Rode a linha `migrar_app_data_para_tabelas` logo em seguida (sem ela, a primeira
+  gravação de cada lista grande copia tudo de uma vez e demora alguns segundos). Para desligar o espelho de uma
+  empresa: `update tenants set modelo_dados = 'legado' where slug = '...';`.
+- **011**: a conferência mostra `versao = 11`. Cadastre pelo menos um local de estoque (Cadastros base > Locais de
+  estoque) e marque o principal como padrão: é nele que entram os mapas cegos **lançados a partir de agora** (os
+  antigos não entram; faça um inventário por local para o saldo inicial).
+- **012**: sem provedor de NF-e contratado, a consulta por chave fica em modo simulado. Veja `docs/FISCAL.md`.
+- **013**: os webhooks só saem em minutos com o monitor externo da seção 3c (o cron da Vercel Hobby é diário).
+- **014**: independe da 009 a 013; o laço de exclusão pega todas as tabelas com `tenant_id`.
+- **015**: siga o "Passo a passo" de `docs/ACESSO.md` (provedores Google/Azure, *manual linking*, desligar o
+  cadastro aberto). Precisa da variável `APP_URL` para os links de senha e convite. O prazo de sessão padrão é
+  12 h sem uso; para a Wilson ficar sem prazo, o admin põe 0 em Acessos > Configurar.
+- **016**: se rodar antes da 009, rode a 016 de novo depois dela para ligar o gatilho. E-mail de aviso só sai
+  para quem tem endereço real (os logins `@controladoria-aw.local` da Wilson não recebem).
+
+Depois de tudo, abra **`/status`**: cada linha deve dizer "aplicada". Os detalhes de cada tópico (o que ligar no
+Supabase, no Google/Microsoft, no Asaas) estão nos relatórios da rodada 4 e em `docs/ACESSO.md`, `docs/FISCAL.md`,
+`docs/API.md`. Para desfazer: `supabase/rollback/0NN_desfazer.sql` na ordem **inversa** (016 até 009); nenhum
+deles apaga ou altera o `app_data` (o teste `tests/operacao-migracoes.test.mjs` confere isso).
+
+### 3c. Rotinas automáticas e cópia externa
+
+1. Vercel: `CRON_SECRET` (seção 4). O cron diário (`/api/sistema?r=cron&diario=1`, 06:00 de Brasília) substitui o
+   `/api/ping` e o `/api/billing/cron` antigos.
+2. Monitor externo (UptimeRobot, Better Stack ou cron-job.org), a cada 5 minutos:
+   `https://<domínio>/api/sistema?r=cron&chave=<CRON_SECRET>` (webhooks e avisos saem em minutos) e
+   `https://<domínio>/api/sistema?r=saude` (alerta se não responder 200).
+3. GitHub > Settings > Secrets and variables > Actions: `SUPABASE_DB_URL` (connection string, modo *session*) e
+   `BACKUP_SENHA` (guarde a senha fora do GitHub). Depois, Actions > **Backup do banco** > *Run workflow* e confira
+   o artefato. Daí em diante roda toda segunda-feira.
+
 ---
 
 ## 4. Variáveis da Vercel
@@ -92,7 +142,8 @@ Vercel > Project > Settings > **Environment Variables**. Gere os segredos com
 |---|---|---|
 | `VITE_SUPABASE_URL` | sim (já existe) | URL do projeto Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | sim (já existe) | chave de serviço, **só servidor** |
-| `CRON_SECRET` | sim | segredo aleatório (a Vercel manda sozinha no cron diário) |
+| `CRON_SECRET` | sim | segredo aleatório (a Vercel manda sozinha no cron diário; o monitor externo usa em `?chave=`) |
+| `AW_SENTRY_DSN` | não | DSN do Sentry; entra sozinho no `config.js` durante o build |
 | `INTEGRACAO_CHAVE` | sim, para Sankhya por empresa | segredo aleatório; **guarde uma cópia fora da Vercel** |
 | `SUPABASE_JWT_SECRET` | não | acelera a conferência do login nas funções |
 | `APP_URL` | recomendada | `https://controladoria-seven.vercel.app` ou o domínio próprio |
@@ -103,9 +154,11 @@ Vercel > Project > Settings > **Environment Variables**. Gere os segredos com
 | `PRODUTO_NOME`, `SUPORTE_EMAIL`, `COMERCIAL_EMAIL` | não | nome e endereços usados nos e-mails |
 | `TESTE_DIAS`, `PILOTO_DIAS`, `REGUA_*_DIAS` | não | padrões 14 / 30 / 10-20-30 |
 | `INTEGRACAO_TOKEN`, `SANKHYA_*` | já existem | continuam valendo para a Wilson |
+| `VITE_SUPABASE_ANON_KEY` | sim (já existe) | também no servidor: `/api/conta` e `/api/usuarios` agem como o usuário |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | não | captcha da Cloudflare no cadastro; sem elas o cadastro fica como hoje |
 
-O monitoramento de erros (Sentry) é opcional: crie o projeto e cole o DSN em `frontend/js/config.js`
-(`window.AW_SENTRY_DSN`). O DSN é público por natureza. Lista completa em [`OPERACAO.md`](OPERACAO.md).
+O monitoramento de erros (Sentry) é opcional: crie o projeto e cadastre o DSN na variável `AW_SENTRY_DSN` da
+Vercel (o build grava no `config.js`). O DSN é público por natureza. Lista completa em [`OPERACAO.md`](OPERACAO.md).
 
 ---
 

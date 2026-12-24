@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="dark light">
+    <title>Situação do sistema</title>
+    <style>
+        :root {
+            --fundo: #0f1115; --painel: #171a21; --borda: #262b36; --texto: #e6e8ee; --suave: #9aa3b2;
+            --ok: #3fb950; --aviso: #d29922; --erro: #f85149; --foco: #58a6ff;
+        }
+        @media (prefers-color-scheme: light) {
+            :root { --fundo: #f4f5f7; --painel: #ffffff; --borda: #d9dde4; --texto: #1d2330; --suave: #5b6475; --ok: #1a7f37; --aviso: #9a6700; --erro: #cf222e; --foco: #0969da; }
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+        h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+        .sub { color: var(--suave); margin: 0 0 24px; font-size: 14px; }
+        .geral { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); margin-bottom: 16px; }
+        .bola { width: 14px; height: 14px; border-radius: 50%; background: var(--suave); flex: none; }
+        .bola.ok { background: var(--ok); } .bola.aviso { background: var(--aviso); } .bola.erro { background: var(--erro); }
+        .geral b { font-size: 17px; }
+        section { border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); margin-bottom: 16px; overflow: hidden; }
+        section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--borda); font-weight: 600; }
+        .linha { display: flex; justify-content: space-between; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--borda); }
+        .linha:last-child { border-bottom: 0; }
+        .linha span { color: var(--suave); }
+        .chip { font-size: 13px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--borda); white-space: nowrap; }
+        .chip.ok { color: var(--ok); border-color: currentColor; } .chip.aviso { color: var(--aviso); border-color: currentColor; } .chip.erro { color: var(--erro); border-color: currentColor; }
+        button { font: inherit; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+        button:hover { border-color: var(--suave); }
+        button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+        footer { color: var(--suave); font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        @media (max-width: 520px) { .linha { flex-direction: column; gap: 2px; } }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Situação do sistema</h1>
+    <p class="sub">Banco de dados, atualizações do servidor e rotinas automáticas. Esta página não mostra dados de nenhuma empresa.</p>
+
+    <div class="geral" role="status" aria-live="polite">
+        <span class="bola" id="bola" aria-hidden="true"></span>
+        <div><b id="resumo">Verificando...</b><div class="sub" id="detalhe" style="margin:0"></div></div>
+    </div>
+
+    <section aria-labelledby="t-servicos">
+        <h2 id="t-servicos">Serviços</h2>
+        <div id="servicos"></div>
+    </section>
+
+    <section aria-labelledby="t-versoes">
+        <h2 id="t-versoes">Atualizações do servidor (migrações)</h2>
+        <div id="versoes"></div>
+    </section>
+
+    <footer>
+        <span id="quando">---</span>
+        <button type="button" id="atualizar">Atualizar agora</button>
+    </footer>
+</main>
+<script>
+(function () {
+    'use strict';
+    var NOMES = {
+        seguranca: ['Segurança e permissões', '007'], dados: ['Modelo de dados (tabelas)', '009'],
+        documentos: ['Documentos privados', '010'], regras: ['Regras de negócio e estoque', '011'],
+        fiscal: ['Conferência fiscal', '012'], integracoes: ['API e webhooks', '013'],
+        comercial: ['Ciclo do cliente', '014'], acesso: ['Acesso (senha, convite, 2FA)', '015'], avisos: ['Avisos e relatórios', '016']
+    };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var $ = function (id) { return document.getElementById(id); };
+    var chip = function (tipo, texto) { return '<b class="chip ' + tipo + '">' + esc(texto) + '</b>'; };
+    var linha = function (rotulo, valor) { return '<div class="linha"><span>' + esc(rotulo) + '</span>' + valor + '</div>'; };
+    var dia = function (v) { var p = String(v || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : esc(v); };
+
+    function desenhar(r, falhaRede) {
+        var bola = $('bola');
+        bola.className = 'bola';
+        if (falhaRede || !r) {
+            bola.classList.add('erro');
+            $('resumo').textContent = 'Sem resposta do servidor';
+            $('detalhe').textContent = 'Tente de novo em alguns minutos.';
+            $('servicos').innerHTML = linha('Servidor do site', chip('erro', 'sem resposta'));
+            $('versoes').innerHTML = '';
+            return;
+        }
+        var falhou = (r.webhooks && r.webhooks.falharam) || 0;
+        var tipo = r.ok ? (falhou ? 'aviso' : 'ok') : 'erro';
+        bola.classList.add(tipo);
+        $('resumo').textContent = r.ok ? (falhou ? 'Funcionando, com avisos' : 'Tudo funcionando') : 'Banco de dados com problema';
+        $('detalhe').textContent = r.ok ? 'Resposta em ' + (r.tempoMs || 0) + ' ms' : String(r.banco || '');
+
+        var s = linha('Servidor do site', chip('ok', 'respondendo'));
+        s += linha('Banco de dados', r.banco === 'ok' ? chip('ok', 'respondendo') : chip('erro', r.banco === 'sem configuração' ? 'sem configuração' : 'com erro'));
+        var pend = r.webhooks ? r.webhooks.pendentes : null;
+        s += linha('Entregas de webhook pendentes', pend == null ? chip('', 'não se aplica') : chip(pend > 100 ? 'aviso' : 'ok', String(pend)));
+        if (falhou) s += linha('Entregas de webhook que falharam', chip('aviso', String(falhou)));
+        s += linha('Última cópia diária', r.ultimaCopia ? chip('ok', dia(r.ultimaCopia)) : chip('', 'não informado'));
+        s += linha('Ambiente', chip('', r.ambiente || '---'));
+        $('servicos').innerHTML = s;
+
+        var v = '';
+        Object.keys(NOMES).forEach(function (k) {
+            var val = r.versoes ? r.versoes[k] : undefined;
+            var nome = NOMES[k][0] + ' (' + NOMES[k][1] + ')';
+            if (val === undefined) v += linha(nome, chip('', '---'));
+            else if (val === 'não aplicada') v += linha(nome, chip('', 'não aplicada'));
+            else if (val === 'erro') v += linha(nome, chip('aviso', 'erro ao consultar'));
+            else v += linha(nome, chip('ok', 'aplicada (versão ' + val + ')'));
+        });
+        $('versoes').innerHTML = v;
+    }
+
+    function carregar() {
+        $('resumo').textContent = 'Verificando...';
+        var fim = function () { $('quando').textContent = 'Consultado em ' + new Date().toLocaleString('pt-BR'); };
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+        fetch('/api/sistema?r=saude', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+            .then(function (res) { return res.json().catch(function () { return null; }); })
+            .then(function (r) { var valido = !!(r && typeof r.banco === 'string'); desenhar(valido ? r : null, !valido); })
+            .catch(function () { desenhar(null, true); })
+            .then(function () { clearTimeout(t); fim(); });
+    }
+
+    $('atualizar').addEventListener('click', carregar);
+    carregar();
+    setInterval(function () { if (!document.hidden) carregar(); }, 60000);
+})();
+</script>
+</body>
+</html>

@@ -10,6 +10,9 @@
 //   decisão, pedido emitido e recebido.
 //
 // Coleções: aw_requisicoes, aw_compras (+ aw_setores_cfg.alcadas).
+// Com a migração 011, aprovar compra e atender requisição são decididos no
+// banco (AW.acao, erp-acoes.js; a entrega pode baixar do estoque). Sem ela,
+// tudo como antes (caminho local registrado em AW.acao.registrarLocal).
 // Módulo do plano: 'requisicoes'. Precisa de erp-setores.js antes.
 //
 // Desenvolvido por Caio Victor Rodrigues.
@@ -55,10 +58,54 @@
         if (S.isAdmin()) return true;
         if (c && norm(c.solicitante) === norm(user())) return false; // quem pede não aprova
         if (S.pode('requisicoes', 'aprovar_' + a.nivel, () => null) === true) return true;
-        const lista = (a.aprovadores || []).map(norm);
+        const cfgNivel = alcadas().find(x => Number(x.nivel) === Number(a.nivel)) || {};
+        const lista = ((cfgNivel.aprovadores && cfgNivel.aprovadores.length ? cfgNivel.aprovadores : a.aprovadores) || []).map(norm);
         if (lista.length) return lista.includes(norm(user()));
         return a.nivel === 1 ? podeComprar() : norm(S.setorUser()).includes(norm(a.nome));
     }
+    // ---------- ações no servidor (011) com o caminho antigo ----------
+    const servidor = () => !!(AW.acao && AW.acao.modo === 'servidor');
+    const locaisEstoque = () => {
+        let g = 'estoqueLocaisData';
+        try { g = (AW.dados && AW.dados.colecoes && AW.dados.colecoes.estoqueLocais && AW.dados.colecoes.estoqueLocais.global) || g; } catch (e) { /* padrão */ }
+        return (Array.isArray(window[g]) ? window[g] : []).filter(l => l && l.id && l.ativo !== false);
+    };
+    async function acao(nome, params) {
+        if (AW.acao && typeof AW.acao.executar === 'function') return AW.acao.executar(nome, params);
+        const fn = LOCAL[nome];
+        try { return { ok: true, modo: 'local', dados: await fn(params) }; } catch (e) { return { ok: false, modo: 'local', erro: e.message }; }
+    }
+    // Exatamente o que a tela fazia antes da 011 (grava a lista pelo AW.store)
+    const LOCAL = {
+        'compra.aprovar': (p) => {
+            const a = JSON.parse(JSON.stringify(get('compras', p.id) || {}));
+            const n = nivelAtual(a);
+            if (!a.id || a.status !== 'AGUARDANDO' || !n) throw new Error('Esta solicitação não está aguardando aprovação.');
+            if (!podeAprovarNivel(n, a)) throw new Error('Você não está na alçada deste nível.');
+            const aprovar = p.decisao !== 'reprovar';
+            const obs = p.obs || '';
+            Object.assign(n, { decisao: aprovar ? 'APROVADO' : 'REPROVADO', por: String(user()).toUpperCase(), em: nowBR(), obs });
+            S.historico(a, `${n.nome}: ${aprovar ? 'aprovado' : 'reprovado'}${obs ? ' · ' + obs : ''}`);
+            if (!aprovar) a.status = 'REPROVADA';
+            else if (!nivelAtual(a)) { a.status = 'APROVADA'; a.aprovadaEm = nowBR(); }
+            if (!upsert('compras', a)) throw new Error('A gravação não foi feita.');
+            return { item: a, status: a.status };
+        },
+        'requisicao.atender': (p) => {
+            const r = get('requisicoes', p.id);
+            if (!r) throw new Error('Requisição não encontrada.');
+            const ent = (k) => { const x = (p.itens || []).find(i => Number(i.idx) === k) || (p.itens || [])[k]; return x ? num(x.quantidade) : 0; };
+            const itens = (r.itens || []).map((i, k) => Object.assign({}, i, { entregue: ent(k) }));
+            const total = itens.every(i => num(i.entregue) >= num(i.qtd));
+            const a = Object.assign({}, r, { itens, status: total ? 'ATENDIDA' : 'PARCIAL', atendidoPor: String(user()).toUpperCase(), atendidoEm: nowBR(), retiradoPor: String(p.retiradoPor || '').toUpperCase() });
+            S.historico(a, (total ? 'Entregue' : 'Entregue em parte') + ' a ' + (a.retiradoPor || '---') + (p.obs ? ' · ' + p.obs : ''));
+            if (!upsert('requisicoes', a)) throw new Error('A gravação não foi feita.');
+            return { item: a, status: a.status };
+        }
+    };
+    if (AW.acao && typeof AW.acao.registrarLocal === 'function') Object.keys(LOCAL).forEach(k => AW.acao.registrarLocal(k, LOCAL[k]));
+    else document.addEventListener('DOMContentLoaded', () => { if (AW.acao && typeof AW.acao.registrarLocal === 'function') Object.keys(LOCAL).forEach(k => AW.acao.registrarLocal(k, LOCAL[k])); });
+
     const totalCompra = (c) => { const esc2 = (c.cotacoes || []).find(x => x.escolhida); return esc2 && num(esc2.valor) ? num(esc2.valor) : (c.itens || []).reduce((s, i) => s + num(i.qtd) * num(i.valorUnit), 0); };
     const nivelAtual = (c) => (c.niveis || []).find(n => !n.decisao) || null;
 
@@ -106,13 +153,19 @@
         $('rqX').onclick = closeModal;
         if ($('rqPrint')) $('rqPrint').onclick = () => imprimirReq(get('requisicoes', r.id) || r);
         if ($('rqCancel')) $('rqCancel').onclick = () => { if (!confirm('Cancelar esta requisição?')) return; const a = Object.assign({}, get('requisicoes', r.id), { status: 'CANCELADA' }); S.historico(a, 'Cancelada pelo solicitante'); if (upsert('requisicoes', a)) { closeModal(); T.forcar(); } };
-        if ($('rqOk')) $('rqOk').onclick = () => {
+        if ($('rqOk')) $('rqOk').onclick = async () => {
+            if ($('rqOk').disabled) return;
             const its = ed.validos();
             if (!its.length) return toast('Inclua pelo menos um item.', 'warn');
             if (its.some(i => !(i.qtd > 0))) return toast('Informe a quantidade de cada item.', 'warn');
             const a = isNew ? r : Object.assign({}, get('requisicoes', r.id) || r);
             Object.assign(a, { setor: val('rqSetor').toUpperCase(), centroCusto: val('rqCC'), necessidade: val('rqNec'), prioridade: val('rqPri'), itens: its, obs: val('rqObs') });
-            if (isNew) { Object.assign(a, { id: newId('RQ'), numero: S.proximoNumero('requisicoes'), data: nowBR(), solicitante: user(), status: 'ABERTA' }); S.historico(a, 'Requisição enviada'); }
+            if (isNew) {
+                $('rqOk').disabled = true;
+                let n = null;
+                try { n = await S.numero('requisicoes'); } finally { if ($('rqOk')) $('rqOk').disabled = false; }
+                Object.assign(a, { id: newId('RQ'), numero: n || S.proximoNumero('requisicoes'), data: nowBR(), solicitante: user(), status: 'ABERTA' }); S.historico(a, 'Requisição enviada');
+            }
             else S.historico(a, 'Requisição alterada');
             if (!upsert('requisicoes', a)) return;
             closeModal(); T.forcar(); toast(isNew ? `Requisição nº ${a.numero} enviada ao almoxarifado.` : 'Requisição salva.', 'ok');
@@ -127,6 +180,7 @@
                 <table class="st-items" id="atItens"><tr><th>Material</th><th class="num">Pedido</th><th class="num" style="width:120px">Entregue</th><th>Un.</th></tr>
                 ${itens.map((i, k) => `<tr><td>${esc(i.desc)}</td><td class="num">${esc(fmtN(i.qtd))}</td><td><input data-at="${k}" inputmode="decimal" value="${esc(i.entregue)}"></td><td>${esc(i.un)}</td></tr>`).join('')}</table>
                 <label class="sk-field"><span>Retirado por</span><input id="atRet" value="${esc(String(r.solicitante || '').toUpperCase())}"></label>
+                ${locaisEstoque().length && servidor() ? `<label class="sk-field"><span>Sai do estoque</span><select id="atLocal"><option value="">Não baixar do estoque</option>${locaisEstoque().map(l => `<option value="${esc(l.id)}"${l.padrao ? ' selected' : ''}>${esc(l.nome || l.id)}</option>`).join('')}</select></label>` : ''}
                 <label class="sk-field"><span>Observação</span><input id="atObs"></label>
             </div>`,
             '<button class="sk-btn danger" id="atRec"><i class="fas fa-ban"></i> Recusar</button><button class="sk-btn" id="atSep"><i class="fas fa-dolly"></i> Em separação</button><span style="flex:1"></span><button class="sk-btn" id="atX">Cancelar</button><button class="sk-btn primary" id="atOk"><i class="fas fa-check"></i> Entregar</button>', true);
@@ -136,14 +190,22 @@
         const salvar = (a, msg) => { if (upsert('requisicoes', a)) { closeModal(); T.forcar(); toast(msg, 'ok'); } };
         $('atSep').onclick = () => { const a = Object.assign({}, r, { status: 'SEPARACAO' }); S.historico(a, 'Em separação por ' + String(user()).toUpperCase()); salvar(a, 'Requisição em separação.'); };
         $('atRec').onclick = () => { const m = val('atObs'); if (!m) return toast('Escreva o motivo da recusa em "Observação".', 'warn'); const a = Object.assign({}, r, { status: 'RECUSADA', atendidoPor: String(user()).toUpperCase(), atendidoEm: nowBR() }); S.historico(a, 'Recusada: ' + m); salvar(a, 'Requisição recusada.'); };
-        $('atOk').onclick = () => {
+        $('atOk').onclick = async () => {
             if (itens.some(i => num(i.entregue) < 0 || num(i.entregue) > num(i.qtd) * 10)) return toast('Confira as quantidades entregues.', 'warn');
-            const total = itens.every(i => num(i.entregue) >= num(i.qtd));
             const nada = itens.every(i => !num(i.entregue));
             if (nada) return toast('Nenhum item entregue. Use "Recusar" se não houver material.', 'warn');
-            const a = Object.assign({}, r, { itens: itens.map(i => Object.assign({}, i, { entregue: num(i.entregue) })), status: total ? 'ATENDIDA' : 'PARCIAL', atendidoPor: String(user()).toUpperCase(), atendidoEm: nowBR(), retiradoPor: val('atRet').toUpperCase() });
-            S.historico(a, (total ? 'Entregue' : 'Entregue em parte') + ' a ' + (a.retiradoPor || '---') + (val('atObs') ? ' · ' + val('atObs') : ''));
-            if (!upsert('requisicoes', a)) return;
+            const btn = $('atOk');
+            if (btn.disabled) return;
+            const localId = $('atLocal') ? $('atLocal').value : '';
+            btn.disabled = true;
+            const res = await acao('requisicao.atender', {
+                id: r.id, retiradoPor: val('atRet').toUpperCase(), obs: val('atObs'),
+                itens: itens.map((i, k) => Object.assign({ idx: k, quantidade: num(i.entregue) }, localId ? { localId } : {}))
+            });
+            if ($('atOk')) btn.disabled = false;
+            if (!res.ok) return toast(res.erro || 'Não foi possível registrar a entrega.', 'danger');
+            const a = (res.dados && res.dados.item) || get('requisicoes', r.id) || r;
+            const total = a.status === 'ATENDIDA';
             closeModal(); T.forcar();
             toast(total ? 'Requisição atendida.' : 'Entrega parcial registrada.', 'ok');
             if (!total && confirm('Gerar solicitação de compra do que faltou?')) setTimeout(() => compraForm(null, { origemReq: a.id, setor: a.setor, centroCusto: a.centroCusto, justificativa: `Falta no almoxarifado (requisição nº ${a.numero})`, itens: a.itens.filter(i => num(i.entregue) < num(i.qtd)).map(i => ({ desc: i.desc, qtd: String(num(i.qtd) - num(i.entregue)), un: i.un, valorUnit: '' })) }), 80);
@@ -207,17 +269,16 @@
         if ($('cpPrint')) $('cpPrint').onclick = () => imprimirCompra(get('compras', c.id) || c);
         const salvar = (a, msg) => { if (upsert('compras', a)) { closeModal(); T.forcar(); toast(msg, 'ok'); } };
         if ($('cpCancel')) $('cpCancel').onclick = () => { const m = prompt('Motivo do cancelamento:'); if (!m) return; const a = Object.assign({}, get('compras', c.id), { status: 'CANCELADA' }); S.historico(a, 'Cancelada: ' + m); salvar(a, 'Solicitação cancelada.'); };
-        const decidir = (aprovar) => {
-            const a = JSON.parse(JSON.stringify(get('compras', c.id) || c));
-            const n = nivelAtual(a);
-            if (!podeAprovarNivel(n, a)) return toast('Você não está na alçada deste nível.', 'warn');
+        const decidir = async (aprovar) => {
+            const a = get('compras', c.id) || c;
+            if (!podeAprovarNivel(nivelAtual(a), a)) return toast('Você não está na alçada deste nível.', 'warn');
             let obs = '';
             if (!aprovar) { obs = prompt('Motivo da reprovação:') || ''; if (!obs) return; }
-            Object.assign(n, { decisao: aprovar ? 'APROVADO' : 'REPROVADO', por: String(user()).toUpperCase(), em: nowBR(), obs });
-            S.historico(a, `${n.nome}: ${aprovar ? 'aprovado' : 'reprovado'}${obs ? ' · ' + obs : ''}`);
-            if (!aprovar) a.status = 'REPROVADA';
-            else if (!nivelAtual(a)) { a.status = 'APROVADA'; a.aprovadaEm = nowBR(); }
-            salvar(a, !aprovar ? 'Solicitação reprovada.' : a.status === 'APROVADA' ? 'Aprovação concluída.' : 'Aprovado. Segue para ' + nivelAtual(a).nome + '.');
+            const res = await acao('compra.aprovar', { id: c.id, decisao: aprovar ? 'aprovar' : 'reprovar', obs });
+            if (!res.ok) return toast(res.erro || 'Não foi possível registrar a decisão.', 'danger');
+            const novo = (res.dados && res.dados.item) || get('compras', c.id) || a;
+            closeModal(); T.forcar();
+            toast(novo.status === 'REPROVADA' ? 'Solicitação reprovada.' : novo.status === 'APROVADA' ? 'Aprovação concluída.' : 'Aprovado. Segue para ' + ((nivelAtual(novo) || {}).nome || 'o próximo nível') + '.', 'ok');
         };
         if ($('cpApr')) $('cpApr').onclick = () => decidir(true);
         if ($('cpRep')) $('cpRep').onclick = () => decidir(false);
@@ -227,7 +288,8 @@
             S.historico(a, 'Pedido emitido' + (ped ? ' nº ' + ped : '')); salvar(a, 'Pedido registrado.');
         };
         if ($('cpRec')) $('cpRec').onclick = () => { const a = Object.assign({}, get('compras', c.id), { status: 'RECEBIDA', recebidaEm: nowBR() }); S.historico(a, 'Material recebido'); salvar(a, 'Compra marcada como recebida.'); };
-        if ($('cpOk')) $('cpOk').onclick = () => {
+        if ($('cpOk')) $('cpOk').onclick = async () => {
+            if ($('cpOk').disabled) return;
             const its = ed.validos();
             if (!its.length) return toast('Inclua pelo menos um item.', 'warn');
             if (its.some(i => !(i.qtd > 0))) return toast('Informe a quantidade de cada item.', 'warn');
@@ -239,7 +301,12 @@
             if (!val('cpJust')) return toast('Escreva a justificativa.', 'warn');
             const a = isNew ? c : Object.assign({}, get('compras', c.id) || c);
             Object.assign(a, { setor: val('cpSetor').toUpperCase(), centroCusto: val('cpCC'), necessidade: val('cpNec'), fornecedorSugerido: val('cpForn').toUpperCase(), itens: its, cotacoes: cots, justificativa: val('cpJust'), total: tot, niveis: niveisPara(tot).map(n => ({ nivel: n.nivel, nome: n.nome })), status: 'AGUARDANDO' });
-            if (isNew) { Object.assign(a, { id: newId('CP'), numero: S.proximoNumero('compras'), data: nowBR(), solicitante: user() }); S.historico(a, 'Enviada para aprovação: ' + fmtMoeda(tot)); }
+            if (isNew) {
+                $('cpOk').disabled = true;
+                let n = null;
+                try { n = await S.numero('compras'); } finally { if ($('cpOk')) $('cpOk').disabled = false; }
+                Object.assign(a, { id: newId('CP'), numero: n || S.proximoNumero('compras'), data: nowBR(), solicitante: user() }); S.historico(a, 'Enviada para aprovação: ' + fmtMoeda(tot));
+            }
             else S.historico(a, 'Solicitação alterada: ' + fmtMoeda(tot));
             salvar(a, isNew ? `Solicitação nº ${a.numero} enviada para ${a.niveis.map(n => n.nome).join(' > ')}.` : 'Solicitação salva.');
         };
@@ -389,7 +456,7 @@
         mk('DEMO_CP3', 3, 'ADMINISTRATIVO', [{ desc: 'CADEIRA DE ESCRITÓRIO', qtd: 4, un: 'UN', valorUnit: 690 }], [], [{ nivel: 1, nome: 'Compras', decisao: 'APROVADO', por: 'COMPRAS DEMO', em: back(70) }], 'COMPRADA', 90);
     }
 
-    AW.requisicoes = { reqForm, compraForm, niveisPara, totalCompra };
+    AW.requisicoes = { reqForm, compraForm, niveisPara, totalCompra, acaoLocal: LOCAL };
 
     function init() {
         let tries = 0;

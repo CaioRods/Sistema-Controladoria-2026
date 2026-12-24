@@ -80,16 +80,43 @@ Configuração do projeto (Settings > General / Build):
 | Framework Preset | Other |
 | Node.js Version | 22.x |
 | Install Command | `npm ci --ignore-scripts` (não baixa o Electron) |
-| Build Command | `npm run build:vercel` |
+| Build Command | `npm run build` (= `npm run build:vercel`: Vite + cópia de `frontend/js` + injeção do Sentry/ambiente) |
 | Output Directory | `dist` |
 
+O instalador do Windows (Electron) agora é `npm run build:desktop` (o workflow `build-electron.yml` já usa esse).
+
 O `vercel.json` já traz: rotas amigáveis (`/login`, `/home`, `/vendas`, `/cadastro`, `/termos`, `/privacidade`,
-`/dpa`, `/conta`, `/superadmin`, `/fila`), cabeçalhos de segurança, cache e os agendamentos:
+`/dpa`, `/conta`, `/superadmin`, `/fila`, `/campo`, `/status`, `/api/v1/...`), cabeçalhos de segurança, cache e
+**um único agendamento** (o plano Hobby só aceita cron diário e no máximo 12 funções):
 
 | Cron | Horário (UTC) | Função |
 |---|---|---|
-| `/api/ping` | 00:00 | mantém o banco acordado |
-| `/api/billing/cron` | 09:00 (06:00 em Brasília) | régua de inadimplência e aviso de fim de teste |
+| `/api/sistema?r=cron&diario=1` | 09:00 (06:00 em Brasília) | ping do banco + todas as tarefas (`sempre` e `diario`) de `api/_tarefas/*.js` |
+
+As 12 rotas de `api/` (o teste `tests/operacao-rotas.test.mjs` falha se passar disso): `integracao`, `onboarding`,
+`sankhya`, `billing/assinar`, `billing/webhook`, `super/acao`, `super/painel`, `sistema`, `conta`, `v1`, `nfe`,
+`usuarios`. Rota nova não entra: use `?acao=` dentro de uma existente. Arquivos e pastas com `_` não contam.
+
+### Tarefas agendadas (`api/sistema.js?r=cron`)
+
+| Tarefa | Quando | O que faz |
+|---|---|---|
+| `comercial.regua` | diário | régua de inadimplência e aviso de fim de teste (antigo `api/billing/cron`) |
+| `comercial.exclusoes` | diário | exclui as empresas cujo prazo de 30 dias após o pedido de exclusão venceu |
+| `integracoes.webhooks` | sempre | entrega os eventos aos webhooks dos clientes, com reenvio |
+| `avisos.sla` / `avisos.email` | sempre | avisos de chamado vencido e compra parada; e-mail dos avisos |
+| `operacao.copia_diaria` | diário | garante a cópia diária do `app_data` quando o `pg_cron` do Supabase não estiver ligado |
+| `operacao.projecao` | sempre | conta os erros de projeção da 009 nas últimas 24 h (aparece no resumo) |
+
+"Sempre" roda a cada chamada do cron. Como a Vercel só chama uma vez por dia, **cadastre um monitor externo** (UptimeRobot,
+Better Stack, cron-job.org) chamando a cada 5 minutos:
+`GET https://<domínio>/api/sistema?r=cron&chave=<CRON_SECRET>` (sem `diario=1`). Assim webhooks e avisos saem em
+minutos. Cada tarefa tem limite de 20 s (`AW_TAREFA_TIMEOUT_MS`) e uma com erro não para as outras; o resumo em JSON
+mostra `ok`, `resumo` e `erro` de cada uma (Vercel > Observability > Logs guarda o histórico).
+
+Para criar uma tarefa: em `api/_tarefas/<topico>.js`, exporte
+`tarefas = [{ nome: '<topico>.<x>', quando: 'sempre'|'diario', executar: async ({ sb, agora, env, log }) => ({ ok, resumo }) }]`
+e acrescente o tópico em `IMPORTADORES` de `api/sistema.js` (caminho escrito por extenso para a Vercel empacotar).
 
 Passo a passo de uma publicação:
 1. Abra um PR; o **CI** (`.github/workflows/ci.yml`) confere sintaxe, testes e build. Não junte com CI vermelho.
@@ -120,13 +147,15 @@ Modelo completo em [`.env.example`](../.env.example). Onde: **V** = Vercel (serv
 | `ASAAS_ENV` | V | sim | billing | `sandbox`, `producao` ou `simulado` |
 | `ASAAS_API_KEY` | V | sim (fora do simulado) | billing | **segredo** |
 | `ASAAS_WEBHOOK_TOKEN` | V | sim | `api/billing/webhook` | igual ao configurado no painel do Asaas |
-| `CRON_SECRET` | V | sim | `api/billing/cron` | a Vercel envia como `Bearer` nos crons |
+| `CRON_SECRET` | V | sim | `api/sistema?r=cron` | a Vercel envia como `Bearer` no cron; o monitor externo manda em `?chave=`. Gere com 32+ caracteres aleatórios |
+| `AW_SENTRY_DSN` | V (vai para o navegador no build) | não | `scripts/injetar-config.mjs` -> `dist/js/config.js` | DSN público do Sentry; sem ele, os erros ficam só na tela "Erros do navegador" |
+| `AW_TAREFA_TIMEOUT_MS` | V | não | `api/sistema` | limite por tarefa agendada; padrão 20000 |
 | `REGUA_AVISO_DIAS` / `REGUA_LEITURA_DIAS` / `REGUA_SUSPENSAO_DIAS` / `REGUA_TESTE_SUSPENSAO_DIAS` | V | não | régua | padrões 10 / 20 / 30 / 30 |
 | `TESTE_DIAS` / `PILOTO_DIAS` | V | não | onboarding | padrões 14 / 30 |
 | `EMAIL_PROVEDOR`, `RESEND_API_KEY`, `EMAIL_REMETENTE` | V | sim para e-mail | `api/email` | domínio com SPF/DKIM/DMARC |
 | `INTEGRACAO_CHAVE` | V | com a 005 | integrações por empresa | cifra credenciais do Sankhya; **guardar cópia fora da Vercel** |
 | `INTEGRACAO_TOKEN`, `SANKHYA_*` | V | modo antigo | `api/integracao`, `api/sankhya` | só a primeira empresa, antes da 005 |
-| `AW_SENTRY_DSN` (no navegador) | N | não | `erp-observa.js` | ver seção 8 |
+| `VERCEL_ENV` | V (automática) | — | `scripts/injetar-config.mjs` | `production` -> ambiente `producao`; `preview` -> `homologacao` (nome que vai para o Sentry) |
 
 Para conferir os relatórios de cada parte: `R3-PLATAFORMA`, `R3-COMERCIAL`, `R3-SEGURANCA`, `R3-SETORES`, `R3-MARCA`.
 Se algum agente criar variável nova, ela entra no `.env.example` e nesta tabela.
@@ -149,6 +178,18 @@ numa transação, pode ser repetido sem problema e termina com uma conferência 
 | 7 | `006_comercial.sql` | planos, assinaturas, faturas, eventos do Asaas, aceites de termos, leads, chamados de suporte | 004, 005 |
 | 8 | `007_seguranca.sql` | regras por lista/registro, trava do mapa assinado, chat privado | 004 |
 | 9 | `008_setores.sql` | tabelas dos módulos de setores (se houver) | 004 |
+| 10 | `009_modelo_relacional.sql` | tabelas por empresa espelhando o `app_data` (relatórios, API, estoque) | 004-008 |
+| 11 | `010_documentos_privados.sql` | pasta **privada** `documentos` no Storage, uma por empresa (XML da NF-e, PDFs) | 004-008 |
+| 12 | `011_regras_negocio.sql` | numeração, alçada, atendimento, inventário e auditoria no banco | 009 |
+| 13 | `012_fiscal.sql` | regras fiscais e divergências da NF-e | 009 |
+| 14 | `013_integracoes.sql` | tokens da API pública e webhooks | 009 |
+| 15 | `014_comercial_ciclo.sql` | cancelamento e exclusão da empresa | 006 |
+| 16 | `015_acesso.sql` | recuperação de senha, convite, Google/Microsoft, 2FA obrigatório | 004, 007 |
+| 17 | `016_avisos.sql` | avisos (sino) e preferências de e-mail | 009 |
+
+O passo a passo de cada uma (o que conferir depois) está em [`COMO-COLOCAR-NO-AR.md`](COMO-COLOCAR-NO-AR.md).
+Para desfazer: `supabase/rollback/0NN_desfazer.sql`, **na ordem inversa** (016 -> 009); nenhum toca no `app_data`.
+A tela `/status` mostra quais já estão aplicadas.
 
 Antes de rodar a 004 em produção:
 1. Faça uma cópia manual (seção 9) e anote a hora.
@@ -167,8 +208,24 @@ publicar o site e rodar a migração podem ser feitos em momentos diferentes.
 npm ci --ignore-scripts   # instala (sem o Electron)
 npm run check             # node --check em frontend/js, api, tests, sw.js
 npm test                  # testes automatizados (node:test, sem dependência extra)
-npm run build:vercel      # build de produção em dist/
+npm run build             # build de produção em dist/ (= build:vercel; o Electron é build:desktop)
 npm run ci                # os três acima em sequência
+```
+
+**Testes de SQL sem Supabase.** `tests/helpers/pg-supabase.mjs` sobe um Postgres em memória (PGlite, devDependency
+`@electric-sql/pglite`) com um Supabase simulado (`auth`, `storage`, papéis `anon`/`authenticated`/`service_role`),
+roda as migrações do disco e cria duas empresas de teste (`wilson` e `outra`) com usuários de cada papel. Cada tópico
+tem o seu `tests/<topico>-sql.test.mjs`; o `tests/operacao-migracoes.test.mjs` roda 000..016 em sequência, as 009+
+duas vezes, os rollbacks 016..009 e confere que o `app_data` ficou idêntico. Sem o PGlite instalado, esses testes são
+pulados com aviso (não falham).
+
+```js
+import { temPGlite, novoBanco } from './helpers/pg-supabase.mjs';
+const b = await novoBanco({ ate: '011', appData: { aw_caminhoes_v2: [{ id: 'C1', placa: 'TST1A23' }] } });
+await b.como('wilson', 'conferente');          // ou admin, encarregado, comprador; ('outra', 'admin2'); (null, null) = anônimo
+const linhas = await b.q('select * from public.app_data');
+const erro = await b.falha('select public.compra_aprovar($1, $2)', ['X', 'aprovar']); // texto do erro ou null
+await b.desfazer('011'); await b.fechar();
 ```
 
 | Arquivo | O que testa |
@@ -178,9 +235,14 @@ npm run ci                # os três acima em sequência
 | `tests/salvamento.test.js` | `merge3` e gravação com versão (`app_data_save`), queda para o modo antigo, demonstração, fila de reenvio |
 | `tests/cobranca.test.mjs` | régua de inadimplência (10/20/30 dias), teste vencido, `aplicarRegua` |
 | `tests/projeto.test.js` | versão única, cabeçalhos de segurança, PWA, limpeza de dados pessoais do monitoramento |
+| `tests/operacao-*.test.*` | migrações em sequência e rollbacks, 12 rotas, formato das tarefas, `api/sistema` (saúde e cron), pasta privada (010), `AW.anexos`, injeção do Sentry |
+| `tests/<topico>-*.test.*` | um conjunto por tópico da rodada 4 (dados, servidor, fiscal, integracoes, comercial, campo, acesso, avisos) |
 
 Os testes rodam o JavaScript real das telas dentro de um navegador falso (`tests/helpers/navegador.js`) e um leitor
-de XML próprio (`tests/helpers/mini-dom.js`). Não precisam de banco nem de internet.
+de XML próprio (`tests/helpers/mini-dom.js`). Não precisam de banco real nem de internet.
+
+O CI (`.github/workflows/ci.yml`) roda `npm ci`, `check`, `test` e `build:vercel` e confere que `dist/pages/status.html`
+e `dist/js/config.js` foram gerados.
 
 ---
 
@@ -226,20 +288,23 @@ reescreve o histórico (o `wilson.sqlite` e as chaves anon antigas continuam nos
   **Sistema > Erros do navegador** (admin) com copiar, exportar CSV e "gerar erro de teste".
 - Remove dos textos: e-mails, tokens, CPF/CNPJ, chaves de NF-e, telefones, placas e parâmetros de URL.
   Não envia usuário nem dados das listas. Quedas de rede ficam só no navegador.
-- Sentry (opcional): crie um projeto *Browser JavaScript* no Sentry e defina, em qualquer script carregado na
-  página (o lugar indicado é o `config.js`):
+- Sentry (opcional): crie um projeto *Browser JavaScript* no Sentry e cadastre na Vercel a variável
+  `AW_SENTRY_DSN` (`https://<chave-publica>@oXXXX.ingest.us.sentry.io/<projeto>`) em *Production* (e, se quiser,
+  em *Preview*). No build, `scripts/injetar-config.mjs` grava o DSN em `dist/js/config.js` e o nome do ambiente
+  pelo `VERCEL_ENV` (`producao` ou `homologacao`). DSN fora do formato é ignorado. Sem a variável, nada muda.
+  Confira com o botão "Gerar um erro de teste". No Sentry, ative *Data Scrubbing* e desligue *Store IP addresses*.
 
-  ```js
-  window.AW_SENTRY_DSN = 'https://<chave-publica>@oXXXX.ingest.us.sentry.io/<projeto>';
-  window.AW_AMBIENTE = 'producao'; // opcional
-  ```
+**Saúde e página de status:**
+- `GET /api/sistema?r=saude` (público, sem segredo e sem dado de cliente): banco respondendo, versão de cada migração
+  (`aplicada`/`não aplicada`), entregas de webhook pendentes e com falha, data da última cópia diária. Responde
+  **200** com o banco no ar e **503** sem ele.
+- `/status`: página simples, sem marca de cliente, que mostra o mesmo em linguagem de gente e se atualiza a cada minuto.
 
-  Pode ser definido depois do `erp-observa.js`: os erros anteriores são enviados no `load`. Confira com o botão
-  "Gerar um erro de teste". No Sentry, ative *Data Scrubbing* e desligue *Store IP addresses*.
-
-**Disponibilidade:** cadastre no UptimeRobot/Better Stack (plano grátis serve no começo):
-`GET /login` (deve responder 200) e `GET /api/ping` a cada 5 minutos, com alerta por e-mail/WhatsApp para o
-plantão. Publique uma página de status (ex.: `status.seudominio.com.br`).
+**Disponibilidade:** cadastre no UptimeRobot/Better Stack (plano grátis serve no começo), a cada 5 minutos:
+1. `GET /login` (deve responder 200);
+2. `GET /api/sistema?r=saude` (alerta se não for 200);
+3. `GET /api/sistema?r=cron&chave=<CRON_SECRET>` (roda webhooks e avisos; só precisa responder).
+Alerta por e-mail/WhatsApp para o plantão. O link `/status` pode ir no rodapé do e-mail de suporte.
 
 **Supabase:** Reports > API/Database (uso, conexões), Logs > Postgres/Auth; *Advisors* (segurança e desempenho)
 uma vez por semana.
@@ -255,10 +320,26 @@ uma vez por semana.
 | Cópias por lista (`app_data_snapshots`, migração 003) | diária + manual | 30 dias | tela **Cópias do servidor** > escolher dia > Restaurar (por empresa e por lista) |
 | Backup do Supabase (plano Pro) | diário | 7 dias | Dashboard > Database > Backups |
 | PITR (opcional no Pro) | contínuo | 7 dias ou mais | Dashboard > Database > Backups > Point in time |
-| Cópia externa | **semanal** | 12 semanas | `pg_restore` num projeto novo (abaixo) |
+| Cópia externa automática (`.github/workflows/backup.yml`) | **semanal** (segunda, 06:00) + manual | 30 dias (artefato do GitHub) | baixar o artefato, decifrar e `pg_restore` (abaixo) |
 | Cópia do navegador | sob demanda | — | tela **Saúde do sistema** > baixar cópia (.json) |
+| Documentos privados (`documentos`, 010) | junto com o Storage | — | o `pg_dump` não leva arquivos: copie o bucket (abaixo) |
 
-Cópia externa (rodar de um computador seguro ou de um GitHub Action **em repositório privado**):
+**Cópia externa automática.** No GitHub: *Settings > Secrets and variables > Actions > New repository secret*:
+- `SUPABASE_DB_URL`: Supabase > Project Settings > Database > *Connection string* (URI, modo **session**, com a senha);
+- `BACKUP_SENHA`: senha longa (20+ caracteres) para cifrar a cópia. **Guarde fora do GitHub**: sem ela a cópia não abre.
+
+Sem os segredos o workflow termina sem fazer nada. Para rodar na hora: *Actions > Backup do banco > Run workflow*.
+O arquivo `controladoria-AAAA-MM-DD.dump.gpg` fica em *Artifacts* por 30 dias. Repositório público: qualquer pessoa
+logada no GitHub consegue baixar o artefato (ele está cifrado, mas deixe o repositório privado).
+
+Decifrar e restaurar uma cópia do workflow:
+
+```bash
+gpg --decrypt controladoria-2026-12-21.dump.gpg > controladoria.dump     # pede a BACKUP_SENHA
+pg_restore --no-owner --no-privileges -d "$NOVO_DB_URL" controladoria.dump
+```
+
+Cópia externa manual (computador seguro):
 
 ```bash
 # string de conexão: Supabase > Project Settings > Database > Connection string (URI, modo "session")
@@ -272,10 +353,12 @@ gpg --symmetric --cipher-algo AES256 "controladoria-$(date +%F).dump"
 Restauração completa (desastre):
 1. Crie um projeto Supabase novo (mesma região).
 2. `pg_restore --no-owner --no-privileges -d "$NOVO_DB_URL" arquivo.dump`.
-3. Confira as migrações (rode de novo 000..008: são idempotentes).
+3. Confira as migrações (rode de novo 000..016: são idempotentes) e abra `/status` para ver todas "aplicadas".
 4. Troque `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` na Vercel e o `config.js`;
    publique.
-5. Arquivos do Storage (`anexos`): copie o bucket com a CLI do Supabase ou script (o `pg_dump` não leva os arquivos).
+5. Arquivos do Storage (`anexos` e `documentos`): copie os buckets com a CLI do Supabase
+   (`supabase storage cp -r ss:///documentos ./documentos --experimental` e o inverso no projeto novo) ou por script;
+   o `pg_dump` não leva os arquivos.
 
 **Teste de restauração**: uma vez por trimestre, restaure a cópia externa num projeto de teste e abra o sistema.
 Anote data, duração e problemas (meta: RPO 24 h, RTO 8 h).

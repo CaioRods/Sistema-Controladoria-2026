@@ -8,9 +8,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
     <link rel="stylesheet" href="../css/estilo_geral.css?v=4.7.0">
     <link rel="stylesheet" href="../css/chat.css?v=4.7.0">
     <link rel="stylesheet" href="../css/wilson-posts.css?v=4.7.0">
@@ -24,6 +21,8 @@
     <link rel="stylesheet" href="../css/erp-marca.css?v=1.0.0">
     <link rel="stylesheet" href="../css/erp-conta.css?v=1.0.0">
     <link rel="stylesheet" href="../css/erp-setores.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-relatorio.css?v=1.0.0">
+    <link rel="stylesheet" href="../css/erp-fiscal.css?v=1.0.0">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#c2413b">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -202,6 +201,7 @@
                         <a onclick="window.navTo('perfil')"><i class="fas fa-user"></i> Meu perfil</a>
                         <a onclick="window.navTo('configuracoes')"><i class="fas fa-cog"></i> Configurações</a>
                         <a onclick="window.erpToggleTheme()"><i class="fas fa-circle-half-stroke"></i> Tema claro/escuro</a>
+                        <a href="/campo" title="Página leve para o celular: portaria, almoxarifado e manutenção"><i class="fas fa-mobile-screen"></i> Modo campo (celular)</a>
                         <div class="th-menu-sep"></div>
                         <a class="danger" onclick="window.logout()"><i class="fas fa-right-from-bracket"></i> Sair do sistema</a>
                     </div>
@@ -1681,10 +1681,10 @@
     </div>
 
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=4.2.0"></script>
+    <script src="../js/config.js?v=4.3.0"></script>
     <script src="../js/erp-tenant.js?v=1.1.0"></script>
-    <script src="../js/erp-demo.js?v=1.3.0"></script>
-    <script src="../js/auth.js?v=4.2.0"></script>
+    <script src="../js/erp-demo.js?v=1.4.0"></script>
+    <script src="../js/auth.js?v=4.3.0"></script>
     <script>
         // Confere no Supabase se a sessão é real e se o papel não foi alterado no navegador.
         (async () => {
@@ -1699,27 +1699,38 @@
         })();
     </script>
     <script type="module" src="../js/main.js"></script>
-    <script src="../js/services/aw-services.js?v=4.3.0"></script>
+    <script src="../js/services/aw-dados.js?v=1.0.0"></script>
+    <script src="../js/services/aw-services.js?v=4.4.0"></script>
+    <script src="../js/services/nfe-fiscal.js?v=1.0.0"></script>
+    <script src="../js/erp-acoes.js?v=1.0.0"></script>
     <script src="../js/services/sankhya.js?v=4.2.0"></script>
-    <script src="../js/services/sankhya-api.js?v=4.3.0"></script>
+    <script src="../js/services/sankhya-api.js?v=4.4.0"></script>
     <script src="../js/wilson-posts.js?v=4.8.0"></script>
     <script src="../js/erp-shell.js?v=4.8.0"></script>
-    <script src="../js/erp-recebimento.js?v=4.3.1"></script>
+    <script src="../js/erp-recebimento.js?v=4.4.0"></script>
     <script src="../js/erp-plus.js?v=4.7.0"></script>
-    <script src="../js/erp-extras.js?v=1.3.0"></script>
-    <script src="../js/erp-mercado.js?v=1.2.0"></script>
+    <script src="../js/erp-extras.js?v=1.4.0"></script>
+    <script src="../js/erp-mercado.js?v=1.3.0"></script>
     <script src="../js/erp-apple.js?v=1.1.0"></script>
-    <script src="../js/erp-futuro.js?v=1.4.0"></script>
-    <script src="../js/erp-servidor.js?v=1.1.0"></script>
-    <script src="../js/erp-permissoes.js?v=1.0.1"></script>
-    <script src="../js/erp-conta.js?v=1.0.0"></script>
-    <script src="../js/erp-setores.js?v=1.0.0"></script>
-    <script src="../js/erp-chamados.js?v=1.0.0"></script>
+    <script src="../js/erp-futuro.js?v=1.5.0"></script>
+    <script src="../js/erp-servidor.js?v=1.2.0"></script>
+    <script src="../js/erp-permissoes.js?v=1.1.0"></script>
+    <script src="../js/erp-conta.js?v=1.1.0"></script>
+    <script src="../js/erp-setores.js?v=1.1.0"></script>
+    <script src="../js/erp-relatorio.js?v=1.0.0"></script>
+    <script src="../js/erp-chamados.js?v=1.1.0"></script>
     <script src="../js/erp-portaria.js?v=1.0.0"></script>
     <script src="../js/erp-qualidade.js?v=1.0.0"></script>
-    <script src="../js/erp-requisicoes.js?v=1.0.0"></script>
-    <script src="../js/erp-expedicao.js?v=1.0.0"></script>
+    <script src="../js/erp-requisicoes.js?v=1.1.0"></script>
+    <script src="../js/erp-expedicao.js?v=1.1.0"></script>
+    <script src="../js/erp-estoque.js?v=1.0.0"></script>
     <script src="../js/erp-importar.js?v=1.0.0"></script>
+    <script src="../js/erp-cadastros-base.js?v=1.0.0"></script>
+    <script src="../js/erp-fiscal.js?v=1.0.0"></script>
+    <script src="../js/erp-integracoes.js?v=1.0.0"></script>
+    <script src="../js/erp-acesso.js?v=1.0.0"></script>
+    <script src="../js/erp-avisos.js?v=1.0.0"></script>
+    <script src="../js/erp-onboarding.js?v=1.0.0"></script>
     <script>
         // Carrega dinamicamente o script do Socket.IO vindo do servidor apenas se o Supabase não estiver ativo
         if (!window.supabaseClient) {

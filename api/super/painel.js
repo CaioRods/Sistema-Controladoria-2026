@@ -31,7 +31,9 @@ export function calcularMetricas({ tenants = [], assinaturas = [], planos = [], 
             assinatura: a ? a.status : null, isento: !!(a && a.isento), travado: !!(a && a.status_travado),
             valor, teste_ate: t.teste_ate, criado_em: t.criado_em, cnpj: t.cnpj, email: t.email_contato, responsavel: t.responsavel,
             vencida_desde: a && a.vencida_desde, em_atraso: emAtraso.reduce((s, f) => s + Number(f.valor || 0), 0),
-            pago_total: fs.filter(f => PAGO.includes(f.status)).reduce((s, f) => s + Number(f.valor || 0), 0)
+            pago_total: fs.filter(f => PAGO.includes(f.status)).reduce((s, f) => s + Number(f.valor || 0), 0),
+            padrao: !!t.padrao, exclusao_em: t.exclusao_em || null, excluida_em: t.excluida_em || null,
+            cancelada_em: (a && a.cancelada_em) || null, fim_em: (a && a.fim_em) || null
         };
     });
     const inadimplencia = empresas.reduce((s, e) => s + e.em_atraso, 0);

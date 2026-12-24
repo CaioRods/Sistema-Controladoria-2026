@@ -8,6 +8,8 @@
  * 2. Tela "Cópias do servidor" (administrador): cópias diárias do banco,
  *    restauração de uma lista e o histórico de gravações do servidor.
  *
+ * 3. Documentos privados (migração 010): AW.anexos.enviar / url / disponivel.
+ *
  * Tudo é opcional: sem a migração 003 aplicada, nada muda no sistema.
  * Com a 004 (várias empresas): as fotos vão para "anexos/<id da empresa>/...",
  * e as cópias e o histórico mostrados são só da empresa atual (o banco filtra).
@@ -175,11 +177,80 @@
         w.__awServidor = true;
         window.saveToServer = w;
     }
+    // -----------------------------------------------------------------
+    // 1b. Documentos privados (migração 010): pasta "documentos", uma por
+    //     empresa, sem endereço público. Para mostrar, pede um endereço
+    //     assinado que vale poucos minutos.
+    //     AW.anexos.enviar(pasta, blob, { nome, tipo }) -> { caminho }
+    //     AW.anexos.url(caminho, segundos = 300) -> endereço assinado
+    //     AW.anexos.disponivel() -> true só com a 010 aplicada, fora da demonstração
+    // -----------------------------------------------------------------
+    const DOC_BUCKET = 'documentos';
+    let docEstado = null;               // null = não testado; 'ok'; 'off'
+    let docDeteccao = null;
+    const semFuncao = (e) => !!e && (['PGRST202', '42883', '404'].includes(String(e.code || e.status || ''))
+        || /could not find the function|does not exist|schema cache/i.test(String(e.message || '')));
+    function detectarDocumentos() {
+        if (docDeteccao) return docDeteccao;
+        const c = client();
+        if (!c || typeof c.rpc !== 'function' || isDemo()) { return Promise.resolve(false); }
+        docDeteccao = withTimeout(c.rpc('aw_documentos_versao'), 4000)
+            .then((r) => { docEstado = (!r.error && Number(r.data) >= 10) ? 'ok' : 'off'; if (r.error && !semFuncao(r.error)) docDeteccao = null; return docEstado === 'ok'; })
+            .catch(() => { docEstado = null; docDeteccao = null; return false; });
+        return docDeteccao;
+    }
+    const docDisponivel = () => docEstado === 'ok' && !isDemo() && !!client() && !!(tenant() && tenant().id);
+    const limparParte = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+|-+$/g, '').slice(0, 120);
+    function limparPasta(p) {
+        const partes = String(p || '').split('/').map(limparParte).filter((x) => x && x !== '.' && x !== '..');
+        return partes.join('/');
+    }
+    const EXT = { 'application/xml': 'xml', 'text/xml': 'xml', 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    class ErroDocumento extends Error { constructor(m, codigo) { super(m); this.codigo = codigo || 'indisponivel'; } }
+
+    async function enviarDocumento(pasta, blob, { nome, tipo } = {}) {
+        await detectarDocumentos();
+        if (isDemo()) throw new ErroDocumento('No modo demonstração os documentos não vão para o servidor.', 'indisponivel');
+        if (!docDisponivel()) throw new ErroDocumento('Pasta de documentos indisponível (aplique a migração 010).', 'indisponivel');
+        if (readOnly()) throw new ErroDocumento('Empresa em modo somente leitura: não é possível enviar documentos.', 'somente_leitura');
+        const tp = String(tipo || (blob && blob.type) || 'application/octet-stream').toLowerCase();
+        const corpo = (typeof Blob !== 'undefined' && blob instanceof Blob) ? blob : new Blob([blob == null ? '' : blob], { type: tp });
+        const dir = limparPasta(pasta);
+        if (!dir) throw new ErroDocumento('Informe a pasta do documento.', 'invalido');
+        const arq = limparParte(nome) || (randomId() + '.' + (EXT[tp] || 'bin'));
+        const caminho = `${tenant().id}/${dir}/${arq}`;
+        const r = await withTimeout(client().storage.from(DOC_BUCKET).upload(caminho, corpo, { contentType: tp, upsert: true, cacheControl: '0' }), 30000);
+        if (r.error) {
+            const m = String(r.error.message || r.error);
+            throw new ErroDocumento(/row-level security|unauthorized|403/i.test(m) ? 'Sem permissão para enviar documentos nesta empresa.' : 'Documento não enviado: ' + m,
+                /row-level|403|unauthorized/i.test(m) ? 'sem_permissao' : 'rede');
+        }
+        return { caminho };
+    }
+
+    async function urlDocumento(caminho, segundos = 300) {
+        await detectarDocumentos();
+        if (!docDisponivel()) throw new ErroDocumento('Pasta de documentos indisponível (aplique a migração 010).', 'indisponivel');
+        const c = String(caminho || '');
+        if (!c.startsWith(tenant().id + '/') || c.split('/').includes('..')) throw new ErroDocumento('Documento de outra empresa.', 'sem_permissao');
+        const s = Math.max(30, Math.min(3600, Number(segundos) || 300));
+        const r = await withTimeout(client().storage.from(DOC_BUCKET).createSignedUrl(c, s), 15000);
+        if (r.error || !r.data || !r.data.signedUrl) throw new ErroDocumento('Não foi possível abrir o documento: ' + ((r.error && r.error.message) || 'sem endereço'), 'rede');
+        return r.data.signedUrl;
+    }
+
     // A ocorrência aceita também o endereço de foto do Storage
     AW.anexos = {
         upload, sweep, sweepAll,
         isStorageUrl: (s) => typeof s === 'string' && /^https:\/\/[a-z0-9.-]+\/storage\/v1\/object\/public\/anexos\/[A-Za-z0-9/_.-]+$/i.test(s),
-        state: () => storageState
+        state: () => storageState,
+        // documentos privados (010)
+        enviar: enviarDocumento,
+        url: urlDocumento,
+        disponivel: docDisponivel,
+        detectar: detectarDocumentos,
+        Erro: ErroDocumento
     };
 
     // -----------------------------------------------------------------
@@ -302,6 +373,7 @@
             ['Empresa', esc((emp && emp.nome) || '---')],
             ['Gravação com versão', ver === true ? '<span class="sk-chip ok">Ativa</span>' : ver === false ? '<span class="sk-chip warn">Não aplicada</span>' : '<span class="sk-chip muted">Aguardando gravação</span>'],
             ['Fotos no Storage', storageState === 'ok' ? '<span class="sk-chip ok">Ativo</span>' : storageState === 'off' ? '<span class="sk-chip warn">Indisponível</span>' : '<span class="sk-chip muted">Aguardando foto</span>'],
+            ['Documentos privados', docEstado === 'ok' ? '<span class="sk-chip ok">Ativo</span>' : docEstado === 'off' ? '<span class="sk-chip warn">Não aplicada (010)</span>' : '<span class="sk-chip muted">Verificando</span>'],
             ['Dias com cópia', dias.length ? `${dias.length} (${fmtDia(dias[0])} a ${fmtDia(dias[dias.length - 1])})` : '---'],
             ['Espaço das cópias', fmtBytes(total)]
         ].map(([k, v]) => `<div class="sv-line"><span>${esc(k)}</span><b>${v}</b></div>`).join('')
@@ -372,6 +444,7 @@
     // -----------------------------------------------------------------
     window.addEventListener('load', () => {
         hookSave();
+        setTimeout(() => { detectarDocumentos().then(() => { if (ui.loaded) render(); }); }, 3000);
         setTimeout(hookSave, 2500);
         // Move as fotos antigas aos poucos, depois que os dados chegaram
         let tries = 0;

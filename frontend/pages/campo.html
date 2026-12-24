@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1b1a19">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Modo campo</title>
+    <!-- Modo campo: página leve para o celular (portaria, almoxarifado, manutenção).
+         Desenvolvido por Caio Victor Rodrigues. -->
+    <link rel="icon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/campo.css?v=1.0.0">
+    <!-- O Modo campo usa o service worker próprio (/campo-sw.js), não o do sistema -->
+    <script>window.AW_SEM_SW = true;</script>
+    <script src="../js/erp-observa.js?v=4.1.0"></script>
+    <script src="../js/erp-produto.js?v=1.0.0"></script>
+</head>
+<body class="cp">
+    <a class="cp-pular" href="#cpMain">Pular para o conteúdo</a>
+    <header class="cp-topo">
+        <button type="button" class="cp-marca" id="cpInicio" aria-label="Voltar ao início do Modo campo">
+            <span id="cpProduto">Controladoria</span> <b>Campo</b>
+        </button>
+        <span class="cp-rede on" id="cpRede" role="status" aria-live="polite">Conectado</span>
+        <button type="button" class="cp-pend ok" id="cpPend">Tudo enviado</button>
+    </header>
+
+    <main id="cpMain" class="cp-main" tabindex="-1">
+        <p class="cp-carregando">Abrindo o Modo campo...</p>
+        <noscript><p class="cp-vazio">O Modo campo precisa de JavaScript ligado no navegador.</p></noscript>
+    </main>
+
+    <footer class="cp-rodape">
+        <span id="cpUsuario" class="cp-usuario"></span>
+        <a class="cp-link" href="/home">Sistema completo</a>
+        <button type="button" class="cp-btn" id="cpSair">Sair</button>
+    </footer>
+
+    <script src="../js/supabase.js?v=3.7.0"></script>
+    <script src="../js/config.js?v=4.3.0"></script>
+    <script src="../js/erp-tenant.js?v=1.1.0"></script>
+    <script src="../js/auth.js?v=4.2.0"></script>
+    <!-- Contratos da rodada 4 (DADOS e SERVIDOR). Sem eles o campo usa campo/compat.js. -->
+    <script src="../js/services/aw-dados.js"></script>
+    <script src="../js/erp-acoes.js"></script>
+    <script src="../js/campo/fila.js?v=1.0.0"></script>
+    <script src="../js/campo/ui.js?v=1.0.0"></script>
+    <script src="../js/campo/compat.js?v=1.0.0"></script>
+    <script src="../js/campo/portaria.js?v=1.0.0"></script>
+    <script src="../js/campo/almox.js?v=1.0.0"></script>
+    <script src="../js/campo/manutencao.js?v=1.0.0"></script>
+    <script src="../js/campo/app.js?v=1.0.0"></script>
+</body>
+</html>

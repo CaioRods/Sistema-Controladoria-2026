@@ -1,8 +1,10 @@
 # Integração contínua: roda em todo push e pull request.
 #   1. instala as dependências (sem baixar o Electron: não é preciso para a web)
 #   2. confere a sintaxe de todo o JavaScript (node --check)
-#   3. roda os testes automatizados (node:test, pasta tests/)
-#   4. gera o build de produção da Vercel (vite build + cópia de frontend/js)
+#   3. roda os testes automatizados (node:test, pasta tests/), incluindo as
+#      migrações SQL num Postgres em memória (PGlite, devDependency)
+#   4. gera o build de produção da Vercel (vite build + cópia de frontend/js
+#      + injeção do Sentry/ambiente em dist/js/config.js)
 # Desenvolvido por Caio Victor Rodrigues.
 name: CI
 
@@ -56,4 +58,6 @@ jobs:
           test -f dist/sw.js
           test -f dist/manifest.webmanifest
           test -f dist/js/erp-observa.js
+          test -f dist/js/config.js
+          test -f dist/pages/status.html
           echo "Páginas geradas:" && ls dist/pages

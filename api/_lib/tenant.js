@@ -212,3 +212,61 @@ export function responderErro(res, e) {
   const status = (e && e.status) || 500;
   return res.status(status).json({ erro: (e && e.message) || 'Erro interno.' });
 }
+
+// ---- API pública: token de leitura (migração 013) -----------------------
+//   contextoPorToken(req, escopo = 'leitura', { sb, agora } = {})
+//     -> { tenant, token: { id, nome, escopos, uso }, limite: { max, restante } }
+//   Cabeçalho "Authorization: Bearer awk_...". Confere o hash na tabela
+//   api_tokens (função api_token_autenticar), a revogação, o escopo, o
+//   módulo "api" do plano e o limite de LIMITE_API_MINUTO requisições por
+//   minuto por token (memória desta instância + contador no banco, que vale
+//   entre instâncias da Vercel). Sem a 013: HttpError 503.
+export const LIMITE_API_MINUTO = 120;
+const usoApiMemoria = new Map(); // token_id -> { minuto, n }
+
+export function contarUsoMemoria(tokenId, agora = Date.now()) {
+  const minuto = Math.floor(agora / 60000);
+  const u = usoApiMemoria.get(tokenId);
+  if (!u || u.minuto !== minuto) {
+    usoApiMemoria.set(tokenId, { minuto, n: 1 });
+    if (usoApiMemoria.size > 5000) {
+      for (const [k, v] of usoApiMemoria) if (v.minuto !== minuto) usoApiMemoria.delete(k);
+    }
+    return 1;
+  }
+  u.n += 1;
+  return u.n;
+}
+
+export async function contextoPorToken(req, escopo = 'leitura', opcoesCtx = {}) {
+  const token = bearer(req);
+  if (!token) throw new HttpError(401, 'Envie o token da API no cabeçalho Authorization: Bearer awk_...');
+  if (!/^awk_[0-9a-f]{64}$/.test(token)) throw new HttpError(401, 'Token da API inválido.');
+  const sb = opcoesCtx.sb || adminClient();
+  const r = await sb.rpc('api_token_autenticar', { p_hash: tokenHash(token) });
+  if (r.error) {
+    if (semMigracao(r.error)) throw new HttpError(503, 'API disponível depois da atualização do banco (migração 013).');
+    throw new HttpError(502, 'Não foi possível conferir o token.');
+  }
+  const t = r.data;
+  if (!t || !t.id) throw new HttpError(401, 'Token da API inválido.');
+  if (t.revogado) throw new HttpError(401, 'Este token foi revogado. Peça um novo ao administrador da empresa.');
+  const escopos = Array.isArray(t.escopos) ? t.escopos : [];
+  if (escopo && !escopos.includes(escopo)) throw new HttpError(403, 'Este token não tem o escopo "' + escopo + '".');
+  const tenant = t.tenant || null;
+  if (!tenant || !tenant.id) throw new HttpError(401, 'Token sem empresa.');
+  if (!temModulo(tenant, 'api')) throw new HttpError(403, 'A API não faz parte do plano desta empresa.');
+  if (tenant.status === 'suspenso') throw new HttpError(403, 'O acesso desta empresa está suspenso.');
+  const usoMem = contarUsoMemoria(t.id, opcoesCtx.agora);
+  const uso = Math.max(usoMem, Number(t.uso_minuto) || 0);
+  if (uso > LIMITE_API_MINUTO) {
+    const e = new HttpError(429, 'Limite de ' + LIMITE_API_MINUTO + ' requisições por minuto atingido. Espere um pouco.');
+    e.retryAfter = 60 - Math.floor(((opcoesCtx.agora || Date.now()) / 1000) % 60);
+    throw e;
+  }
+  return {
+    tenant,
+    token: { id: t.id, nome: t.nome || '', escopos, uso },
+    limite: { max: LIMITE_API_MINUTO, restante: Math.max(0, LIMITE_API_MINUTO - uso) }
+  };
+}

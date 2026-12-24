@@ -1144,8 +1144,28 @@
     else init();
     window.addEventListener('load', () => { hookAll(); setTimeout(hookAll, 1600); });
 
+    // AW.dados gravou UM registro no servidor (migração 009): se ninguém mais
+    // gravou a lista no meio (o updated_at anterior é o que este computador
+    // conhecia), a versão nova passa a ser a conhecida e a próxima gravação da
+    // lista inteira não dá conflito falso. Se alguém gravou no meio, nada muda
+    // aqui: a próxima gravação detecta o conflito e junta como sempre.
+    const mesmaHora = (a, b) => !!a && !!b && (a === b || (!isNaN(Date.parse(a)) && Date.parse(a) === Date.parse(b)));
+    function registrarVersao(key, infoV) {
+        if (isDemo() || !key || !infoV || !infoV.updated_at) return false;
+        const antes = knownAt[key];
+        if (antes && !mesmaHora(antes, infoV.anterior)) return false;
+        knownAt[key] = infoV.updated_at;
+        if (typeof infoV.json === 'string' && infoV.json.length < BIG) { serverBase[key] = infoV.json; prevLocal[key] = infoV.json; }
+        const s = st[key] = st[key] || {};
+        s.state = 'ok'; s.at = Date.now(); s.err = ''; s.tries = 0;
+        lastOkAt = s.at;
+        refreshIndicator();
+        return true;
+    }
+
     AW.futuro = {
-        status: () => ({ resumo: summary(), fila: JSON.parse(JSON.stringify(fila, (k, v) => (k === 'data' || k === 'base') ? (v ? '[' + v.length + ' caracteres]' : v) : v)), st, knownAt, realtimeOk, serverLoadedAt, newVersion }),
+        registrarVersao,
+        status:() => ({ resumo: summary(), fila: JSON.parse(JSON.stringify(fila, (k, v) => (k === 'data' || k === 'base') ? (v ? '[' + v.length + ' caracteres]' : v) : v)), st, knownAt, realtimeOk, serverLoadedAt, newVersion }),
         retry: () => retryAll(true),
         backup: backupAll,
         open: openView,

@@ -74,9 +74,10 @@
         if ($('exRom')) $('exRom').onclick = () => romaneio(get('expedicao', o.id) || o);
         if ($('exDel')) $('exDel').onclick = () => { if (confirm('Excluir esta ordem de expedição?')) { remove('expedicao', o.id); closeModal(); T.forcar(); } };
         if ($('exCanc')) $('exCanc').onclick = () => { const m = prompt('Motivo do cancelamento:'); if (!m) return; const a = Object.assign({}, get('expedicao', o.id), { status: 'CANCELADA' }); S.historico(a, 'Cancelada: ' + m); if (upsert('expedicao', a)) { closeModal(); T.forcar(); } };
-        $('exOk').onclick = () => {
+        $('exOk').onclick = async () => {
             const cli = val('exCli').toUpperCase();
             if (!cli) return toast('Informe o cliente.', 'warn');
+            if ($('exOk').disabled) return;
             const placa = val('exPlaca').toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (placa && !valida.placa(placa)) return toast('Placa inválida (ABC1234 ou ABC1D23).', 'warn');
             const its = editItens ? itens.filter(i => String(i.produto || '').trim()).map(i => ({ produto: String(i.produto).trim().toUpperCase(), un: i.un, qtdPedido: num(i.qtdPedido) })) : o.itens;
@@ -84,7 +85,12 @@
             if (its.some(i => !(num(i.qtdPedido) > 0))) return toast('Informe a quantidade pedida de cada item.', 'warn');
             const a = isNew ? o : Object.assign({}, get('expedicao', o.id) || o);
             Object.assign(a, { cliente: cli, destino: val('exDest').toUpperCase(), previsao: val('exPrev'), pedidoVenda: val('exPed'), notaFiscal: val('exNf'), carregamentoId: val('exCar'), transportadora: val('exTransp').toUpperCase(), placa: placa ? valida.fmtPlaca(placa) : '', motorista: val('exMot').toUpperCase(), itens: its, obs: val('exObs') });
-            if (isNew) { Object.assign(a, { id: newId('EX'), numero: S.proximoNumero('expedicao'), data: nowBR(), criadoPor: user(), status: 'ABERTA', tentativas: 0 }); S.historico(a, 'Ordem criada'); }
+            if (isNew) {
+                $('exOk').disabled = true;
+                let n = null;
+                try { n = await S.numero('expedicao'); } finally { if ($('exOk')) $('exOk').disabled = false; }
+                Object.assign(a, { id: newId('EX'), numero: n || S.proximoNumero('expedicao'), data: nowBR(), criadoPor: user(), status: 'ABERTA', tentativas: 0 }); S.historico(a, 'Ordem criada');
+            }
             if (upsert('expedicao', a)) { closeModal(); T.forcar(); toast(isNew ? `Expedição nº ${a.numero} criada.` : 'Ordem salva.', 'ok'); }
         };
     }

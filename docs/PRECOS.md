@@ -14,9 +14,12 @@
 
 ---
 
-> Valores de referência para discussão interna (rodada 3). Os preços, limites e módulos de cada plano ficam na
-> tabela `planos` do banco (migração `006_comercial.sql`) e podem ser ajustados sem mexer no código. Validar com
-> 3 a 5 conversas com potenciais clientes antes de publicar.
+> Valores de referência para discussão interna (rodada 3; textos revistos na rodada 4 para não prometer o que
+> ainda não existe). Os preços, limites e módulos de cada plano ficam na tabela `planos` do banco (migração
+> `006_comercial.sql`) e podem ser ajustados sem mexer no código. Preços, SLA e prazos de suporte são decisão do
+> Caio e não mudaram. Validar com 3 a 5 conversas com potenciais clientes antes de publicar.
+>
+> **"Em breve"** = recurso anunciado que ainda não está pronto para venda. Não prometa em proposta sem prazo combinado.
 
 ## Planos
 
@@ -25,6 +28,7 @@
 | Mensalidade (contrato anual, pago por mês) | **R$ 1.490** | **R$ 3.490** | **a partir de R$ 7.900** |
 | Implantação (uma vez) | R$ 3.000 | R$ 7.500 | a partir de R$ 15.000 |
 | Unidades (plantas/CDs) | 1 | 1 (+R$ 1.900 por unidade) | 3 incluídas (+R$ 1.500 por unidade) |
+| | | | cada unidade é uma conta separada até a visão consolidada |
 | Usuários | 15 | 50 | ilimitados |
 | Docas | até 4 | até 12 | ilimitadas |
 | Suporte | horário comercial (chat e e-mail) | prioritário: 1ª resposta em até 4 h úteis | 24x7 para incidente crítico (1ª resposta em 1 h) e gerente de conta |
@@ -40,15 +44,22 @@
 | Portal do fornecedor/transportadora, QR do motorista, regras por setor | — | sim | sim |
 | Chamados, portaria, requisições, expedição, importação de planilhas | — | sim | sim |
 | Integração Sankhya | — | sim | sim |
-| Multiunidade consolidada, API pública e webhooks | — | — | sim |
-| SSO/2FA obrigatório, trilha de auditoria completa | — | — | sim |
-| Modelos de impressão próprios, ambiente de homologação | — | — | sim |
+| Limites maiores, suporte 24x7 para incidente crítico e gerente de conta | — | — | sim |
+| Várias unidades consolidadas | — | — | em breve |
+| API de leitura e webhooks | — | — | sim |
+| Login com Google ou Microsoft e 2FA obrigatório | — | — | em breve |
+| SSO corporativo (SAML) e trilha de auditoria completa | — | — | em breve |
+| Modelos de impressão próprios, ambiente de homologação | — | — | em breve |
+
+**Texto do plano Corporativo** (card da página e tabela `planos`, trocado pela migração 014): "Para grandes
+operações: limites maiores, suporte 24x7 e gerente de conta."
 
 ## Complementos
 
 | Item | Valor de referência |
 |---|---|
-| Integração com outro ERP (TOTVS, Senior, SAP B1...) | R$ 990/mês + projeto |
+| Unidade extra (conta separada até a visão consolidada) | Profissional R$ 1.900/mês · Corporativo R$ 1.500/mês |
+| Integração com outro ERP (TOTVS, Senior, SAP B1...) | R$ 990/mês + projeto (importação por planilha e integração sob projeto; API pública de leitura no Corporativo) |
 | Captura SEFAZ / manifestação do destinatário (fase 2) | R$ 490/mês por CNPJ |
 | WhatsApp (avisos ao motorista e gestores) | repasse do consumo |
 | Treinamento extra | por hora |
@@ -59,9 +70,17 @@
 - **Reajuste** anual pelo IPCA.
 - **Experimentar**: demonstração guiada com dados fictícios (`?demo=1`) e **piloto pago de 30 dias**, abatido da
   implantação. O teste grátis de 14 dias existe no cadastro, mas em vendas B2B de ticket alto a recomendação é o piloto.
-- **Inadimplência** (régua automática, `api/billing/cron.js`): 10 dias de atraso = aviso no sistema; 20 dias =
-  somente leitura; 30 dias = suspenso. **Nenhum dado é apagado**; o pagamento confirmado reativa na hora.
-- **Cancelamento**: exportação completa dos dados da empresa e eliminação após o prazo do contrato (DPA).
+- **Inadimplência** (régua automática, tarefa diária `comercial.regua` em `api/_tarefas/comercial.js`): 10 dias
+  de atraso = aviso no sistema; 20 dias = somente leitura; 30 dias = suspenso. **Nenhum dado é apagado**; o
+  pagamento confirmado reativa na hora.
+- **Cancelamento** (o cliente faz sozinho em "Minha assinatura", migração 014): a assinatura é cancelada no Asaas,
+  o acesso continua normal até o fim do ciclo já pago e depois o sistema fica em somente leitura (consulta e
+  exportação). Assinar de novo reativa.
+- **Exportação**: tudo em JSON pela mesma tela (listas, histórico, chat e toda tabela da empresa), também em
+  somente leitura e com o acesso suspenso.
+- **Exclusão** (DPA): o administrador pede na tela, digitando o código da empresa; os dados são apagados 30 dias
+  depois (tarefa diária `comercial.exclusoes`), e dá para desistir até lá. Ficam só faturas, assinatura, avisos
+  de cobrança e aceites dos termos (mínimo fiscal e prova). Arquivos do Storage ainda saem à mão (rodada 5).
 - **Crédito de SLA**: 5 a 10% da mensalidade por faixa abaixo da meta, teto de 30%.
 
 ## Referências de mercado

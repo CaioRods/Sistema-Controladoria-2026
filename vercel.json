@@ -3,11 +3,7 @@
   "cleanUrls": false,
   "crons": [
     {
-      "path": "/api/ping",
-      "schedule": "0 0 * * *"
-    },
-    {
-      "path": "/api/billing/cron",
+      "path": "/api/sistema?r=cron&diario=1",
       "schedule": "0 9 * * *"
     }
   ],
@@ -63,6 +59,18 @@
     {
       "source": "/fila",
       "destination": "/pages/fila.html"
+    },
+    {
+      "source": "/campo",
+      "destination": "/pages/campo.html"
+    },
+    {
+      "source": "/status",
+      "destination": "/pages/status.html"
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": "/api/v1?caminho=$1"
     }
   ],
   "headers": [
@@ -99,7 +107,7 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://brasilapi.com.br https://viacep.com.br; worker-src 'self' blob:; frame-src 'self' blob: data:; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io https://brasilapi.com.br https://viacep.com.br; worker-src 'self' blob:; frame-src 'self' blob: data: https://challenges.cloudflare.com; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
         }
       ]
     },
@@ -131,7 +139,7 @@
       ]
     },
     {
-      "source": "/(vendas|cadastro|termos|privacidade|dpa|conta|superadmin|fila)",
+      "source": "/(vendas|cadastro|termos|privacidade|dpa|conta|superadmin|fila|campo|status)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -140,7 +148,7 @@
       ]
     },
     {
-      "source": "/(superadmin|conta|cadastro|fila|pages/superadmin.html|pages/conta.html|pages/cadastro.html|pages/fila.html)",
+      "source": "/(superadmin|conta|cadastro|fila|campo|status|pages/superadmin.html|pages/conta.html|pages/cadastro.html|pages/fila.html|pages/campo.html|pages/status.html)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -201,5 +209,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/nfe.js": {
+      "includeFiles": "tests/fixtures/fiscal-*.xml"
+    }
+  }
 }

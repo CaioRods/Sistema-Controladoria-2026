@@ -11,8 +11,12 @@ import { supabaseAdmin, contexto, lerCorpo, erro, ipDe, asaasClient, STATUS_EMPR
 //   { acao: "suporte", tenant_id, motivo, chamado_id? }
 //        -> abre um acesso de suporte de 1 hora (registrado e visível ao
 //           administrador da empresa) e devolve o endereço para entrar.
+//   { acao: "excluir", tenant_id, confirmar_slug, motivo? }
+//        -> apaga AGORA os dados da empresa (migração 014,
+//           platform_tenant_excluir_agora). Exige digitar o código da empresa.
+//           Cancela antes a assinatura no Asaas. Guarda só o mínimo fiscal.
 //
-// Nada aqui apaga dados de cliente.
+// Só a ação "excluir" apaga dados de cliente, e só com a confirmação.
 // Desenvolvido por Caio Victor Rodrigues.
 // =========================================================================
 
@@ -100,6 +104,23 @@ export default async function handler(req, res) {
                 await sb.from('suporte_acessos').update({ fim: new Date().toISOString() }).eq('admin_id', ctx.user.id).eq('tenant_id', tid).gt('fim', new Date().toISOString());
                 await log('sair_suporte', null, null);
                 return res.status(200).json({ ok: true });
+            }
+            case 'excluir': {
+                if (String(b.confirmar_slug || '').trim().toLowerCase() !== t.slug) return erro(res, 400, `Digite o código da empresa (${t.slug}) para confirmar.`);
+                if (t.padrao) return erro(res, 400, 'A empresa principal não pode ser excluída.');
+                if (!ctx.sb) return erro(res, 503, 'Servidor sem VITE_SUPABASE_ANON_KEY para agir como o dono do sistema.');
+                let asaasOk = null;
+                if (a && a.asaas_subscription_id && a.status !== 'cancelada') {
+                    const cli = asaasClient();
+                    if (!cli) return erro(res, 503, 'Cancele a assinatura no Asaas antes (cobrança não configurada neste servidor).');
+                    await cli.cancelarAssinatura(a.asaas_subscription_id); asaasOk = true;
+                }
+                const r = await ctx.sb.rpc('platform_tenant_excluir_agora', { p_tenant: tid, p_confirmar_slug: String(b.confirmar_slug).trim().toLowerCase() });
+                if (r.error) {
+                    if (/could not find the function|does not exist|schema cache/i.test(r.error.message || '') || ['PGRST202', '42883'].includes(r.error.code)) return erro(res, 409, 'Rode a migração 014 antes de excluir empresas.');
+                    return erro(res, 400, r.error.message);
+                }
+                return res.status(200).json({ ok: true, asaas_cancelado: asaasOk, resultado: r.data });
             }
             default:
                 return erro(res, 400, 'Ação desconhecida.');

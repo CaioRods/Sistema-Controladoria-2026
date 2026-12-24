@@ -7,7 +7,8 @@ import { createClient } from '@supabase/supabase-js';
 //   - asaasClient(): cliente da API do Asaas (sandbox por padrão)
 //   - calcularStatusEmpresa(): régua de inadimplência 10/20/30 dias
 //   - processarEventoAsaas(): o que fazer com cada aviso do webhook
-//   - aplicarRegua(): rotina diária (api/billing/cron.js)
+//   - aplicarRegua(): rotina diária (api/_tarefas/comercial.js, tarefa comercial.regua)
+//   - cancelarAssinatura(): o cliente cancela sozinho (api/conta.js?acao=cancelar)
 //   - repoSupabase(): leitura/gravação no banco (service role, só servidor)
 //   - contexto(req): quem está chamando (usa api/_lib/tenant.js se existir)
 //
@@ -112,7 +113,13 @@ export function calcularStatusEmpresa({ assinatura, tenant, agora = new Date() }
         if (!fim || hoje <= fim) return 'teste';
         return diasEntre(fim, hoje) >= REGUA.testeSuspensao ? 'suspenso' : 'somente_leitura';
     }
-    if (st === 'cancelada') return 'somente_leitura';
+    if (st === 'cancelada') {
+        // Cancelada pelo cliente: acesso normal até o fim do ciclo pago (fim_em).
+        // Sem fim_em (cancelada no Asaas): somente leitura na hora.
+        const fim = assinatura.fim_em ? String(assinatura.fim_em).slice(0, 10) : null;
+        if (fim && hoje <= fim) return null;
+        return 'somente_leitura';
+    }
     if (st === 'simulada') return 'ativo';
     if (st === 'ativa' || st === 'vencida') {
         if (!assinatura.vencida_desde) return 'ativo';
@@ -136,8 +143,9 @@ export function vencidaDesde(faturas, agora = new Date()) {
 }
 
 // E-mail a mandar quando a empresa muda de status
-export function emailDaMudanca(de, para) {
+export function emailDaMudanca(de, para, assinatura) {
     if (de === para) return null;
+    if (para === 'somente_leitura' && assinatura && assinatura.status === 'cancelada') return 'assinatura_encerrada';
     return ({ atrasado: 'fatura_vencida', somente_leitura: 'somente_leitura', suspenso: 'suspenso', ativo: (de && de !== 'teste') ? 'reativado' : null })[para] || null;
 }
 
@@ -263,7 +271,7 @@ export async function processarEventoAsaas(evt, { repo, agora = new Date(), avis
             const de = tenant.status;
             await repo.atualizarTenant(tenantId, { status: st });
             mudou = true;
-            const tipo = emailDaMudanca(de, st);
+            const tipo = emailDaMudanca(de, st, nova);
             if (tipo && avisar) await avisar(tipo, tenant, nova).catch(() => {});
         }
         if (avisar && pay && PAGO.includes(pay.status) && evt.event === 'PAYMENT_RECEIVED') await avisar('pagamento_confirmado', tenant, nova, pay).catch(() => {});
@@ -298,7 +306,7 @@ export async function aplicarRegua({ repo, agora = new Date(), avisar } = {}) {
             const de = tenant.status;
             await repo.atualizarTenant(tenant.id, { status: st });
             resumo.mudancas.push({ empresa: tenant.slug, de, para: st });
-            const tipo = emailDaMudanca(de, st);
+            const tipo = emailDaMudanca(de, st, a);
             if (tipo && avisar) await avisar(tipo, tenant, a).catch(() => {});
         }
         // Aviso de teste acabando (3 dias antes, uma vez)
@@ -313,6 +321,56 @@ export async function aplicarRegua({ repo, agora = new Date(), avisar } = {}) {
     return resumo;
 }
 
+// ------------------------------------------ cancelamento pelo cliente
+const somaMes = (iso) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };
+
+// Até quando o cliente que cancela continua com acesso normal:
+//   - em atraso: hoje (nada a mais foi pago);
+//   - em teste/piloto: o último dia do teste;
+//   - em dia: o próximo vencimento (o ciclo atual já foi pago) ou, sem ele,
+//     um mês depois do último vencimento pago.
+export function fimDoCiclo({ assinatura, tenant, agora = new Date() }) {
+    const hoje = hojeISO(agora);
+    const a = assinatura || {};
+    const maior = (x) => (x && x > hoje ? x : hoje);
+    if (a.vencida_desde) return hoje;
+    if (a.status === 'teste' || a.status === 'piloto') return maior(tenant && tenant.teste_ate ? String(tenant.teste_ate).slice(0, 10) : null);
+    if (a.proximo_vencimento) return maior(String(a.proximo_vencimento).slice(0, 10));
+    if (a.pago_ate) return maior(somaMes(a.pago_ate));
+    return hoje;
+}
+
+// O administrador da empresa cancela a assinatura.
+// Devolve { http, ok?, fim_em?, erro? }. Não apaga nada.
+export async function cancelarAssinatura({ ctx, body, repo, asaas, agora = new Date(), avisar = null }) {
+    if (!ctx || !ctx.user) return { http: 401, erro: 'Entre no sistema.' };
+    if (!ctx.isAdmin || !ctx.tenant || !ctx.tenant.id) return { http: 403, erro: 'Só o administrador da empresa pode cancelar a assinatura.' };
+    const motivo = String((body && body.motivo) || '').trim().slice(0, 1000);
+    if (motivo.length < 3) return { http: 400, erro: 'Conte o motivo do cancelamento (isso nos ajuda a melhorar).' };
+    const tenantId = ctx.tenant.id;
+    const [tenant, a] = await Promise.all([repo.tenant(tenantId), repo.assinaturaPorTenant(tenantId)]);
+    if (!tenant) return { http: 404, erro: 'Empresa não encontrada.' };
+    if (!a) return { http: 409, erro: 'Esta empresa não tem assinatura para cancelar.' };
+    if (a.isento) return { http: 409, erro: 'Empresa isenta de cobrança: fale com o suporte para encerrar o contrato.' };
+    if (a.status === 'cancelada') return { http: 200, ok: true, ja_cancelada: true, fim_em: a.fim_em || hojeISO(agora) };
+
+    if (a.asaas_subscription_id) {
+        if (!asaas) return { http: 503, erro: 'Cobrança não configurada no servidor: não foi possível cancelar no Asaas agora. Tente mais tarde ou abra um chamado.' };
+        await asaas.cancelarAssinatura(a.asaas_subscription_id); // erro do Asaas sobe: nada é gravado
+    }
+    const fim = fimDoCiclo({ assinatura: a, tenant, agora });
+    const mud = { status: 'cancelada', cancelada_em: agora.toISOString(), cancelamento_motivo: motivo, fim_em: fim };
+    await repo.atualizarAssinatura(tenantId, mud);
+    const nova = Object.assign({}, a, mud);
+    const st = calcularStatusEmpresa({ assinatura: nova, tenant, agora });
+    if (st && st !== tenant.status) await repo.atualizarTenant(tenantId, { status: st });
+    if (avisar) {
+        const por = (ctx.profile && (ctx.profile.full_name || ctx.profile.username)) || null;
+        await avisar('cancelamento_confirmado', tenant, nova, { fim_em: fim, por }).catch(() => {});
+    }
+    return { http: 200, ok: true, fim_em: fim, status: st || tenant.status };
+}
+
 // ------------------------------------------- banco (service role)
 export function supabaseAdmin() {
     const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -322,6 +380,7 @@ export function supabaseAdmin() {
 }
 
 const chk = (r) => { if (r.error) throw r.error; return r.data; };
+const COLUNAS_014 = ['cancelada_em', 'cancelamento_motivo', 'fim_em'];
 
 export function repoSupabase(sb) {
     return {
@@ -347,7 +406,16 @@ export function repoSupabase(sb) {
         assinaturaPorCustomer: async (id) => chk(await sb.from('assinaturas').select('*').eq('asaas_customer_id', id).limit(1).maybeSingle()),
         async salvarFatura(f) { chk(await sb.from('faturas').upsert(Object.assign({ atualizado_em: new Date().toISOString() }, f), { onConflict: 'asaas_payment_id' })); },
         faturasDoTenant: async (t) => chk(await sb.from('faturas').select('asaas_payment_id, vencimento, status, valor').eq('tenant_id', t).order('vencimento', { ascending: false }).limit(200)) || [],
-        async atualizarAssinatura(t, d) { if (Object.keys(d).length) chk(await sb.from('assinaturas').update(Object.assign({ atualizado_em: new Date().toISOString() }, d)).eq('tenant_id', t)); },
+        async atualizarAssinatura(t, d) {
+            if (!Object.keys(d).length) return;
+            const r = await sb.from('assinaturas').update(Object.assign({ atualizado_em: new Date().toISOString() }, d)).eq('tenant_id', t);
+            // Sem a 014 as colunas do cancelamento não existem: grava o resto.
+            if (r.error && ['PGRST204', '42703'].includes(r.error.code) && COLUNAS_014.some(c => c in d)) {
+                const sem = Object.assign({}, d); COLUNAS_014.forEach(c => delete sem[c]);
+                return this.atualizarAssinatura(t, sem);
+            }
+            chk(r);
+        },
         async criarAssinatura(d) { chk(await sb.from('assinaturas').upsert(d, { onConflict: 'tenant_id' })); },
         tenant: async (t) => chk(await sb.from('tenants').select('*').eq('id', t).maybeSingle()),
         async atualizarTenant(t, d) { chk(await sb.from('tenants').update(d).eq('id', t)); },

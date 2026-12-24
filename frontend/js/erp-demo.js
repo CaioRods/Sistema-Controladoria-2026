@@ -175,6 +175,20 @@
                 return ch;
             };
         }
+        // Funções do servidor que gravam (rodada 4) não saem na demonstração.
+        // aw_dados_versao e aw_regras_versao também não: AW.dados e AW.acao ficam no modo antigo.
+        if (typeof client.rpc === 'function') {
+            const realRpc = client.rpc;
+            const BLOQ = /^(app_data_item_salvar|app_data_item_excluir|app_data_save|migrar_app_data_para_tabelas|aw_proximo_numero|compra_aprovar|requisicao_atender|mapa_reabrir|inventario_abrir|inventario_contar|inventario_aprovar|fiscal_regra_salvar|fiscal_conferencia_salvar|api_token_criar|api_token_revogar|webhook_salvar|aw_dados_versao|aw_regras_versao)$/;
+            client.rpc = function (fn) {
+                if (typeof fn === 'string' && BLOQ.test(fn)) {
+                    const done = Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Modo demonstração: nada é gravado no servidor.' } });
+                    const chain = { select: () => chain, single: () => chain, maybeSingle: () => chain, then: (a, b) => done.then(a, b), catch: (b) => done.catch(b) };
+                    return chain;
+                }
+                return realRpc.apply(this, arguments);
+            };
+        }
         client.__awDemo = true;
     }
     wrapClient();

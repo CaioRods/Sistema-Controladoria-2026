@@ -1,0 +1,81 @@
+# Cópia de segurança do banco (Supabase) fora do Supabase.
+#   - roda toda segunda-feira às 06:00 (horário de Brasília) e quando você clica em "Run workflow";
+#   - só faz algo se os segredos SUPABASE_DB_URL e BACKUP_SENHA existirem no repositório
+#     (Settings > Secrets and variables > Actions); sem eles, termina sem erro e avisa;
+#   - pg_dump completo do banco, compactado e CIFRADO com gpg (senha = BACKUP_SENHA);
+#   - fica guardado como artefato da execução por 30 dias (Actions > execução > Artifacts).
+# Para restaurar: docs/OPERACAO.md, seção "Restaurar uma cópia".
+# ATENÇÃO: em repositório PÚBLICO qualquer pessoa logada no GitHub consegue baixar o artefato.
+# Por isso ele SEMPRE sai cifrado; use uma BACKUP_SENHA longa e deixe o repositório privado.
+# Nunca coloque a senha do banco no código; use só os segredos.
+# Desenvolvido por Caio Victor Rodrigues.
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: pg_dump cifrado
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+    steps:
+      - name: Conferir os segredos
+        id: cfg
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::Segredo SUPABASE_DB_URL não definido: backup não configurado (nada a fazer)."
+            echo "ativo=0" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BACKUP_SENHA" ]; then
+            echo "::error::Defina também o segredo BACKUP_SENHA: o backup nunca é guardado sem cifra."
+            exit 1
+          else
+            echo "ativo=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar o cliente do PostgreSQL 17
+        if: steps.cfg.outputs.ativo == '1'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Gerar a cópia cifrada
+        if: steps.cfg.outputs.ativo == '1'
+        run: |
+          set -euo pipefail
+          umask 077
+          DIA=$(TZ=America/Sao_Paulo date +%Y-%m-%d)
+          ARQ="controladoria-${DIA}.dump.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" \
+              --format=custom --compress=9 --no-owner --no-privileges \
+              --schema=public --schema=auth --schema=storage \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 \
+                  --passphrase-fd 3 --output "$ARQ" 3<<<"$BACKUP_SENHA"
+          test -s "$ARQ"
+          echo "ARQ=$ARQ" >> "$GITHUB_ENV"
+          ls -lh "$ARQ"
+
+      - name: Guardar por 30 dias
+        if: steps.cfg.outputs.ativo == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-banco-${{ github.run_number }}
+          path: ${{ env.ARQ }}
+          retention-days: 30
+          if-no-files-found: error

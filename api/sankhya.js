@@ -195,9 +195,47 @@ export default async function handler(req, res) {
     let r = await chamar(await entrarNoSankhya(cred, chave));
     if (r.status === 401) { cacheTokens.delete(chave); r = await chamar(await entrarNoSankhya(cred, chave)); }
     const j = await r.json().catch(() => ({ status: '0', statusMessage: 'Resposta inválida do Sankhya' }));
+    const erro = mensagemDoSankhya(r.status, j);
+    if (erro) j.erro = erro; // o front mostra "erro" (pt-BR); status/statusMessage continuam iguais
     return res.status(r.ok ? 200 : r.status).json(j);
   } catch (e) {
     if (e instanceof HttpError) return responderErro(res, e);
-    return res.status(502).json({ erro: e.message || 'Erro ao falar com o Sankhya.' });
+    return res.status(502).json({ erro: mensagemDeRede(e) });
   }
+}
+
+// ---- mensagens em pt-BR ---------------------------------------------------
+// O Sankhya às vezes manda statusMessage em base64; decodifica quando for texto legível.
+export function textoDoSankhya(msg) {
+  const s = String(msg == null ? '' : msg).trim();
+  if (s.length > 16 && /^[A-Za-z0-9+/=]+$/.test(s)) {
+    try {
+      const d = Buffer.from(s, 'base64').toString('utf8');
+      if (d && !/[\u0000-\u0008\u000e-\u001f\ufffd]/.test(d)) return d.trim();
+    } catch (e) { /* não era base64 */ }
+  }
+  return s;
+}
+
+export function mensagemDoSankhya(http, j) {
+  const detalhe = textoDoSankhya(j && j.statusMessage).slice(0, 400);
+  if (http === 401 || http === 403) return 'O Sankhya recusou o acesso (login expirado ou usuário sem permissão).' + (detalhe ? ' Detalhe: ' + detalhe : '');
+  if (http === 404) return 'Serviço não encontrado no Sankhya (confira o endereço da API).';
+  if (http === 429) return 'O Sankhya pediu para esperar (muitas chamadas). Tente de novo em um minuto.';
+  if (http >= 500) return 'O Sankhya está fora do ar ou com erro (HTTP ' + http + '). Tente de novo em alguns minutos.' + (detalhe ? ' Detalhe: ' + detalhe : '');
+  if (http >= 400) return 'O Sankhya recusou o pedido (HTTP ' + http + ').' + (detalhe ? ' Detalhe: ' + detalhe : '');
+  if (j && j.status !== undefined && String(j.status) !== '1') {
+    if (String(j.status) === '3') return 'A sessão no Sankhya expirou. Tente de novo.';
+    return 'O Sankhya recusou: ' + (detalhe || 'erro sem mensagem.');
+  }
+  return '';
+}
+
+function mensagemDeRede(e) {
+  const c = (e && (e.code || (e.cause && e.cause.code))) || '';
+  if (/ENOTFOUND|EAI_AGAIN/.test(c)) return 'Endereço do Sankhya não encontrado. Confira o endereço da API na configuração.';
+  if (/ECONNREFUSED|ECONNRESET|UND_ERR_SOCKET/.test(c)) return 'O Sankhya não respondeu (conexão recusada). Confira se o servidor está no ar.';
+  if (/ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT|ABORT/i.test(c)) return 'O Sankhya demorou demais para responder. Tente de novo.';
+  if (/CERT|SSL|TLS/i.test(c)) return 'Certificado HTTPS do Sankhya inválido.';
+  return 'Não foi possível falar com o Sankhya. Tente de novo em alguns minutos.';
 }

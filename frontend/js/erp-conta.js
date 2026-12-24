@@ -5,8 +5,11 @@
  *      teste (dias que faltam) · atrasado · somente_leitura · suspenso
  *    e "modo suporte" quando o dono do SaaS está atendendo a empresa.
  * 2. Tela "Minha assinatura" (administrador): plano, uso x limites, trocar
- *    plano (Asaas), faturas, exportar todos os dados (JSON e CSV),
- *    solicitar exclusão, documentos aceitos, acessos do suporte.
+ *    plano (Asaas), faturas, cancelar a assinatura, exportar todos os dados
+ *    (JSON completo; listas também em CSV), pedir e cancelar a exclusão dos
+ *    dados, documentos aceitos, acessos do suporte.
+ *    Cancelar, exportar tudo e excluir usam /api/conta (migração 014); sem
+ *    ela, a exportação cai para as listas e a exclusão vira um chamado.
  * 3. Tela "Ajuda e suporte" (todos): abrir e acompanhar chamados para o
  *    fornecedor do sistema.
  * Usada na home (telas em AW.extras.views) e em pages/conta.html.
@@ -190,7 +193,9 @@
                 sb.from('suporte_acessos').select('*').order('inicio', { ascending: false }).limit(50),
                 sb.from('termos_aceites').select('documento, versao, aceito_em, email, ip').order('aceito_em', { ascending: false }).limit(50)
             ]);
-            return { info: r.data || {}, planos: pl.data || [], faturas: fa.data || [], chamados: ch.data || [], acessos: ac.data || [], aceites: ace.data || [] };
+            let ciclo = null;
+            try { const c = await comTempo(sb.rpc('comercial_situacao'), 6000); if (!c.error) ciclo = c.data || null; } catch (e) { /* sem a 014: segue sem */ }
+            return { info: r.data || {}, planos: pl.data || [], faturas: fa.data || [], chamados: ch.data || [], acessos: ac.data || [], aceites: ace.data || [], ciclo };
         } catch (e) {
             const m = String((e && e.message) || e);
             const semMigracao = /minha_assinatura|does not exist|schema cache|404/i.test(m);
@@ -267,12 +272,13 @@
                 ${fat ? `<div style="overflow:auto"><table class="awc-tab"><thead><tr><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Forma</th><th>Pago em</th><th></th></tr></thead><tbody>${fat}</tbody></table></div>`
                       : `<div class="awc-vazio"><i class="fas fa-receipt"></i>Nenhuma fatura ainda. Ao assinar, a primeira cobrança vence no fim do teste.</div>`}
             </div>
+            ${htmlCiclo(d)}
             <div class="awc-bloco"><div class="awc-bloco-cab"><i class="fas fa-database"></i> Seus dados</div><div class="awc-bloco-corpo">
                 <p style="margin:0 0 10px">Os dados são da sua empresa. Exporte tudo quando quiser, inclusive em somente leitura ou suspensão.</p>
                 <div class="awc-acoes"><button class="awp-btn sm" data-awc-acao="exportar-json"><i class="fas fa-file-code"></i> Exportar tudo (JSON)</button>
-                    <button class="awp-btn sec sm" data-awc-acao="exportar-csv"><i class="fas fa-file-csv"></i> Exportar tudo (CSV)</button></div>
-                <p class="awc-nota">Ao encerrar o contrato os dados ficam disponíveis por 30 dias para exportação e depois são eliminados, conforme o DPA.</p>
-                <div class="awc-acoes" style="margin-top:10px"><button class="awp-btn perigo sm" data-awc-acao="exclusao"><i class="fas fa-trash-can"></i> Solicitar exclusão dos dados</button></div>
+                    <button class="awp-btn sec sm" data-awc-acao="exportar-csv"><i class="fas fa-file-csv"></i> Exportar listas (CSV)</button></div>
+                <p class="awc-nota">O JSON traz as listas, o histórico de alterações, o chat e todas as tabelas da empresa. O CSV traz só as listas, uma linha por campo.</p>
+                ${htmlExclusao(d)}
             </div></div>
             <div class="awc-bloco"><div class="awc-bloco-cab"><i class="fas fa-file-signature"></i> Documentos aceitos</div>
                 ${aceites ? `<div style="overflow:auto"><table class="awc-tab"><thead><tr><th>Documento</th><th>Versão</th><th>Aceito em</th><th>Por</th><th>IP</th></tr></thead><tbody>${aceites}</tbody></table></div>`
@@ -283,6 +289,105 @@
                           : `<div class="awc-vazio"><i class="fas fa-shield-halved"></i>Nenhum acesso do suporte registrado.</div>`}
             </div>
         </div>`;
+    }
+
+    // ------------------------------------------- ciclo: cancelar e excluir
+    const cicloDe = (d) => (d && d.ciclo) || {};
+    function htmlCiclo(d) {
+        const info = d.info || {}; const a = info.assinatura || {};
+        const c = cicloDe(d); const ca = c.assinatura || {};
+        if (!a.status || a.isento) return '';
+        if (a.status === 'cancelada' || ca.status === 'cancelada') {
+            const fim = ca.fim_em;
+            const dFim = fim ? diasAte(fim) : null;
+            return `<div class="awc-bloco"><div class="awc-bloco-cab"><i class="fas fa-ban"></i> Assinatura cancelada</div><div class="awc-bloco-corpo">
+                <p style="margin:0 0 8px">${fim && dFim != null && dFim >= 0
+                    ? `O acesso continua normal até <b>${dataBR(fim)}</b>. Depois o sistema fica em somente leitura: dá para consultar e exportar.`
+                    : 'O sistema está em somente leitura: dá para consultar e exportar os dados.'}</p>
+                ${ca.cancelada_em ? `<p class="awc-nota">Cancelada em ${dataHora(ca.cancelada_em)}${ca.cancelamento_motivo ? ' · motivo: ' + esc(ca.cancelamento_motivo) : ''}.</p>` : ''}
+                <p class="awc-nota">Para voltar, escolha um plano acima: uma assinatura nova é criada.</p></div></div>`;
+        }
+        return `<div class="awc-bloco"><div class="awc-bloco-cab"><i class="fas fa-door-open"></i> Encerrar a assinatura</div><div class="awc-bloco-corpo">
+            <p style="margin:0 0 10px">Você pode cancelar quando quiser, sem ligar para ninguém. Nenhuma nova cobrança é gerada e o acesso continua até o fim do período já pago.</p>
+            <div class="awc-acoes"><button class="awp-btn sec sm" data-awc-acao="cancelar-assinatura"><i class="fas fa-circle-xmark"></i> Cancelar assinatura</button></div></div></div>`;
+    }
+    function htmlExclusao(d) {
+        const c = cicloDe(d);
+        if (c.padrao) return '<p class="awc-nota" style="margin-top:10px">Esta é a empresa principal do sistema: a exclusão dos dados é feita só pelo suporte.</p>';
+        if (c.exclusao_em) {
+            return `<div class="awp-msg erro" style="margin-top:10px"><i class="fas fa-triangle-exclamation"></i> Exclusão definitiva agendada para <b>${dataBR(c.exclusao_em)}</b>. Exporte o que precisar até lá.</div>
+                <div class="awc-acoes" style="margin-top:8px"><button class="awp-btn sm" data-awc-acao="exclusao-cancelar"><i class="fas fa-rotate-left"></i> Desistir da exclusão</button></div>`;
+        }
+        return `<p class="awc-nota">Se pedir a exclusão, os dados são apagados de forma definitiva 30 dias depois do pedido (dá para desistir até lá). Ficam só faturas, assinatura e aceites, exigidos por lei.</p>
+            <div class="awc-acoes" style="margin-top:10px"><button class="awp-btn perigo sm" data-awc-acao="exclusao"><i class="fas fa-trash-can"></i> Pedir exclusão dos dados</button></div>`;
+    }
+
+    function cancelarAssinaturaTela() {
+        const d = ui.dados || {};
+        const a = (d.info || {}).assinatura || {};
+        const m = modal({
+            titulo: 'Cancelar a assinatura',
+            corpo: `<p style="margin:0 0 10px">Ao cancelar, nenhuma nova cobrança é gerada. O acesso continua normal até o fim do período já pago${a.proximo_vencimento ? ' (próximo vencimento: ' + dataBR(a.proximo_vencimento) + ')' : ''}; depois o sistema fica em somente leitura e você continua podendo consultar e exportar.</p>
+                <div class="awp-campo"><label>Por que você está cancelando?</label><textarea id="awcCancMotivo" maxlength="1000" placeholder="Ex.: preço, falta de um recurso, encerramos a operação..."></textarea></div>`,
+            botoes: `<button class="awp-btn perigo" id="awcCancOk"><i class="fas fa-circle-xmark"></i> Confirmar cancelamento</button>`
+        });
+        m.el.querySelector('#awcCancOk').addEventListener('click', async () => {
+            const motivo = m.el.querySelector('#awcCancMotivo').value.trim();
+            if (motivo.length < 3) return toast('Conte o motivo do cancelamento.', 'warn');
+            if (d.exemplo) { m.fechar(); return toast('Modo demonstração: nada foi cancelado.', 'warn'); }
+            const b = m.el.querySelector('#awcCancOk'); b.disabled = true;
+            try {
+                const r = await api('/api/conta?acao=cancelar', { motivo });
+                m.fechar();
+                toast(r.fim_em ? `Assinatura cancelada. Acesso normal até ${dataBR(r.fim_em)}.` : 'Assinatura cancelada.', 'ok');
+                montar(ui.raiz);
+            } catch (e) {
+                b.disabled = false;
+                if (/014|chamado/i.test(e.message)) {
+                    m.fechar();
+                    novoChamado({ categoria: 'financeiro', assunto: 'Cancelamento da assinatura', descricao: 'Solicito o cancelamento da assinatura. Motivo: ' + motivo, aviso: esc(e.message) });
+                } else toast(e.message, 'err');
+            }
+        });
+    }
+
+    function pedirExclusaoTela() {
+        const d = ui.dados || {};
+        const t = (d.info || {}).tenant || {};
+        const m = modal({
+            titulo: 'Pedir a exclusão dos dados da empresa',
+            corpo: `<div class="awp-msg erro">Os dados serão apagados de forma definitiva 30 dias depois deste pedido e não podem ser recuperados. Exporte tudo antes. Até lá, dá para desistir nesta mesma tela.</div>
+                <div class="awp-campo"><label>Motivo</label><textarea id="awcExcMotivo" maxlength="1000"></textarea></div>
+                <div class="awp-campo"><label>Digite o código da empresa (${esc(t.slug || 'código')}) para confirmar</label><input id="awcExcSlug" autocomplete="off"></div>`,
+            botoes: `<button class="awp-btn perigo" id="awcExcOk"><i class="fas fa-trash-can"></i> Agendar exclusão</button>`
+        });
+        m.el.querySelector('#awcExcOk').addEventListener('click', async () => {
+            const motivo = m.el.querySelector('#awcExcMotivo').value.trim();
+            const slug = m.el.querySelector('#awcExcSlug').value.trim().toLowerCase();
+            if (motivo.length < 3) return toast('Conte o motivo do pedido.', 'warn');
+            if (!slug || slug !== String(t.slug || '').toLowerCase()) return toast('Confirmação incorreta: digite o código da empresa.', 'warn');
+            if (d.exemplo) { m.fechar(); return toast('Modo demonstração: nada foi agendado.', 'warn'); }
+            const b = m.el.querySelector('#awcExcOk'); b.disabled = true;
+            try {
+                const r = await api('/api/conta?acao=exclusao', { operacao: 'pedir', motivo, confirmar_slug: slug });
+                m.fechar();
+                toast(`Exclusão agendada para ${dataBR(r.exclusao_em)}. Enviamos a confirmação por e-mail.`, 'ok');
+                montar(ui.raiz);
+            } catch (e) {
+                b.disabled = false;
+                if (/014|chamado/i.test(e.message)) { m.fechar(); pedirExclusao(); }
+                else toast(e.message, 'err');
+            }
+        });
+    }
+
+    async function desistirExclusao() {
+        if ((ui.dados || {}).exemplo) return toast('Modo demonstração: nada foi alterado.', 'warn');
+        try {
+            await api('/api/conta?acao=exclusao', { operacao: 'cancelar' });
+            toast('Pedido de exclusão cancelado. Nada foi apagado.', 'ok');
+            montar(ui.raiz);
+        } catch (e) { toast(e.message, 'err'); }
     }
 
     async function trocarPlano(id) {
@@ -343,6 +448,41 @@
         if (/^[=+\-@]/.test(s)) s = "'" + s; // evita fórmula ao abrir no Excel
         return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }
+    // Tabelas da empresa (014): pela API em páginas; sem a API, direto pelas funções do banco.
+    const semMig = (e) => /does not exist|schema cache|could not find|PGRST202|42883/i.test(String((e && (e.code || '')) + ' ' + ((e && e.message) || e)));
+    async function pedirExportacao(params) {
+        try {
+            return await api('/api/conta?acao=exportar&' + new URLSearchParams(params).toString());
+        } catch (e) {
+            const sb = client();
+            if (!sb || /administrador/i.test(e.message)) throw e;
+            const r = params.tabela
+                ? await comTempo(sb.rpc('tenant_exportar_tabela', { p_tabela: params.tabela, p_pagina: Number(params.pagina), p_tamanho: Number(params.tamanho) }), 30000)
+                : await comTempo(sb.rpc('tenant_exportar_indice'), 30000);
+            if (r.error) { if (semMig(r.error)) return { legado: true }; throw r.error; }
+            return r.data || {};
+        }
+    }
+    async function tabelasDaEmpresa(aviso) {
+        const ind = await pedirExportacao({ parte: 'indice' });
+        if (!ind || ind.legado) return null;
+        const tabelas = {};
+        const lista = (ind.tabelas || []).filter(x => x && x.tabela && x.tabela !== 'app_data');
+        for (let i = 0; i < lista.length; i++) {
+            const nome = lista[i].tabela;
+            aviso(`Exportando ${nome} (${i + 1} de ${lista.length})...`);
+            const linhas = [];
+            for (let p = 1; p <= 2000; p++) {
+                const r = await pedirExportacao({ tabela: nome, pagina: p, tamanho: 500 });
+                if (!r || r.legado) break;
+                (r.linhas || []).forEach(x => linhas.push(x));
+                if (r.fim || !(r.linhas || []).length) break;
+            }
+            tabelas[nome] = linhas;
+        }
+        return { empresa: ind.empresa || null, tabelas };
+    }
+
     async function exportar(fmt) {
         try {
             toast('Preparando a exportação...', 'info');
@@ -351,7 +491,17 @@
             const carimbo = new Date().toISOString().slice(0, 10);
             const base = `${(t.slug || 'empresa')}-dados-${carimbo}`;
             if (fmt === 'json') {
-                baixar(base + '.json', JSON.stringify({ empresa: { slug: t.slug, nome: t.nome, cnpj: t.cnpj }, exportado_em: new Date().toISOString(), produto: produto(), listas }, null, 2), 'application/json');
+                let extra = null;
+                if (!(ui.dados && ui.dados.exemplo) && client()) {
+                    try { extra = await tabelasDaEmpresa((m) => toast(m, 'info')); }
+                    catch (e) { toast('As tabelas não puderam ser exportadas agora (' + e.message + '); seguem só as listas.', 'warn'); }
+                }
+                const pacote = { formato: 'controladoria-exportacao', versao: extra ? 2 : 1, produto: produto(), exportado_em: new Date().toISOString(),
+                    empresa: (extra && extra.empresa) || { slug: t.slug, nome: t.nome, cnpj: t.cnpj }, listas };
+                if (extra) pacote.tabelas = extra.tabelas;
+                baixar(base + '.json', JSON.stringify(pacote, null, 2), 'application/json');
+                toast(`Exportação pronta: ${listas.length} lista(s)${extra ? ' e ' + Object.keys(extra.tabelas).length + ' tabela(s)' : ''}.`, 'ok');
+                return;
             } else {
                 // Formato longo: uma linha por campo — abre em qualquer planilha
                 const linhas = ['lista;registro;campo;valor'];
@@ -501,7 +651,9 @@
             const ac = a.getAttribute('data-awc-acao');
             if (ac === 'exportar-json') exportar('json');
             else if (ac === 'exportar-csv') exportar('csv');
-            else if (ac === 'exclusao') pedirExclusao();
+            else if (ac === 'exclusao') pedirExclusaoTela();
+            else if (ac === 'exclusao-cancelar') desistirExclusao();
+            else if (ac === 'cancelar-assinatura') cancelarAssinaturaTela();
             else if (ac === 'novo-chamado') novoChamado();
             else if (ac === 'corporativo') novoChamado({ categoria: 'financeiro', assunto: 'Proposta do plano Corporativo', descricao: 'Gostaria de uma proposta do plano Corporativo (unidades, usuários e integrações).' });
             else if (ac === 'atualizar') montar(raiz.querySelector('[data-awc]') || raiz);
@@ -543,7 +695,7 @@
     }
 
     // API pública
-    AW.conta = { montar, desenharFaixa, exportar, novoChamado, carregar, exemplo, api };
+    AW.conta = { montar, desenharFaixa, exportar, novoChamado, carregar, exemplo, api, cancelarAssinatura: cancelarAssinaturaTela, pedirExclusao: pedirExclusaoTela };
 
     registrarTelas();
     const iniciar = () => { registrarTelas(); ligarTenant(); iniciarPagina(); };

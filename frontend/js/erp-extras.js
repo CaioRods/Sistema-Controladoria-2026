@@ -400,6 +400,7 @@
                                 <button class="sx-tb" id="agNext" title="Próximo dia"><i class="fas fa-angle-right"></i></button>
                             </span>
                             <button class="sx-tb" id="agExport" title="Exportar a agenda do dia (CSV)"><i class="fas fa-file-export"></i></button>
+                            <button class="sx-tb" id="agExportX" data-awxlsx="agExport" title="Exportar a agenda do dia (Excel)"><i class="fas fa-file-excel"></i></button>
                             <button class="sx-tb" id="agRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
                             <button class="sx-tbtxt" id="agOpen">Abrir agendamento</button>
                             <button class="sx-tbtxt" id="agCfg">Docas e horários</button>
@@ -576,7 +577,29 @@
         };
     }
 
+    // Exportar em Excel: o mesmo botão de CSV, com a saída trocada para .xlsx
+    // (AW.relatorio.excel, de erp-relatorio.js; sem ele, AW.setores.xlsx; sem os dois, CSV).
+    let saidaExcel = false;
+    function excelDe(name, head, rows) {
+        const R = AW.relatorio;
+        if (R && typeof R.excel === 'function') {
+            const tipo = (i) => (rows.length && rows.every(r => r[i] == null || r[i] === '' || typeof r[i] === 'number') ? 'numero' : 'texto');
+            R.excel({ titulo: name, colunas: head.map((h, i) => ({ id: 'c' + i, titulo: h, tipo: tipo(i) })), linhas: rows.map(r => { const o = {}; head.forEach((h, i) => { o['c' + i] = r[i]; }); return o; }) }, name);
+            return true;
+        }
+        if (AW.setores && typeof AW.setores.xlsx === 'function') { AW.setores.xlsx(name, head, rows); return true; }
+        return false;
+    }
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('[data-awxlsx]');
+        if (!b) return;
+        const alvo = $(b.dataset.awxlsx);
+        if (!alvo || typeof alvo.onclick !== 'function') return;
+        saidaExcel = true;
+        try { alvo.onclick(); } finally { saidaExcel = false; }
+    });
     function csv(name, head, rows) {
+        if (saidaExcel) { try { if (excelDe(name, head, rows)) return; } catch (e) { console.error('[Extras] Excel', e); } }
         const q = (x) => { const s = String(x == null ? '' : x); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
         const txt = '\ufeff' + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n');
         const a = document.createElement('a');
@@ -626,6 +649,7 @@
                             <button class="sx-tb" data-ftoggle title="Mostrar/esconder filtros"><i class="fas fa-table-list"></i></button>
                             <button class="sx-tb" id="inRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
                             <button class="sx-tb" id="inExport" title="Exportar o ranking (CSV)"><i class="fas fa-file-export"></i></button>
+                            <button class="sx-tb" id="inExportX" data-awxlsx="inExport" title="Exportar o ranking (Excel)"><i class="fas fa-file-excel"></i></button>
                             <button class="sx-tb" id="inPrint" title="Imprimir"><i class="fas fa-print"></i></button>
                             <span class="awx-daytitle" id="inTitle"></span>
                             <span class="sx-grow"></span>
@@ -831,6 +855,7 @@
                             <button class="sx-tb green" id="qaNew" title="Novo registro"><i class="fas fa-plus"></i></button>
                             <button class="sx-tb" id="qaDel" title="Excluir o registro selecionado"><i class="fas fa-trash-can"></i></button>
                             <button class="sx-tb" id="qaExport" title="Exportar a grade (CSV)"><i class="fas fa-file-export"></i></button>
+                            <button class="sx-tb" id="qaExportX" data-awxlsx="qaExport" title="Exportar a grade (Excel)"><i class="fas fa-file-excel"></i></button>
                             <button class="sx-tb" id="qaPrint" title="Imprimir o registro selecionado"><i class="fas fa-print"></i></button>
                             <button class="sx-tb" id="qaRefresh" title="Atualizar"><i class="fas fa-rotate"></i></button>
                             <button class="sx-tbtxt" id="qaOpen">Abrir</button>

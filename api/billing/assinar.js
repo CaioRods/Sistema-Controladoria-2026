@@ -12,6 +12,7 @@ import { supabaseAdmin, repoSupabase, asaasClient, contexto, lerCorpo, erro, hoj
 //   FATURA DO ASAAS — nenhum dado de cartão passa pelo nosso servidor).
 //   Devolve o link da primeira fatura.
 // - Já assinante: troca o valor da assinatura (cobranças pendentes também).
+// - Assinatura cancelada: assinar de novo cria uma assinatura nova no Asaas.
 //   Rebaixar de plano exige estar dentro dos limites do plano novo.
 // - Corporativo é negociado: devolve 409 pedindo contato comercial.
 // - Sem ASAAS_API_KEY: responde 503 (ou simula, com ASAAS_ENV=simulado).
@@ -57,7 +58,8 @@ export async function assinar({ ctx, body, repo, asaas, agora = new Date() }) {
         customerId = c.id;
     }
 
-    let subId = atual && atual.asaas_subscription_id;
+    const voltando = !!(atual && atual.status === 'cancelada');
+    let subId = voltando ? null : (atual && atual.asaas_subscription_id);
     let acao;
     if (!subId) {
         // Primeira cobrança: no fim do teste (se ainda houver) ou em 3 dias
@@ -67,7 +69,7 @@ export async function assinar({ ctx, body, repo, asaas, agora = new Date() }) {
         const s = await asaas.criarAssinatura({ customer: customerId, billingType: 'UNDEFINED', value: valor, nextDueDate: venc,
             cycle: 'MONTHLY', description: descricao, externalReference: tenantId });
         subId = s.id;
-        acao = 'criada';
+        acao = voltando ? 'reativada' : 'criada';
     } else {
         await asaas.atualizarAssinatura(subId, { value: valor, description: descricao, updatePendingPayments: true });
         acao = 'alterada';
@@ -84,14 +86,16 @@ export async function assinar({ ctx, body, repo, asaas, agora = new Date() }) {
     const dadosAss = {
         tenant_id: tenantId, plano_id: planoId, valor_mensal: valor, asaas_customer_id: customerId, asaas_subscription_id: subId,
         forma_pagamento: 'UNDEFINED',
-        status: atual && ['ativa', 'vencida', 'teste', 'piloto'].includes(atual.status) ? atual.status : (asaas.modo === 'simulado' ? 'simulada' : 'teste'),
+        status: atual && ['ativa', 'vencida', 'teste', 'piloto'].includes(atual.status) ? atual.status : (voltando ? 'ativa' : (asaas.modo === 'simulado' ? 'simulada' : 'teste')),
         atualizado_em: new Date().toISOString()
     };
+    if (voltando) Object.assign(dadosAss, { cancelada_em: null, cancelamento_motivo: null, fim_em: null, vencida_desde: null });
     if (atual) await repo.atualizarAssinatura(tenantId, dadosAss);
     else await repo.criarAssinatura(dadosAss);
 
     // Plano novo vale já: módulos e limites da empresa
     const mudT = { plano: planoId, modulos: plano.modulos, limites: plano.limites };
+    if (voltando && ['somente_leitura', 'suspenso'].includes(tenant.status)) mudT.status = 'ativo';
     if (!tenant.cnpj && docLimpo) mudT.cnpj = docLimpo;
     await repo.atualizarTenant(tenantId, mudT);
 

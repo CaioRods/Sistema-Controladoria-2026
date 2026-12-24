@@ -120,6 +120,11 @@
             <h3 style="font-size:13px;margin:14px 0 6px">Suporte</h3>
             <div class="awc-acoes"><button class="awp-btn sm" data-acao="suporte"><i class="fas fa-headset"></i> Entrar como suporte</button></div>
             <p class="awc-nota">O acesso de suporte fica registrado com o motivo e aparece para o administrador da empresa.</p>
+            ${e.slug === 'wilson' || e.padrao ? '' : `<h3 style="font-size:13px;margin:14px 0 6px">Excluir empresa</h3>
+            ${e.exclusao_em ? `<div class="awc-linha"><span>Exclusão pedida para</span><b style="color:var(--danger)">${dataBR(e.exclusao_em)}</b></div>` : ''}
+            <div class="awc-acoes"><input id="awsExcluirSlug" autocomplete="off" placeholder="Digite ${esc(e.slug)} para confirmar" style="width:200px;padding:6px">
+                <button class="awp-btn perigo sm" data-acao="excluir"><i class="fas fa-trash-can"></i> Excluir dados agora</button></div>
+            <p class="awc-nota">Apaga de forma definitiva todos os dados da empresa (precisa da migração 014). Ficam só faturas, assinatura, avisos de cobrança e aceites. Cancela a assinatura no Asaas antes.</p>`}
         </div></div>`;
     }
 
@@ -200,6 +205,12 @@
             if (a === 'status') { if (await acao({ acao: 'status', tenant_id: tid, status: $('awsNovoSt').value, travar: $('awsTravar').checked, motivo })) recarregar(); }
             else if (a === 'plano') { if (await acao({ acao: 'plano', tenant_id: tid, plano_id: $('awsPlano').value, valor_mensal: $('awsValor').value, motivo })) recarregar(); }
             else if (a === 'estender_teste') { if (await acao({ acao: 'estender_teste', tenant_id: tid, dias: $('awsDias').value, motivo })) recarregar(); }
+            else if (a === 'excluir') {
+                const conf = (($('awsExcluirSlug') && $('awsExcluirSlug').value) || '').trim().toLowerCase();
+                const emp = (ui.d.empresas || []).find(x => String(x.id) === String(tid)) || {};
+                if (!conf || conf !== String(emp.slug || '').toLowerCase()) return toast('Digite o código da empresa exatamente para confirmar.', 'warn');
+                if (await acao({ acao: 'excluir', tenant_id: tid, confirmar_slug: conf, motivo })) { toast('Dados da empresa excluídos.', 'ok'); recarregar(); }
+            }
             else if (a === 'isentar') { const m = motivo || prompt('Motivo da alteração de isenção:'); if (m && await acao({ acao: 'isentar', tenant_id: tid, isento: b.getAttribute('data-isento') === '1', motivo: m })) recarregar(); }
             else if (a === 'suporte' || a === 'suporte-ch') {
                 const c = a === 'suporte-ch' ? (ui.d.chamados || []).find(x => x.id === ui.selCh) : null;

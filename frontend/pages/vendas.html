@@ -11,6 +11,14 @@
     <link rel="icon" href="/Imgs/produto/icone.svg" type="image/svg+xml">
     <script src="../js/erp-observa.js?v=4.1.0"></script>
     <script src="../js/erp-produto.js?v=1.0.0"></script>
+    <style>
+        /* Recurso anunciado que ainda não está pronto: discreto, legível no claro e no escuro */
+        .awp-embreve { display: inline-block; padding: 1px 6px; border: 1px solid rgba(127, 127, 127, .45); border-radius: 3px;
+            font-size: 10px; font-weight: 600; line-height: 1.5; letter-spacing: .02em; text-transform: lowercase;
+            color: #6b7280; background: rgba(127, 127, 127, .08); vertical-align: middle; white-space: nowrap; }
+        [data-theme="dark"] .awp-embreve, .dark-mode .awp-embreve { color: #a1a1aa; border-color: rgba(161, 161, 170, .4); background: rgba(161, 161, 170, .1); }
+        .awp-tab td.c .awp-embreve { margin: 0 auto; }
+    </style>
 </head>
 <body class="awp" data-pagina="vendas">
     <header id="awpTop"></header>
@@ -173,7 +181,7 @@
             <div class="awp-grid c3" style="margin-top:22px">
                 <div class="awp-card"><h3><i class="fas fa-industry"></i> Em uso todos os dias</h3><p>Nasceu dentro do recebimento de uma indústria de alimentos e roda na operação real, com conferentes, balança e fiscal usando ao mesmo tempo.</p></div>
                 <div class="awp-card"><h3><i class="fas fa-mobile-screen"></i> No celular e no computador</h3><p>O conferente usa no celular na doca; a portaria e o fiscal no computador. Funciona com internet comum.</p></div>
-                <div class="awp-card"><h3><i class="fas fa-plug"></i> Conversa com o seu ERP</h3><p>Integração nativa com o Sankhya. Para outros ERPs, API e importação por planilha no plano Corporativo.</p></div>
+                <div class="awp-card"><h3><i class="fas fa-plug"></i> Conversa com o seu ERP</h3><p>Integração nativa com o Sankhya. Para outros ERPs, importação por planilha e integração sob projeto; API pública de leitura e webhooks no plano Corporativo.</p></div>
             </div>
         </div>
     </section>
@@ -203,7 +211,7 @@
             </div>
             <div class="awp-planos" id="awpPlanos"></div>
             <div class="awp-extras">
-                <b>Complementos:</b> unidade extra no Profissional R$ 1.900/mês e no Corporativo R$ 1.500/mês · integração com outro ERP (TOTVS, Senior, SAP) R$ 990/mês + projeto ·
+                <b>Complementos:</b> unidade extra no Profissional R$ 1.900/mês e no Corporativo R$ 1.500/mês (conta separada até a visão consolidada) · integração com outro ERP (TOTVS, Senior, SAP) R$ 990/mês + projeto ·
                 treinamento extra por hora. Valores sem impostos retidos na fonte; reajuste anual pelo IPCA.
             </div>
             <h3 style="margin:28px 0 10px;font-size:16px">Comparação</h3>
@@ -217,8 +225,10 @@
                         <tr><td>Qualidade (RNC), chamados, portaria de pessoas</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
                         <tr><td>Requisições, compras e expedição</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
                         <tr><td>Integração Sankhya</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td><td class="c sim"><i class="fas fa-check"></i></td></tr>
-                        <tr><td>Várias unidades consolidadas</td><td class="c nao">-</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td></tr>
-                        <tr><td>API, webhooks, SSO e auditoria completa</td><td class="c nao">-</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Várias unidades consolidadas (em breve)</td><td class="c nao">-</td><td class="c nao">-</td><td class="c"><span class="awp-embreve">em breve</span></td></tr>
+                        <tr><td>API de leitura e webhooks</td><td class="c nao">-</td><td class="c nao">-</td><td class="c sim"><i class="fas fa-check"></i></td></tr>
+                        <tr><td>Login com Google ou Microsoft e 2FA obrigatório</td><td class="c nao">-</td><td class="c nao">-</td><td class="c"><span class="awp-embreve" data-r4="sso">em breve</span></td></tr>
+                        <tr><td>SSO corporativo (SAML) e auditoria completa</td><td class="c nao">-</td><td class="c nao">-</td><td class="c"><span class="awp-embreve">em breve</span></td></tr>
                         <tr><td>Suporte</td><td class="c">Horário comercial</td><td class="c">Prioritário (4 h úteis)</td><td class="c">24x7 crítico (1 h)</td></tr>
                         <tr><td>Disponibilidade em contrato</td><td class="c">99,5%</td><td class="c">99,5%</td><td class="c">99,9%</td></tr>
                     </tbody>
@@ -238,10 +248,10 @@
                 <details><summary>Como funciona o teste e o piloto?</summary><p>O teste de 14 dias é gratuito e sem cartão, com todos os recursos do plano escolhido. O piloto de 30 dias é acompanhado pela nossa equipe na sua operação; ele é pago e o valor é abatido da implantação se você contratar.</p></details>
                 <details><summary>Como é feita a cobrança?</summary><p>Mensalidade por boleto ou Pix (cartão também é aceito), com nota fiscal de serviço emitida automaticamente. A fatura é gerada pelo nosso parceiro de cobrança; nenhum dado de cartão passa pelos nossos servidores.</p></details>
                 <details><summary>E se eu atrasar o pagamento?</summary><p>Com 10 dias de atraso aparece um aviso no sistema; com 20 dias o acesso fica em somente leitura (dá para consultar e exportar); com 30 dias fica suspenso. Nenhum dado é apagado e o acesso volta assim que o pagamento é confirmado.</p></details>
-                <details><summary>Integra com o meu ERP?</summary><p>Com o Sankhya a integração é nativa. Para TOTVS, Senior, SAP e outros, oferecemos API e importação por planilha no plano Corporativo, ou integração sob projeto.</p></details>
-                <details><summary>Os dados são meus? Posso sair quando quiser?</summary><p>Sim. Os dados são da sua empresa. Você exporta tudo a qualquer momento em JSON e CSV pela área "Minha assinatura". Ao encerrar, guardamos os dados por 30 dias para exportação e depois eliminamos, conforme o Acordo de Tratamento de Dados.</p></details>
+                <details><summary>Integra com o meu ERP?</summary><p>Com o Sankhya a integração é nativa. Para TOTVS, Senior, SAP e outros, importação por planilha e integração sob projeto; no plano Corporativo há API pública de leitura e webhooks.</p></details>
+                <details><summary>Os dados são meus? Posso sair quando quiser?</summary><p>Sim. Os dados são da sua empresa. Você exporta tudo a qualquer momento em JSON pela área "Minha assinatura", também com o acesso em somente leitura ou suspenso. O cancelamento é feito pela mesma tela, sem precisar ligar para ninguém, e o acesso continua até o fim do período já pago. Se pedir a exclusão, os dados são apagados 30 dias depois do pedido (dá para desistir até lá), conforme o Acordo de Tratamento de Dados; guardamos só o que a lei exige, como as faturas.</p></details>
                 <details><summary>Como fica a LGPD?</summary><p>Sua empresa é a controladora dos dados de motoristas, colaboradores e visitantes; nós somos operadores e seguimos as suas instruções. Termos, Política de Privacidade e DPA estão publicados, com a lista de suboperadores e o prazo de aviso de incidentes.</p></details>
-                <details><summary>Funciona para mais de uma unidade?</summary><p>Sim. No Profissional cada unidade extra é contratada à parte; no Corporativo três unidades já estão incluídas, com visão consolidada.</p></details>
+                <details><summary>Funciona para mais de uma unidade?</summary><p>Sim: cada unidade funciona como uma conta própria. A visão consolidada de várias unidades no Corporativo está em desenvolvimento.</p></details>
                 <details><summary>Qual é o suporte?</summary><p>Chamado dentro do próprio sistema e por e-mail em todos os planos. O tempo de resposta e o horário dependem do plano, conforme a tabela acima.</p></details>
             </div>
         </div>
@@ -257,7 +267,7 @@
                     <ul>
                         <li>Demonstração guiada, sem compromisso</li>
                         <li>Piloto de 30 dias na sua unidade, abatido da implantação</li>
-                        <li>Proposta para o plano Corporativo e para várias unidades</li>
+                        <li>Proposta para o plano Corporativo e para mais de uma unidade</li>
                     </ul>
                     <p style="margin-top:16px"><a class="awp-btn sec" href="/pages/cadastro.html">Prefiro testar sozinho por 14 dias</a></p>
                 </div>
@@ -293,7 +303,7 @@
     <footer id="awpFoot"></footer>
 
     <script src="../js/supabase.js?v=3.7.0"></script>
-    <script src="../js/config.js?v=4.2.0"></script>
-    <script src="../js/erp-publico.js?v=1.0.0"></script>
+    <script src="../js/config.js?v=4.3.0"></script>
+    <script src="../js/erp-publico.js?v=1.1.0"></script>
 </body>
 </html>

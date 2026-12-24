@@ -43,11 +43,11 @@ test('vercel.json: cabeçalhos de segurança em todas as rotas', () => {
     assert.match(h['content-security-policy'], /frame-ancestors/);
 });
 
-test('vercel.json: rotas amigáveis das páginas novas e cron da cobrança', () => {
+test('vercel.json: rotas amigáveis das páginas novas e cron do despachante', () => {
     const rotas = Object.fromEntries(vercel.rewrites.map((r) => [r.source, r.destination]));
     for (const r of ['vendas', 'cadastro', 'termos', 'privacidade', 'dpa', 'conta', 'superadmin', 'fila'])
         assert.equal(rotas['/' + r], '/pages/' + r + '.html', r);
-    assert.ok(vercel.crons.some((c) => c.path === '/api/billing/cron'));
+    assert.ok(vercel.crons.some((c) => String(c.path).startsWith('/api/sistema?r=cron')), 'cron único do despachante (rodada 4)');
     // páginas que ainda não existem ficam só como aviso (outros agentes estão criando)
     const faltam = vercel.rewrites.map((r) => r.destination).filter((d) => !fs.existsSync(path.join(RAIZ, 'frontend', d)));
     if (faltam.length) test.diagnostic?.('páginas ainda não criadas: ' + faltam.join(', '));

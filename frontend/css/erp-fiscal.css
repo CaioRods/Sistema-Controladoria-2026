@@ -1,0 +1,36 @@
+/* =========================================================================
+   CONTROLADORIA AW — telas fiscais (Conferência fiscal, Regras fiscais e
+   bloco de alertas da nota no Portal de XML). Segue as variáveis do tema.
+   Desenvolvido por Caio Victor Rodrigues.
+   ========================================================================= */
+.fx-topo { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; font-size: 12.5px; color: var(--text-muted); }
+.fx-topo b { color: var(--text-main); }
+.fx-aviso { margin: 0 0 8px; font-size: 12px; }
+.fx-alertas { width: 100%; margin: 0 0 10px; }
+.fx-alertas td { vertical-align: top; }
+.fx-alertas .fx-msg { min-width: 220px; white-space: normal; }
+.fx-alertas tr.fx-resolvido td { opacity: .62; }
+.fx-sub { display: block; font-size: 11px; color: var(--text-faint, var(--text-muted)); }
+.fx-vazio { padding: 10px 12px; margin: 0 0 10px; border: 1px dashed var(--border-color); border-radius: 3px; color: var(--text-muted); font-size: 12.5px; }
+.fx-vazio i { color: var(--tone-ok, #3fb27f); margin-right: 6px; }
+.fx-imp { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin: 6px 0 8px; }
+.fx-imp div { display: flex; flex-direction: column; padding: 6px 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 3px; }
+.fx-imp span { font-size: 11px; color: var(--text-muted); }
+.fx-imp b { font-size: 13.5px; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.fx-dups { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.fx-dups b { color: var(--text-main); }
+
+/* Bloco no detalhe da nota (Portal de XML) */
+.fx-nota { margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--border-color); border-left: 3px solid var(--border-strong, var(--border-color)); border-radius: 3px; background: var(--bg-card); }
+.fx-nota.alta { border-left-color: var(--soft-red, #d9534f); }
+.fx-nota.media { border-left-color: var(--tone-warn, #e0a030); }
+.fx-nota-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; margin-bottom: 6px; }
+.fx-nota-head b { color: var(--text-main); }
+.fx-nota ul { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-main); }
+.fx-nota li { margin: 2px 0; }
+.fx-nota li.res { color: var(--text-muted); text-decoration: line-through; }
+
+@media (max-width: 900px) {
+    .fx-imp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fx-alertas .fx-msg { min-width: 160px; }
+}

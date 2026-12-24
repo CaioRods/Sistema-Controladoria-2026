@@ -4,6 +4,9 @@
 // Homologação: preencha "homologacao" com outro projeto Supabase; ela é usada
 // nos endereços de prévia/homologação (ex.: *-git-*.vercel.app, staging.*).
 // Também dá para forçar antes deste arquivo: window.AW_SUPABASE = { url, anon }.
+// Ambiente do build: preenchido por scripts/injetar-config.mjs a partir do VERCEL_ENV
+// ('producao' | 'homologacao' | 'local'). Vazio = decidido pelo domínio, como sempre.
+window.AW_AMBIENTE_BUILD = window.AW_AMBIENTE_BUILD || "";
 (function () {
     const AMBIENTES = {
         producao: {
@@ -16,7 +19,10 @@
     const ehHomologacao = /(^|[.-])(staging|homolog|homologacao|hml)[.-]/i.test(host + '.') || /-git-/.test(host);
     const forcado = window.AW_SUPABASE && window.AW_SUPABASE.url && window.AW_SUPABASE.anon ? window.AW_SUPABASE : null;
     const amb = forcado || (ehHomologacao && AMBIENTES.homologacao.url ? AMBIENTES.homologacao : AMBIENTES.producao);
-    window.AW_AMBIENTE = forcado ? 'personalizado' : (amb === AMBIENTES.homologacao ? 'homologacao' : 'producao');
+    // Nome do ambiente (vai para o Sentry e para a tela de erros): pelo domínio; se o domínio não
+    // disser nada, pelo build (prévia da Vercel = homologação, mesmo usando o banco de produção).
+    window.AW_AMBIENTE = forcado ? 'personalizado'
+        : ((amb === AMBIENTES.homologacao || ehHomologacao) ? 'homologacao' : (window.AW_AMBIENTE_BUILD || 'producao'));
     window.VITE_SUPABASE_URL = amb.url;
     window.VITE_SUPABASE_ANON_KEY = amb.anon;
 })();

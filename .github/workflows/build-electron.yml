@@ -27,7 +27,7 @@ jobs:
         run: npm install
 
       - name: Build Frontend and Electron
-        run: npm run build
+        run: npm run build:desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

@@ -132,6 +132,32 @@
             }
             return;
         }
+        // Banco com a migração 009 (modo espelho): manda só o registro alterado.
+        // AW.dados é conferido na hora da chamada (a ordem dos scripts não importa).
+        const D = window.AW && window.AW.dados;
+        if (changed && D && D.modo === 'espelho' && typeof D.salvar === 'function' && !(window.AWDemo && window.AWDemo.active)) {
+            let json = null;
+            try { json = JSON.stringify(list(name)); } catch (e) { json = null; }
+            // a lista em memória já tem a mudança: o saveAll não precisa reenviar a lista inteira
+            if (json && window.lastSyncedData) window.lastSyncedData[c.key] = json;
+            const volta = () => {
+                // sem conexão ou erro inesperado: grava a lista inteira como antes (o erp-futuro guarda na fila)
+                try { if (window.lastSyncedData) delete window.lastSyncedData[c.key]; } catch (e) { /* ignora */ }
+                if (typeof window.saveToServer === 'function') window.saveToServer(c.key, list(name));
+            };
+            const p = changed.__deleted ? D.excluir(name, changed.id) : D.salvar(name, changed, { manterData: true });
+            p.catch(e => {
+                const cod = e && e.codigo;
+                if (cod === 'sem_permissao' || cod === 'somente_leitura' || cod === 'conflito') {
+                    console.warn('[AW.store] ' + name + ' não gravado:', e.message);
+                    try { if (AW.toast) AW.toast(e.message, 'warn'); } catch (x) { /* sem toast */ }
+                    try { if (window.lastSyncedData) delete window.lastSyncedData[c.key]; } catch (x) { /* ignora */ }
+                    return;
+                }
+                volta();
+            });
+            return;
+        }
         if (typeof window.saveToServer === 'function') window.saveToServer(c.key, list(name));
     }
 
@@ -149,7 +175,7 @@
             const i = arr.findIndex(x => x.id === item.id);
             if (i > -1) arr[i] = Object.assign(arr[i], item); else arr.push(item);
             persistLocal(name);
-            persistRemote(name, item);
+            persistRemote(name, i > -1 ? arr[i] : item);
             emit(name);
             return item;
         },
@@ -162,6 +188,8 @@
             emit(name);
         },
         onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+        // Avisa as telas que a coleção mudou (usado pelo AW.dados depois de gravar)
+        emitir(name) { if (COLLECTIONS[name]) emit(name); },
         podeGravar() { const T = window.AWTenant; return !T || typeof T.podeGravar !== 'function' || T.podeGravar() || !!(window.AWDemo && window.AWDemo.active); },
 
         // Chamado pelo data-sync ao carregar tudo do Supabase

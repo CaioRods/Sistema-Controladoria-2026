@@ -1,0 +1,72 @@
+{
+  "aw_caminhoes_v2": [
+    { "id": "TST_V1", "placa": "TST-1A11", "status": "FILA", "local": "ALM", "localSpec": "DOCA (ALM)", "motorista": "MOTORISTA TESTE 1", "empresa": "TRANSPORTADORA TESTE", "transportadora": "TRANSPORTADORA TESTE", "supplierId": "TST_F1", "chegada": "2026-12-20T08:10:00.000Z", "entrada": null, "saida": null },
+    { "id": "TST_V2", "placa": "TST-2B22", "status": "SAIU", "local": "GAVA", "localSpec": "GAVA", "motorista": "MOTORISTA TESTE 2", "empresa": "TRANSPORTADORA TESTE", "supplierId": "TST_F2", "chegada": "2026-12-20T09:00:00.000Z", "entrada": "2026-12-20T09:20:00.000Z", "saida": "2026-12-20T10:40:00.000Z" },
+    { "id": "TST_V3", "placa": "TST-3C33", "status": "ENTROU", "local": "ALM", "motorista": "MOTORISTA TESTE 3", "chegada": "data inválida", "entrada": "2026-12-21T07:00:00.000Z" }
+  ],
+  "mapas_cegos_v3": [
+    { "id": "TST_V1", "date": "2026-12-20", "placa": "TST-1A11", "setor": "DOCA (ALM)", "launched": false, "signatures": {}, "NUNICO": 50001,
+      "rows": [
+        { "id": "TST_V1_0_0", "desc": "PRODUTO TESTE A", "qty": "", "qty_nf": "100", "nf": "9001", "forn": "FORNECEDOR TESTE UM LTDA", "cod": "7001", "un": "KG", "CODPROD": 7001 },
+        { "id": "TST_V1_0_1", "desc": "PRODUTO TESTE B", "qty": "", "qty_nf": "1.250,5", "nf": "9001", "forn": "FORNECEDOR TESTE UM LTDA", "cod": "7002", "un": "UN", "CODPROD": 7002 }
+      ] },
+    { "id": "TST_V2", "date": "2026-12-20", "placa": "TST-2B22", "setor": "GAVA", "launched": true, "lancadoEm": "2026-12-20T10:30:00.000Z", "signatures": { "conf": "conferente", "receb": "admin" }, "NUNICO": 50002,
+      "foto": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggiVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggiVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      "rows": [
+        { "id": "TST_V2_0_0", "desc": "PRODUTO TESTE C", "qty": "48", "qty_nf": "50", "nf": "9002", "forn": "FORNECEDOR TESTE DOIS LTDA", "cod": "7003", "un": "CX", "CODPROD": 7003 }
+      ] }
+  ],
+  "aw_suppliers": [
+    { "id": "TST_F1", "nome": "FORNECEDOR TESTE UM LTDA", "apelido": "TESTE UM", "cnpj": "00.000.000/0001-91", "CODPARC": 9001 },
+    { "id": "TST_F2", "nome": "FORNECEDOR TESTE DOIS LTDA", "apelido": "TESTE DOIS", "cnpj": "00.000.000/0002-72", "CODPARC": 9002 }
+  ],
+  "aw_carriers": [
+    { "id": "TST_F1", "nome": "TRANSPORTADORA TESTE", "apelido": "TRANSP", "cnpj": "00.000.000/0003-53", "supplierIds": [] }
+  ],
+  "aw_drivers": [
+    { "id": "TST_M1", "nome": "MOTORISTA TESTE 1", "doc": "00000000000" },
+    { "id": "TST_M2", "nome": "MOTORISTA TESTE 2", "cpf": "11111111111" }
+  ],
+  "aw_plates": [
+    { "id": "TST_PL1", "placa": "TST-1A11" },
+    { "id": "TST_PL2", "numero": "TST-2B22", "driverId": "TST_M2" }
+  ],
+  "aw_products": [
+    { "id": "TST_P1", "nome": "PRODUTO TESTE A", "codigo": "7001", "CODPROD": 7001 },
+    { "id": "TST_P2", "nome": "PRODUTO TESTE B", "codigo": "7002", "CODPROD": 7002, "un": "UN", "ncm": "21032010" },
+    { "id": "TST_P3", "nome": "PRODUTO TESTE C", "codigo": "7003" }
+  ],
+  "aw_nfe": [
+    { "id": "32261200000000000191550010000090011000000011", "chave": "32261200000000000191550010000090011000000011", "numero": "9001", "serie": "1",
+      "emissao": "2026-12-19T16:30:00.000Z", "emitente": { "cnpj": "00000000000191", "nome": "FORNECEDOR TESTE UM LTDA" },
+      "totais": { "produtos": 1225.25, "nota": 1225.25 }, "status": "NO_PATIO", "placa": "TST-1A11",
+      "itens": [
+        { "item": 1, "codigo": "7001", "descricao": "PRODUTO TESTE A", "ncm": "21032010", "cfop": "5101", "unidade": "KG", "quantidade": 100, "valorUnit": 9.8, "valorTotal": 980 },
+        { "item": 2, "codigo": "7002", "descricao": "PRODUTO TESTE B", "ncm": "21032010", "cfop": "5101", "unidade": "UN", "quantidade": 1250.5, "valorUnit": 0.196, "valorTotal": 245.25 }
+      ] }
+  ],
+  "aw_pedidos": [
+    { "id": "TST_PED1", "numero": "3101", "CODPARC": 9001, "fornecedor": { "nome": "FORNECEDOR TESTE UM LTDA", "cnpj": "00.000.000/0001-91" }, "emissao": "2026-12-10", "previsao": "2026-12-20", "status": "ABERTO",
+      "itens": [ { "SEQUENCIA": 1, "codigo": "7001", "CODPROD": 7001, "descricao": "PRODUTO TESTE A", "unidade": "KG", "quantidade": 100, "recebido": 0 } ] }
+  ],
+  "aw_requisicoes": [
+    { "id": "TST_RQ1", "numero": 1, "setor": "PRODUCAO", "centroCusto": "CC-10", "status": "ABERTA", "solicitante": "conferente", "data": "2026-12-21T08:00:00.000Z",
+      "itens": [ { "desc": "LUVA NITRILICA", "qtd": "10", "un": "PAR" } ] }
+  ],
+  "aw_compras": [
+    { "id": "TST_CP1", "numero": 1, "status": "AGUARDANDO", "total": 6200, "centroCusto": "CC-10", "solicitante": "conferente", "data": "2026-12-21T09:00:00.000Z",
+      "niveis": [ { "nivel": 1, "nome": "Compras", "decisao": "APROVADO" }, { "nivel": 2, "nome": "Financeiro" } ] }
+  ],
+  "aw_chamados": [
+    { "id": "TST_CH1", "numero": 1, "titulo": "Esteira parada", "status": "ABERTO", "prioridade": "ALTA", "equipamentoId": "TST_EQ1", "abertoEm": "2026-12-21T08:00:00.000Z", "slaHoras": 8, "area": "MANUTENCAO" }
+  ],
+  "aw_rnc": [
+    { "id": "TST_RNC1", "numero": 1, "status": "ABERTA", "fornecedor": "FORNECEDOR TESTE DOIS LTDA", "data": "2026-12-20T11:00:00.000Z" }
+  ],
+  "aw_expedicao": [
+    { "id": "TST_EX1", "numero": 1, "status": "ABERTA", "cliente": "CLIENTE TESTE", "previsao": "2026-12-22" }
+  ],
+  "aw_equipamentos": [
+    { "id": "TST_EQ1", "nome": "ESTEIRA 1" }
+  ]
+}

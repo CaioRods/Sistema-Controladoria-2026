@@ -119,9 +119,14 @@
         $('chCancel').onclick = closeModal;
         if ($('chPrint')) $('chPrint').onclick = () => imprimirOS(get('chamados', c.id) || c);
         if ($('chDel')) $('chDel').onclick = () => { if (!confirm('Excluir este chamado? Não dá para desfazer.')) return; remove('chamados', c.id); closeModal(); T.forcar(); toast('Chamado excluído.', 'ok'); };
-        $('chSave').onclick = () => {
+        $('chSave').onclick = async () => {
             const titulo = val('chTitulo');
             if (!titulo) return toast('Escreva o título do chamado.', 'warn');
+            const btn = $('chSave');
+            if (btn.disabled) return;
+            // número do banco (011) antes de montar o chamado novo
+            let numero = null;
+            if (isNew) { btn.disabled = true; try { numero = await S.numero('chamados'); } finally { btn.disabled = false; } }
             const atual = isNew ? c : Object.assign({}, get('chamados', c.id) || c);
             Object.assign(atual, {
                 titulo, area: val('chArea'), tipo: val('chTipo'), prioridade: val('chPrior'), setor: val('chSetor').toUpperCase(),
@@ -130,7 +135,7 @@
             const eq = get('equipamentos', atual.equipamentoId);
             atual.equipamento = eq ? (eq.codigo ? eq.codigo + ' · ' : '') + eq.nome : '';
             if (isNew) {
-                Object.assign(atual, { id: newId('CH'), numero: S.proximoNumero('chamados'), abertoEm: nowBR(), solicitante: user(), status: 'ABERTO', slaHoras: Number(sla()[atual.prioridade] || 24) });
+                Object.assign(atual, { id: newId('CH'), numero: numero || S.proximoNumero('chamados'), abertoEm: nowBR(), solicitante: user(), status: 'ABERTO', slaHoras: Number(sla()[atual.prioridade] || 24) });
                 S.historico(atual, 'Chamado aberto');
             } else {
                 if (atual.prioridade !== c.prioridade) { atual.slaHoras = Number(sla()[atual.prioridade] || 24); S.historico(atual, 'Prioridade: ' + PRIOR[atual.prioridade].t); }
@@ -268,6 +273,18 @@
             if (upsert('preventivas', it)) { closeModal(); gerarPreventivas(); T.forcar(); toast('Preventiva salva.', 'ok'); }
         };
     }
+    // Troca o número local pelo do banco (011) quando ele for diferente
+    function renumerar(nome, id, local) {
+        if (!(AW.acao && typeof AW.acao.disponivel === 'function')) return;
+        Promise.resolve(AW.acao.pronto).then(() => {
+            if (AW.acao.modo !== 'servidor') return null;
+            return S.numero(nome);
+        }).then((n) => {
+            const atual = get(nome, id);
+            if (!n || !atual || Number(atual.numero) !== Number(local) || n === local) return;
+            upsert(nome, Object.assign({}, atual, { numero: n }));
+        }).catch(() => { /* fica o número local */ });
+    }
     // Abre o chamado de cada preventiva vencida. O id é fixo (plano + data), então
     // dois computadores fazendo ao mesmo tempo gravam o mesmo chamado, sem duplicar.
     function gerarPreventivas(forcarId) {
@@ -287,7 +304,10 @@
                 };
                 if (c.status === 'EM_ATENDIMENTO') c.inicioEm = c.abertoEm;
                 S.historico(c, 'Aberto pela preventiva programada para ' + S.fmtDate(ref).replace(/&#39;/g, "'"));
-                if (upsert('chamados', c)) n++;
+                if (upsert('chamados', c)) {
+                    n++;
+                    renumerar('chamados', id, c.numero);
+                }
             }
             if (!forcarId) {
                 let prox = p.proxima;

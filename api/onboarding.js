@@ -1,5 +1,5 @@
 import { supabaseAdmin, lerCorpo, erro, ipDe, cnpjValido, emailValido, soDigitos, hojeISO, somaDias } from './billing/_comum.js';
-import { enviarEmail } from './email.js';
+import { enviarEmail } from './_lib/email.js';
 
 // =========================================================================
 // Cadastro de empresa nova (página pública cadastro.html)
@@ -18,8 +18,16 @@ import { enviarEmail } from './email.js';
 //   5. o e-mail de boas-vindas (e aviso ao comercial)
 //
 // A senha vai direto para o Supabase Auth (nunca é gravada em tabela nossa).
+//
+// Proteção contra robôs (opcional): Cloudflare Turnstile.
+//   TURNSTILE_SITE_KEY (pública, vai para a página) e TURNSTILE_SECRET (só
+//   servidor). Com as duas, o cadastro exige { turnstile: "<token>" }.
+//   Sem elas, funciona como antes (campo-armadilha + limite por IP).
+// GET /api/onboarding?acao=config -> { turnstile: "<site key>" | "" }
+//
 // Variáveis: VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TESTE_DIAS (14),
-//            PILOTO_DIAS (30), COMERCIAL_EMAIL (aviso de nova empresa)
+//            PILOTO_DIAS (30), COMERCIAL_EMAIL (aviso de nova empresa),
+//            TURNSTILE_SITE_KEY, TURNSTILE_SECRET
 // Desenvolvido por Caio Victor Rodrigues.
 // =========================================================================
 
@@ -155,6 +163,25 @@ export async function criarEmpresa(b, { sb, agora = new Date(), enviar = enviarE
     }
 }
 
+// Confere o token do Turnstile na Cloudflare. Sem TURNSTILE_SECRET: não exige.
+export async function conferirTurnstile(token, { env = process.env, ip = null, fetchFn = globalThis.fetch } = {}) {
+    const segredo = env.TURNSTILE_SECRET || '';
+    if (!segredo) return { ok: true, exigido: false };
+    if (!token || String(token).length > 2048) return { ok: false, exigido: true, erro: 'Confirme que você não é um robô (caixa de verificação no fim do formulário).' };
+    try {
+        const corpo = new URLSearchParams({ secret: segredo, response: String(token) });
+        if (ip) corpo.set('remoteip', ip);
+        const r = await fetchFn('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: corpo.toString()
+        });
+        const j = await r.json().catch(() => ({}));
+        if (j && j.success === true) return { ok: true, exigido: true };
+        return { ok: false, exigido: true, erro: 'A verificação contra robôs falhou ou expirou. Marque a caixa de novo e envie.' };
+    } catch (e) {
+        return { ok: false, exigido: true, erro: 'Não foi possível conferir a verificação contra robôs agora. Tente de novo em instantes.' };
+    }
+}
+
 async function desfazerTudo(passos, resposta) {
     for (const f of passos.reverse()) { try { await f(); } catch (e) { /* segue desfazendo */ } }
     return resposta;
@@ -162,11 +189,19 @@ async function desfazerTudo(passos, resposta) {
 
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
+    const acao = String((req.query && req.query.acao) || '');
+    if (req.method === 'GET' && acao === 'config') {
+        // Só a chave pública do Turnstile (e apenas se o segredo também existir)
+        const ativo = !!(process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET);
+        return res.status(200).json({ turnstile: ativo ? String(process.env.TURNSTILE_SITE_KEY) : '' });
+    }
     if (req.method !== 'POST') return erro(res, 405, 'Use POST.');
     const sb = supabaseAdmin();
     if (!sb) return erro(res, 503, 'Cadastro indisponível: servidor sem as variáveis do Supabase.');
     const b = lerCorpo(req);
     if (b.site) return res.status(201).json({ ok: true }); // campo-armadilha para robôs
+    const ts = await conferirTurnstile(b.turnstile, { ip: ipDe(req) });
+    if (!ts.ok) return erro(res, 400, ts.erro);
     const r = await criarEmpresa(b, { sb, ip: ipDe(req), ua: req.headers['user-agent'] });
     const { http, ...resto } = r;
     return res.status(http).json(resto);

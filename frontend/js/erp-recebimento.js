@@ -396,8 +396,38 @@
         const sup = findSupplier(rec);
         rec.fornecedorId = sup ? sup.id : null;
         rec.pedidoIds = matchPedidos(rec).map(p => p.id);
+        // Conferência fiscal (alertas, nunca cálculo oficial): services/nfe-fiscal.js
+        if (AW.fiscal && typeof AW.fiscal.aplicar === 'function') { try { AW.fiscal.aplicar(rec); } catch (e) { console.warn('[Fiscal] conferência', e.message); } }
         AW.store.upsert('nfe', rec);
+        if (AW.fiscal && typeof AW.fiscal.salvarConferencia === 'function' && rec.fiscalAlertas) AW.fiscal.salvarConferencia(rec.chave, AW.fiscal.abertos(rec)).catch(() => {});
+        guardarXmlOriginal(rec.chave, parsed && parsed._xmlOriginal);
         return { item: rec, novo: true };
+    }
+
+    // XML original na pasta privada da empresa (bucket documentos, migração 010)
+    function guardarXmlOriginal(chave, xml) {
+        try {
+            if (!xml || !chave || !AW.anexos || typeof AW.anexos.disponivel !== 'function' || !AW.anexos.disponivel()) return;
+            if (window.AWDemo && window.AWDemo.active) return;
+            AW.anexos.enviar('nfe', new Blob([xml], { type: 'application/xml' }), { nome: chave + '.xml', tipo: 'application/xml' })
+                .then((r) => { const n = AW.store.get('nfe', chave); if (n && r && r.caminho && n.xmlCaminho !== r.caminho) AW.store.upsert('nfe', Object.assign(n, { xmlCaminho: r.caminho })); })
+                .catch((e) => console.warn('[Portal XML] XML original não foi guardado:', e && e.message));
+        } catch (e) { /* sem Storage: segue como hoje */ }
+    }
+
+    // Bloco de alertas fiscais no detalhe da nota
+    function fiscalHtml(n) {
+        if (!AW.fiscal || !Array.isArray(n.fiscalAlertas)) return '';
+        const l = n.fiscalAlertas;
+        const ab = l.filter(a => !a.resolvido);
+        const pior = ab.some(a => a.gravidade === 'alta') ? 'alta' : ab.some(a => a.gravidade === 'media') ? 'media' : '';
+        const G = { alta: 'danger', media: 'warn', baixa: 'info' };
+        const T = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
+        return `<div class="fx-nota ${pior}"><div class="fx-nota-head"><b><i class="fas fa-file-shield"></i> Conferência fiscal</b>
+            <span>${ab.length ? ab.length + ' alerta(s) aberto(s)' : l.length ? 'todos os alertas resolvidos' : 'nenhum alerta'}</span>
+            <span class="sk-sub" style="flex:1">alerta para conferência, não cálculo oficial</span>
+            ${AW.fiscalTelas ? '<button class="sk-btn sm" id="skNfeFiscal">Abrir conferência</button>' : ''}</div>
+            ${l.length ? `<ul>${l.slice(0, 12).map(a => `<li class="${a.resolvido ? 'res' : ''}"><span class="sk-chip ${G[a.gravidade] || 'muted'}">${esc(T[a.gravidade] || a.gravidade)}</span> ${a.item != null ? 'Item ' + esc(a.item) + ': ' : ''}${esc(a.mensagem)}</li>`).join('')}${l.length > 12 ? `<li>e mais ${l.length - 12}...</li>` : ''}</ul>` : ''}</div>`;
     }
 
     async function importFiles(files) {
@@ -952,9 +982,11 @@
             <div class="sk-grid-wrap"><table class="sk-grid"><thead><tr><th>#</th><th>Código</th><th>EAN</th><th>Descrição</th><th>NCM</th><th>Un.</th><th class="num">Qtd.</th><th class="num">Vl. unit.</th><th class="num">Total</th><th>Pedido</th></tr></thead><tbody>
             ${(n.itens || []).map(it => `<tr><td>${it.item}</td><td class="mono">${esc(it.codigo)}</td><td class="mono">${esc(it.ean || '')}</td><td>${esc(it.descricao)}</td><td class="mono">${esc(it.ncm)}</td><td>${esc(it.unidade)}</td><td class="num">${nf2(it.quantidade)}</td><td class="num">${money(it.valorUnit)}</td><td class="num">${money(it.valorTotal)}</td><td>${esc(it.pedido || '')}</td></tr>`).join('') || '<tr><td colspan="10" class="sk-empty-row">Sem itens (nota registrada só pela chave).</td></tr>'}
             </tbody></table></div>
+            ${fiscalHtml(n)}
             ${n.infoComplementar ? `<div class="sk-note"><b>Informações complementares:</b> ${esc(n.infoComplementar)}</div>` : ''}`,
             `${n.status === 'AGUARDANDO' ? `<button class="sk-btn primary" id="skNfeArrive"><i class="fas fa-truck-ramp-box"></i> Registrar chegada</button>` : ''}${n.mapId ? `<button class="sk-btn" id="skNfeMap"><i class="fas fa-clipboard-check"></i> Abrir mapa cego</button>` : ''}<button class="sk-btn" onclick="window.AW.closeModal()">Fechar</button>`, true);
         if ($('skNfeArrive')) $('skNfeArrive').onclick = () => { closeModal(); startArrivalWith(n.id); };
+        if ($('skNfeFiscal')) $('skNfeFiscal').onclick = () => { closeModal(); AW.fiscalTelas.abrir(n.id); };
         if ($('skNfeMap')) $('skNfeMap').onclick = () => { closeModal(); openMap(n.mapId); };
     }
     AW.showNfe = showNfe;
