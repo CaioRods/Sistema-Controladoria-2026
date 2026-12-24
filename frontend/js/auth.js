@@ -462,18 +462,35 @@
         const sep = emailDireto ? { usuario: String(username).trim().toLowerCase(), empresa: '' } : separarEmpresa(username, empresa);
         const T = tenant();
         let dominio = EMAIL_DOMAIN;
+        let empresaPadrao = !sep.empresa;
         if (emailDireto) { /* e-mail completo: entra com ele mesmo */ }
         else if (T && typeof T.resolverLogin === 'function') {
             const info = await T.resolverLogin(sep.empresa);
             dominio = info.dominio || EMAIL_DOMAIN;
+            empresaPadrao = !!info.padrao || dominio === EMAIL_DOMAIN;
         } else if (sep.empresa && sep.empresa !== 'wilson') {
             throw new Error('Este endereço ainda não aceita código de empresa.');
         }
 
-        const { data, error } = await client().auth.signInWithPassword({
+        let { data, error } = await client().auth.signInWithPassword({
             email: emailDireto ? sep.usuario : usernameToEmail(sep.usuario, dominio),
             password
         });
+        // Dono do sistema entrando numa empresa cliente com a própria conta
+        // (ex.: empresa "graos-vale", usuário Admin): confere a conta do dono e
+        // passa a atender a empresa informada.
+        let donoNaEmpresa = false;
+        if (error && !soDono && sep.empresa && !empresaPadrao && !emailDireto) {
+            const d = await client().auth.signInWithPassword({ email: usernameToEmail(sep.usuario, EMAIL_DOMAIN), password });
+            if (!d.error && d.data && d.data.user && await ehDonoDoSistema(d.data.user.id)) {
+                const ent = await client().rpc('platform_entrar_empresa', { p_slug: sep.empresa });
+                if (!ent.error) { data = d.data; error = null; donoNaEmpresa = true; }
+            }
+            if (error && !d.error) { try { await client().auth.signOut(); } catch (e) { /* segue */ } }
+        } else if (!error && !soDono && await ehDonoDoSistema(data.user.id)) {
+            // Dono entrando com o código da própria empresa (ou da padrão): volta a ela
+            try { await client().rpc('platform_entrar_empresa', { p_slug: empresaPadrao ? null : sep.empresa }); } catch (e) { /* segue */ }
+        }
         if (error) {
             if (soDono && !emailDireto) {
                 const er = new Error('Usuário ou senha inválidos. Se a sua conta é de uma empresa cliente, informe o código da empresa.');
@@ -488,6 +505,8 @@
                 try { await client().auth.signOut(); } catch (e) { /* segue */ }
                 const er = new Error('Informe o código da sua empresa.'); er.code = 'precisa_empresa'; throw er;
             }
+            // Pela tela do produto: deixa de atender qualquer empresa e vai ao painel
+            try { await client().rpc('platform_entrar_empresa', { p_slug: null }); } catch (e) { /* segue */ }
             const perfilDono = await fetchProfile(data.user.id);
             if (!perfilDono || !perfilDono.active) {
                 // Dono sem perfil em empresa: entra só no painel do sistema
@@ -528,6 +547,7 @@
         const user = buildSessionUser(profile, await fetchUsersBlob());
         sessionStorage.setItem('loggedInUser', JSON.stringify(user));
         if (soDono) { sessionStorage.setItem('aw_dono_sistema', '1'); return Object.assign({ dono: true }, user); }
+        if (donoNaEmpresa) { try { sessionStorage.setItem('aw_suporte', sep.empresa); } catch (e) { /* segue */ } }
         return user;
     }
 

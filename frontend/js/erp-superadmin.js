@@ -49,13 +49,73 @@
         };
     }
 
+    // Sem o servidor (variáveis do Vercel ausentes): lê as empresas direto do banco.
+    // As regras da 004 deixam o dono do sistema ver todas e entrar/criar pelas funções
+    // platform_entrar_empresa e platform_criar_empresa.
+    async function carregarDireto() {
+        const c = client();
+        if (!c || !c.auth) return false;
+        try {
+            const s = await c.auth.getSession();
+            if (!s || !s.data || !s.data.session) return false;
+            const dono = await c.rpc('is_platform_admin');
+            if (dono.error || dono.data !== true) return false;
+            const r = await c.from('tenants').select('id, slug, nome, cnpj, status, plano, teste_ate, criado_em, marca, padrao').order('nome');
+            if (r.error) return false;
+            const empresas = (r.data || []).map(t => ({ id: t.id, slug: t.slug, nome: t.nome, cnpj: t.cnpj, status: t.status, plano: t.plano, teste_ate: t.teste_ate,
+                criado_em: t.criado_em, padrao: t.padrao, travado: t.padrao, isento: t.padrao, assinatura: t.padrao ? 'isenta' : '---', valor: 0, usuarios: 0, cor: (t.marca || {}).cor || '', logo: (t.marca || {}).logoUrl || '' }));
+            const ps = {}; empresas.forEach(e => { ps[e.status] = (ps[e.status] || 0) + 1; });
+            ui.d = { empresas, metricas: { total: empresas.length, por_status: ps, isentas: empresas.filter(e => e.isento).length }, planos: [], chamados: [], leads: [], acessos: [], eventos_com_erro: [] };
+            return true;
+        } catch (e) { return false; }
+    }
+
     async function carregar() {
         const demo = /[?&]demo=1\b/.test(location.search);
+        ui.direto = false;
         if (!demo) {
             try { ui.d = await C().api('/api/super/painel'); ui.exemplo = false; return; }
-            catch (e) { ui.motivo = /Entre no sistema/.test(e.message) ? 'Entre com a conta de dono do sistema para ver os dados reais.' : 'Servidor indisponível (' + e.message + '). Mostrando dados de exemplo.'; }
+            catch (e) {
+                if (await carregarDireto()) {
+                    ui.exemplo = false; ui.direto = true;
+                    ui.motivo = 'Conectado direto ao banco: dá para ver, entrar e criar empresas. Cobrança, chamados e demonstrações aparecem quando as variáveis do Supabase estiverem no Vercel.';
+                    return;
+                }
+                ui.motivo = /Entre no sistema/.test(e.message) ? 'Entre com a conta de dono do sistema para ver os dados reais.' : 'Servidor indisponível (' + e.message + '). Mostrando dados de exemplo.';
+            }
         } else ui.motivo = 'Modo demonstração: dados de exemplo.';
         ui.d = exemplo(); ui.exemplo = true;
+    }
+
+    const slugDe = (nome) => String(nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\b(ltda|me|epp|s\/?a|eireli|industria|comercio)\b/g, ' ')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '') || 'empresa';
+
+    // Ações pelo banco (sem o servidor)
+    async function acaoDireta(corpo) {
+        const c = client();
+        if (corpo.acao === 'suporte') {
+            const emp = (ui.d.empresas || []).find(x => String(x.id) === String(corpo.tenant_id));
+            if (!emp) throw new Error('Empresa não encontrada.');
+            const r = await c.rpc('platform_entrar_empresa', { p_slug: emp.padrao ? null : emp.slug });
+            if (r.error) throw new Error(r.error.message);
+            return { ok: true, url: '/pages/home.html' + (emp.padrao ? '' : '?suporte=' + encodeURIComponent(emp.slug)) };
+        }
+        if (corpo.acao === 'criar_empresa') {
+            const senha = String(corpo.senha || '');
+            if (senha.length < 8 || !/[A-Za-z]/.test(senha) || !/\d/.test(senha)) throw new Error('A senha precisa ter pelo menos 8 caracteres, com letras e números.');
+            if (!/^[A-Za-z0-9._-]{3,30}$/.test(corpo.usuario || '')) throw new Error('Usuário: 3 a 30 letras, números, ponto, hífen ou sublinhado, sem espaço.');
+            if (String(corpo.empresa || '').trim().length < 2) throw new Error('Informe o nome da empresa.');
+            let slug = slugDe(corpo.empresa);
+            const usados = new Set((ui.d.empresas || []).map(e => e.slug));
+            for (let i = 2; usados.has(slug) && i < 50; i++) slug = slugDe(corpo.empresa).slice(0, 21) + '-' + i;
+            const dias = corpo.modalidade === 'piloto' ? 30 : 14;
+            const r = await c.rpc('platform_criar_empresa', { p_slug: slug, p_nome: String(corpo.empresa).trim(), p_admin_usuario: corpo.usuario, p_admin_senha: senha, p_plano: corpo.plano || 'essencial', p_dias_teste: dias });
+            if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Já existe uma empresa ou usuário com esse nome.' : r.error.message);
+            const ate = new Date(); ate.setDate(ate.getDate() + dias);
+            return { ok: true, slug, usuario: corpo.usuario, modalidade: corpo.modalidade || 'teste', teste_ate: ate.toISOString().slice(0, 10) };
+        }
+        throw new Error('Esta ação precisa das variáveis do Supabase no Vercel (SUPABASE_SERVICE_ROLE_KEY).');
     }
 
     function kpis() {
@@ -84,7 +144,7 @@
         const q = ui.q.toLowerCase();
         const lista = (ui.d.empresas || []).filter(e => (!ui.st || e.status === ui.st) && (!q || [e.nome, e.slug, e.cnpj, e.email].join(' ').toLowerCase().includes(q)));
         const linhas = lista.map(e => `<tr data-sel="${esc(e.id)}" class="${ui.sel === e.id ? 'sel' : ''}" style="cursor:pointer">
-            <td><b>${esc(e.nome)}</b><br><small style="color:var(--text-muted)">${esc(e.slug)}</small></td><td>${chip(ST, e.status)}${e.travado ? ' <i class="fas fa-lock" title="Status travado pelo dono" style="color:var(--text-faint)"></i>' : ''}</td>
+            <td><span style="display:inline-flex;align-items:center;gap:8px">${e.logo && /^\/[A-Za-z0-9/_.-]+$/.test(e.logo) ? `<img src="${esc(e.logo)}" alt="" width="26" height="26" style="border-radius:6px">` : `<span style="width:26px;height:26px;border-radius:6px;display:inline-block;background:${/^#[0-9a-f]{6}$/i.test(e.cor || '') ? e.cor : 'var(--border-strong)'}"></span>`}<span><b>${esc(e.nome)}</b><br><small style="color:var(--text-muted)">${esc(e.slug)}</small></span></span></td><td>${chip(ST, e.status)}${e.travado ? ' <i class="fas fa-lock" title="Status travado pelo dono" style="color:var(--text-faint)"></i>' : ''}</td>
             <td>${esc(e.plano)}</td><td>${esc(e.assinatura || '---')}</td><td class="num">${e.isento ? 'Isenta' : brl(e.valor)}</td><td class="num">${esc(e.usuarios || 0)}</td>
             <td class="num" style="${e.em_atraso ? 'color:var(--danger);font-weight:600' : ''}">${e.em_atraso ? brl(e.em_atraso) : '---'}</td><td>${e.teste_ate ? dataBR(e.teste_ate) : '---'}</td>
             <td class="num"><button class="awp-btn sec sm" data-acao="entrar" data-id="${esc(e.id)}" title="Entrar na empresa (acesso de suporte registrado)"><i class="fas fa-right-to-bracket"></i> Entrar</button></td></tr>`).join('');
@@ -200,7 +260,7 @@
         const raiz = $('awsApp');
         if (!raiz || !ui.d) return;
         const corpo = { empresas: telaEmpresas, chamados: telaChamados, leads: telaLeads, acessos: telaAcessos, cobranca: telaCobranca, planos: telaPlanos }[ui.aba]();
-        raiz.innerHTML = `${ui.exemplo ? `<div class="awp-msg info" style="margin-bottom:12px">${esc(ui.motivo || 'Dados de exemplo.')}</div>` : ''}${kpis()}${abas()}${corpo}`;
+        raiz.innerHTML = `${ui.exemplo || ui.direto ? `<div class="awp-msg info" style="margin-bottom:12px">${esc(ui.motivo || 'Dados de exemplo.')}</div>` : ''}${kpis()}${abas()}${corpo}`;
         const b = $('awsBusca');
         if (b) b.addEventListener('input', () => { ui.q = b.value; const pos = b.selectionStart; desenhar(); const nb = $('awsBusca'); if (nb) { nb.focus(); nb.setSelectionRange(pos, pos); } });
         const s = $('awsSt'); if (s) s.addEventListener('change', () => { ui.st = s.value; desenhar(); });
@@ -208,7 +268,7 @@
 
     async function acao(corpo) {
         if (ui.exemplo) { toast('Modo de exemplo: nada foi alterado.', 'info'); return null; }
-        try { const r = await C().api('/api/super/acao', corpo); toast('Feito.', 'ok'); return r; }
+        try { const r = ui.direto ? await acaoDireta(corpo) : await C().api('/api/super/acao', corpo); toast('Feito.', 'ok'); return r; }
         catch (e) { toast(e.message, 'err'); return null; }
     }
 
